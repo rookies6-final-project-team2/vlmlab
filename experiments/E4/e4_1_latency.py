@@ -14,7 +14,7 @@
   alone      quick 단독 (기준선, 카메라 1대 = 대기 없음)
   worst      워스트 케이스: 카메라 K대가 동시에 clip 을 시작하고, quick-offset 초 뒤 카메라마다 quick 1건씩 도착
 
-mock/qwen3mock_split.py 의 프롬프트·검증·호출 함수를 import 해서 쓴다 (mock 은 수정하지 않음).
+vlm/core.py 의 프롬프트·검증·호출 함수를 import 해서 쓴다 (공용 도구는 수정하지 않음).
 실행 한 번 = results/E4/<날짜_시각>_<run-id>/ 폴더 하나 (meta.json, raw/*.json, summary.csv). 기존 폴더는 건드리지 않는다.
 
 사용 예 (SSH 터널을 연 뒤)
@@ -37,8 +37,8 @@ from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "mock"))
-import qwen3mock_split as m  # noqa: E402  (공용 도구, 수정하지 않고 import)
+sys.path.insert(0, str(ROOT))
+from vlm import core as m  # noqa: E402  (공용 도구, 수정하지 않고 import)
 
 MODES = ("serial", "concurrent", "split")
 
