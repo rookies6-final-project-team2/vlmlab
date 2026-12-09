@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""vlm/e0.py - E0(오탐 원인 분해) 드라이런: mock 이벤트 생성(make) + 집계(analyze)
+"""experiments/E0/e0_dryrun.py - E0(오탐 원인 분해) 드라이런: mock 이벤트 생성(make) + 집계(analyze)
 
 기준 문서: 12/09 명세 (VLM 설계·실험 계획 v0.9 보완 — 실험 E0~E7)
   E0 = 튜닝셋의 오탐 대상마다 원인을 [감지 단계 오류 / 규칙 오류 / VLM이 고칠 수 있는 오류] 중 하나로 분류하고
@@ -11,9 +11,9 @@
    실제 E0 때는 같은 열 구성의 CSV(아래 COLS)를 팀 라벨로 채워서 analyze 에 넣으면 됩니다.
 
 사용 예
-  python -m vlm.e0 make    --sample-root D:\\gpu_test\\Sample --new-root D:\\gpu_test\\New_Sample --out events_mock.csv
-  python -m vlm.e0 analyze --csv events_mock.csv
-  python -m vlm.e0 analyze --csv events_mock.csv --out e0_report.txt
+  python experiments/E0/e0_dryrun.py make    --sample-root D:\\gpu_test\\Sample --new-root D:\\gpu_test\\New_Sample --out events_mock.csv
+  python experiments/E0/e0_dryrun.py analyze --csv events_mock.csv
+  python experiments/E0/e0_dryrun.py analyze --csv events_mock.csv --out e0_report.txt
 """
 from __future__ import annotations
 
@@ -170,7 +170,7 @@ def cmd_make(a):
         w.writerows(rows)
     n_fp = sum(1 for r in rows if r["truth"] == "오탐")
     print(f"mock 이벤트 {len(rows)}건 생성 (진짜 {len(rows) - n_fp}, 오탐 {n_fp}) -> {a.out}")
-    print("! mock_fields 열에 적힌 값은 가짜입니다. 다음: python -m vlm.e0 analyze --csv " + a.out)
+    print("! mock_fields 열에 적힌 값은 가짜입니다. 다음: python experiments/E0/e0_dryrun.py analyze --csv " + a.out)
     return 0
 
 

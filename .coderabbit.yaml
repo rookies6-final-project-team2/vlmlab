@@ -21,7 +21,7 @@ reviews:
         - clip 구간은 max(entered_at-10s, started_at-30s) ~ started_at+N초(N 기본 3). 재판단(attempt)은 기본 끔.
         - bbox는 명세상 0~1 정규화이고 Qwen3-VL 입력은 0~1000이라 변환이 필요하다.
         - 명세에서 미정인 값(프레임 수 상한, 요청 크기, timeout 등)을 임의로 확정하는 코드가 있으면 지적한다.
-        - 측정하지 않은 수치를 하드코딩하거나 결과처럼 출력하면 지적한다. vlm/e0.py의 mock 값은 가짜이며 결과로 쓰이면 안 된다.
+        - 측정하지 않은 수치를 하드코딩하거나 결과처럼 출력하면 지적한다. experiments/E0/e0_dryrun.py의 mock 값은 가짜이며 결과로 쓰이면 안 된다.
     - path: "docs/CLAUDE_CODE_SPEC.md"
       instructions: "docs/spec/ 원문과 어긋나는 내용이 있는지 확인한다. 원문과 다르면 원문이 맞고, 미정 값을 확정처럼 쓰면 지적한다."
     - path: "CONTRIBUTING.md"
