@@ -40,7 +40,7 @@ CLIP_SCHEMA_SLIM = """{
   "description": "상황 설명(60자 이내)",
   "action": "행동 한 문장(20자 이내)",
   "is_false_positive": true 또는 false,
-  "reasons": "근거(20자 이내)",
+  "reasons": ["근거(20자 이내)", "근거(20자 이내)"],
   "appearance": "출동이 필요하면 짧은 인상착의(옷 종류·소지품·체형만, 얼굴·나이·성별·신원 추정 금지), 아니면 null",
   "dispatch_needed": true 또는 false,
   "confidence": 0~1 숫자,
