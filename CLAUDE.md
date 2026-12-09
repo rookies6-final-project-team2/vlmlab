@@ -4,7 +4,8 @@ AIVIS(VLM 기반 무인 영상 관제) 중 VLM 파트의 실험·지연 측정�
 
 ## 기준
 - **명세는 12/09를 무조건 따른다.** 코드·문서·README가 12/09 명세와 다르면 12/09가 맞다.
-- 명세 원문: `docs/spec-1209/` (특히 `vlm_io_spec_v0.8.md`, `vlm_design_experiment_plan_v0.9.md`). 요약: `docs/decisions-1209.md`. 회의록: `docs/meeting/2026-12-09.md`.
+- **통합 명세 한 장: `docs/CLAUDE_CODE_SPEC.md`** (먼저 읽는다. 원문과 다르면 원문이 맞다).
+- 명세 원문: `docs/spec-1209/` (특히 `vlm_io_spec_v0.8.md`, `vlm_design_experiment_plan_v0.9.md`).
 - 명세에서 "미정"인 값은 임의로 정하지 말고 그대로 두거나 사용자에게 묻는다.
 - `docs/base-repo-vlm-extract.md`는 팀 베이스 레포(Final_Project develop)에서 뺀 VLM 내용이며, 그쪽 문서는 낡은 곳이 있다(⚠ 표시).
 

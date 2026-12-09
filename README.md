@@ -9,7 +9,7 @@ AIVIS VLM 파트 실험·지연 측정 mock 모음 (12/09 명세 기준). 협업
 
 문서
 - `experiments/README.md` 실험 작업 방식(실험당 브랜치 하나, 로그 누적, 채택 결과는 `adopted.yaml`)
-- `docs/spec-1209/` 12/09 명세 원문, `docs/decisions-1209.md` 확정 사항 요약, `docs/meeting/` 회의록
+- `docs/CLAUDE_CODE_SPEC.md` VLM 통합 명세 한 장, `docs/spec-1209/` 12/09 명세 원문, `docs/base-repo-vlm-extract.md` 팀 베이스 레포 VLM 발췌
 - Claude Code 작업 지침: [CLAUDE.md](CLAUDE.md)
 
 시작: `sh scripts/setup-hooks.sh`
