@@ -220,7 +220,7 @@ CLIP_SCHEMA = """{
   "description": "상황 상세 설명(시간 순서)",
   "action": "대상의 행동 한 문장",
   "is_false_positive": true 또는 false,
-  "reasons": "근거",
+  "reasons": ["근거 한 줄", "근거 한 줄"],
   "appearance": "출동이 필요하면 인상착의(옷 종류·소지품·체형만, 얼굴·나이·성별·신원 추정 금지), 아니면 null",
   "dispatch_needed": true 또는 false,
   "confidence": 0~1 숫자,
@@ -331,11 +331,13 @@ def validate_clip(j):
     if not isinstance(j, dict):
         return ["객체가 아님"]
     e = []
-    for k, t in (("summary", str), ("description", str), ("action", str), ("reasons", str),
+    for k, t in (("summary", str), ("description", str), ("action", str), ("reasons", list),
                  ("is_false_positive", bool), ("dispatch_needed", bool), ("needs_more_frames", bool),
                  ("timeline", list)):
         if not isinstance(j.get(k), t):
             e.append(f"{k}({t.__name__})")
+    if isinstance(j.get("reasons"), list) and not all(isinstance(x, str) for x in j["reasons"]):
+        e.append("reasons(string[])")  # VLM 입출력 명세 v0.8 4장: reasons 는 string[]
     if not (j.get("appearance") is None or isinstance(j.get("appearance"), str)):
         e.append("appearance(str|null)")
     if not _is_num01(j.get("confidence")):
