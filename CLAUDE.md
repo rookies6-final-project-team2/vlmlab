@@ -12,6 +12,7 @@ AIVIS(VLM 기반 무인 영상 관제) 중 VLM 파트의 실험·지연 측정�
 ## 구조
 - `vlm/core.py`: 프롬프트·검증·후처리·호출 + quick/clip/appearance 지연 측정 CLI (`python -m vlm.core`)
 - `vlm/contract.py`: API 계약(명세 4장) 순수 함수: 요청 검증(400), 오류 본문, 응답 조립(`stage`·`attempt`·`meta`, timeline ms, `is_false_positive`→`dispatch_needed`=false). 한도·타임아웃·엔드포인트 이름 등 미정 값은 넣지 않았다. 테스트는 `python -m unittest discover -s tests -t .`
+- `vlm/judge.py`: 요청 1건 -> (HTTP 상태, 응답) 로 contract 와 core 를 잇는다. quick·clip 연결됨, appearance 는 형식 미정이라 미연결. 이미지 형식·프레임 출처·제한 시간은 호출하는 쪽이 넘긴다(미정 값을 정하지 않음).
 - `vlm/bench.py`: 영상 여러 개 일괄, `--vary-frames`, full/slim 스키마 비교 (core를 import, `python -m vlm.bench`)
 - `vlm/e0.py`: E0 오탐 원인 분해 드라이런 (mock 값은 가짜, 결과로 쓰면 안 됨)
 - 백엔드는 OpenAI 호환 `/chat/completions` (Ollama `qwen3-vl:4b-instruct` 등). SSH 터널 포트: quick 11435, clip 11437.

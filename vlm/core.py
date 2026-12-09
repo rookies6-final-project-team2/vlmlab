@@ -257,7 +257,8 @@ def build_quick(frames, bbox, is_ir, ev):
     ]
 
 
-def build_clip(frames, bbox, is_ir, ev, etype, started_rel=None, schema=None, concise=False):
+def build_clip(frames, bbox, is_ir, ev, etype, started_rel=None, schema=None, concise=False,
+               track_id=1, frame_bboxes=None):
     """구간 판정(clip) 요청. 배회·쓰러짐 이벤트 1건(사람 1명)만. started_rel = 규칙 충족 시각(클립 기준 상대 초)."""
     if etype not in CLIP_TYPES:
         raise ValueError(f"구간 판정은 {'·'.join(CLIP_TYPES)} 이벤트만 호출합니다 (type={etype})")
@@ -267,7 +268,7 @@ def build_clip(frames, bbox, is_ir, ev, etype, started_rel=None, schema=None, co
     head = (
         "규칙(ROI RULE)이 아래 이벤트를 판정했습니다. 시간 순서대로 주어진 프레임을 보고 "
         "이 이벤트가 실제 상황인지 확인하세요.\n"
-        f"- 이벤트 종류: {etype}\n- 대상 event_id: {ev}, track_id: 1\n"
+        f"- 이벤트 종류: {etype}\n- 대상 event_id: {ev}, track_id: {track_id}\n"
         f"- 규칙 충족 시각(클립 기준 상대 초): {started_rel:.1f}\n"
         "- 각 프레임 앞의 [t=+N.Ns] 는 클립 시작 후 경과 시간입니다. bbox 는 0~1000 상대 좌표 [x1,y1,x2,y2] 입니다.\n"
         f"{TYPE_GUIDE[etype]}\n"
@@ -278,8 +279,10 @@ def build_clip(frames, bbox, is_ir, ev, etype, started_rel=None, schema=None, co
     )
     content = [{"type": "text", "text": head}]
     for i, (ts, jpg) in enumerate(frames):
+        fb = frame_bboxes[i] if frame_bboxes is not None else bbox  # None(기본) = 모든 프레임에 같은 bbox (mock 동작)
+        shown = f"bbox {bbox_1000(fb)}" if fb is not None else "대상 bbox 없음(이 프레임에서 검출되지 않음)"
         content.append({"type": "text",
-                        "text": f"[t=+{(ts - t0) / 1000:.1f}s] 프레임 {i + 1}/{len(frames)}, bbox {bbox_1000(bbox)}"})
+                        "text": f"[t=+{(ts - t0) / 1000:.1f}s] 프레임 {i + 1}/{len(frames)}, {shown}"})
         content.append({"type": "image_url", "image_url": {"url": data_url(jpg)}})
     content.append({"type": "text", "text": "JSON만 출력하세요:\n" + (schema or CLIP_SCHEMA)})
     return [
