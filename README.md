@@ -9,14 +9,14 @@ AIVIS VLM 파트 실험·지연 측정 mock 모음 (12/09 명세 기준). 협업
 
 문서
 - `experiments/README.md` 실험 작업 방식(실험당 브랜치 하나, 로그 누적, 채택 결과는 `adopted.yaml`)
-- `docs/CLAUDE_CODE_SPEC.md` VLM 통합 명세 한 장, `docs/spec-1209/` 12/09 명세 원문, `docs/base-repo-vlm-extract.md` 팀 베이스 레포 VLM 발췌
+- `docs/CLAUDE_CODE_SPEC.md` VLM 통합 명세 한 장, `docs/spec/` 12/09 명세 원문, `docs/base-repo-vlm-extract.md` 팀 베이스 레포 VLM 발췌
 - Claude Code 작업 지침: [CLAUDE.md](CLAUDE.md)
 
 시작: `sh scripts/setup-hooks.sh`
 
 ## 남은 조정 사항과 12월 말 완료 계획
 
-목표: 원래 1/23까지 잡혀 있던 실험(E0~E7)을 **12/31까지 모두 마무리**한다. 기준은 12/09 명세(`docs/spec-1209/vlm_design_experiment_plan_v0.9.md` 8장)이고, 날짜는 제안이라 팀 일정에 맞춰 조정한다. 합격선 값 합의는 팀·멘토와 하므로 1/9 그대로 둔다.
+목표: 원래 1/23까지 잡혀 있던 실험(E0~E7)을 **12/31까지 모두 마무리**한다. 기준은 12/09 명세(`docs/spec/vlm_design_experiment_plan_v0.9.md` 8장)이고, 날짜는 제안이라 팀 일정에 맞춰 조정한다. 합격선 값 합의는 팀·멘토와 하므로 1/9 그대로 둔다.
 
 ### 일정 (원래 계획 -> 당기기)
 | 시기 | 할 일 | 원래 |
