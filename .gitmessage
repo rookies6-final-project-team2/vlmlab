@@ -1,0 +1,8 @@
+[type(vlm)] 한 줄 요약
+
+# type: feat fix docs refactor test chore exp perf
+# exp, perf 커밋은 아래 두 줄이 필수 (수치, n 포함)
+# 변경 전:
+# 변경 후:
+#
+# 입출력 규격 변경은 구현과 분리해 [docs(interface)] 커밋으로

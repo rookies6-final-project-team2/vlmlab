@@ -1,0 +1,25 @@
+#!/bin/sh
+# 커밋 메시지 형식 검사: [type(scope)] 요약 / exp, perf 는 본문에 변경 전·변경 후 수치 필수
+msg_file="$1"
+subject=$(sed -n '1p' "$msg_file")
+
+case "$subject" in
+  Merge\ *|Revert\ *|fixup!*|squash!*) exit 0 ;;
+esac
+
+if ! printf '%s' "$subject" | grep -Eq '^\[(feat|fix|docs|refactor|test|chore|exp|perf)(\([a-z0-9-]+\))?\] .+'; then
+  echo "커밋 메시지 형식 오류: $subject" >&2
+  echo "형식: [type(scope)] 요약   type: feat fix docs refactor test chore exp perf" >&2
+  echo "예  : [exp(vlm)] 사람 영역 크롭 판정 비교" >&2
+  exit 1
+fi
+
+type=$(printf '%s' "$subject" | sed -E 's/^\[([a-z]+).*/\1/')
+if [ "$type" = "exp" ] || [ "$type" = "perf" ]; then
+  body=$(grep -v '^#' "$msg_file")
+  if ! printf '%s' "$body" | grep -Eq '^변경 전:.*[0-9]' || ! printf '%s' "$body" | grep -Eq '^변경 후:.*[0-9]'; then
+    echo "$type 커밋은 본문에 '변경 전: ...수치' 와 '변경 후: ...수치' 줄이 필요합니다." >&2
+    exit 1
+  fi
+fi
+exit 0
