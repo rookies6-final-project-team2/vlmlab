@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""qwen3mock.py - AIVIS VLM 호출 지연 측정용 mock (즉시 quick / 구간 clip / 인상착의 appearance)
+"""vlm/core.py - AIVIS VLM 호출 지연 측정용 mock (즉시 quick / 구간 clip / 인상착의 appearance)
 
 기준 문서: 12/09 명세 (VLM 입출력 명세 v0.8, VLM 설계·실험 계획 v0.9 보완, 이벤트 판정 정의서 v0.9, API 설계서 v0.7 보완)
   - 이벤트 단위: 사건(incident) 묶음 없음. 요청 1건 = 이벤트 1건(appearance 만 출동 1건)
@@ -22,11 +22,11 @@
   api    : 외부 API (환경변수 QWEN_API_KEY / QWEN_API_BASE / QWEN_API_MODEL)
 
 사용 예
-  python qwen3mock.py setup                                  # Ollama 확인 + 모델 pull
-  python qwen3mock.py run --demo --repeat 3 --type 배회         # 합성 프레임으로 배관 점검
-  python qwen3mock.py run --video clip.mp4 --type 쓰러짐 --dwell-sec 2
-  python qwen3mock.py run --video clip.mp4 --type 침입           # quick + appearance (clip 없음)
-  python qwen3mock.py run --frames ./frames --type 배회 --overlap-quick 5   # clip 처리 중 quick 지연
+  python -m vlm.core setup                                  # Ollama 확인 + 모델 pull
+  python -m vlm.core run --demo --repeat 3 --type 배회         # 합성 프레임으로 배관 점검
+  python -m vlm.core run --video clip.mp4 --type 쓰러짐 --dwell-sec 2
+  python -m vlm.core run --video clip.mp4 --type 침입           # quick + appearance (clip 없음)
+  python -m vlm.core run --frames ./frames --type 배회 --overlap-quick 5   # clip 처리 중 quick 지연
 """
 from __future__ import annotations
 
@@ -624,7 +624,7 @@ def cmd_run(a):
         print_report(n, cfg, summ, a)
         out["backends"][n] = {"model": cfg["model"], "summary": summ, "runs": res["runs"],
                               "overlap_quick": res["overlap_quick"]}
-    path = a.out or f"qwen3mock_results_{datetime.now():%Y%m%d_%H%M%S}.json"
+    path = a.out or f"vlm_results_{datetime.now():%Y%m%d_%H%M%S}.json"
     Path(path).write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"\n저장: {path}")
     print("* 'clip 시작점 기준' 과 '도착 간격' 은 started_at=0, 구간 끝 N초 뒤 clip 호출로 가정한 계산값입니다 (실제 대기 없음). appearance 는 출동 확정 시각 기준 호출 시간입니다.")
@@ -668,7 +668,7 @@ def cmd_setup(a):
     if not any(n == a.model or (n or "").startswith(a.model + ":") for n in names):
         print(f"! 목록에 {a.model} 이 보이지 않습니다.")
         return 1
-    print("준비 완료. 다음: python qwen3mock.py run --demo --repeat 3")
+    print("준비 완료. 다음: python -m vlm.core run --demo --repeat 3")
     return 0
 
 
