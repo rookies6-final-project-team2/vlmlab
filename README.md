@@ -4,6 +4,7 @@ AIVIS VLM 파트 공용 코드(`vlm/`)와 실험·지연 측정 도구 (12/09 �
 
 - `vlm/core.py`  : 프롬프트·검증·후처리·호출, quick / clip / appearance 지연 측정 (`python -m vlm.core`)
 - `vlm/contract.py`: API 계약(명세 4장) 검증·응답 조립 순수 함수, 테스트 `tests/` (`python -m unittest discover -s tests -t .`)
+- `vlm/judge.py`  : 명세 요청 1건 -> 판정 응답 1건 (quick·clip). 서버는 이 함수를 불러 상태·본문을 그대로 돌려주면 된다
 - `vlm/bench.py` : 영상 여러 개 일괄, 프레임 변경, full/slim 스키마 비교 (`python -m vlm.bench`)
 - `vlm/e0.py`    : E0 오탐 원인 분해 드라이런 (`python -m vlm.e0`)
 
