@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""qwen3mock_v2.py - 영상 여러 개 일괄 측정 + 호출마다 프레임 변경 + 출력 스키마(full/slim) 비교  (12/09 명세 반영)
+"""vlm/bench.py - 영상 여러 개 일괄 측정 + 호출마다 프레임 변경 + 출력 스키마(full/slim) 비교  (12/09 명세 반영)
 
-qwen3mock_split.py 를 같은 폴더에서 import 해서 씁니다.
+vlm/core.py 를 import 해서 씁니다. 레포 루트에서 `python -m vlm.bench ...` 로 실행합니다.
 12/09 명세: quick 은 모든 이벤트, clip 은 배회·쓰러짐만(이벤트 1건 단위 평면 응답), 침입·이탈은 quick + appearance(출동 1건당 1회).
 
 v1 대비 추가
@@ -11,10 +11,10 @@ v1 대비 추가
                     지연·출력 토큰과 판정 일치율(dispatch_needed, is_false_positive)을 비교
 
 사용 예 (노트북 PowerShell, SSH 터널로 quick=11435, clip=11437 이 열려 있는 상태)
-  python qwen3mock_v2.py run --video-dir D:\\gpu_test\\clips --repeat 10 --vary-frames ^
+  python -m vlm.bench run --video-dir D:\\gpu_test\\clips --repeat 10 --vary-frames ^
       --schema both --overlap-quick 5 --quick-host 127.0.0.1:11435 --clip-host 127.0.0.1:11437
-  python qwen3mock_v2.py run --video D:\\gpu_test\\clips\\bl_e0272.mp4 --type 침입 --repeat 10 --vary-frames ...   # quick + appearance
-  python qwen3mock_v2.py run --video D:\\gpu_test\\clips\\fall_01.mp4 --type 쓰러짐 --dwell-sec 2 --schema both ...  # quick + clip
+  python -m vlm.bench run --video D:\\gpu_test\\clips\\bl_e0272.mp4 --type 침입 --repeat 10 --vary-frames ...   # quick + appearance
+  python -m vlm.bench run --video D:\\gpu_test\\clips\\fall_01.mp4 --type 쓰러짐 --dwell-sec 2 --schema both ...  # quick + clip
 """
 from __future__ import annotations
 
@@ -28,9 +28,9 @@ from datetime import datetime
 from pathlib import Path
 
 try:
-    import qwen3mock_split as m
+    from vlm import core as m
 except ImportError:
-    sys.exit("qwen3mock_split.py 와 같은 폴더에서 실행하세요 (이 파일이 그것을 import 합니다)")
+    sys.exit("레포 루트에서 `python -m vlm.bench ...` 로 실행하세요 (vlm/core.py 를 import 합니다)")
 
 # 파일명 앞 글자 -> 유형 (라벨 데이터셋 접두어). 모르면 --type 기본값.
 TYPE_BY_PREFIX = {"lo": "배회", "fp": "배회", "bl": "침입", "ab": "침입", "fall": "쓰러짐", "fd": "쓰러짐"}

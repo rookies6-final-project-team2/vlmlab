@@ -21,7 +21,7 @@ results/
       raw/*.json             호출 단위 원본
       summary.csv
 ```
-- 실험 전용 변형은 `mock/`을 고치지 않고 import해서 쓴다. 공용 도구 변경은 main에 PR.
+- 실험 전용 변형은 `vlm/`을 고치지 않고 import해서 쓴다. 공용 도구 변경은 main에 PR.
 - 다시 돌리면 새 폴더를 만든다. 이전 실행 폴더는 건드리지 않는다.
 
 ## `meta.json`에 남길 항목 (명세 8.6)
