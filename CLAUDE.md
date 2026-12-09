@@ -10,9 +10,9 @@ AIVIS(VLM 기반 무인 영상 관제) 중 VLM 파트의 실험·지연 측정�
 - `docs/base-repo-vlm-extract.md`는 팀 베이스 레포(Final_Project develop)에서 뺀 VLM 내용이며, 그쪽 문서는 낡은 곳이 있다(⚠ 표시).
 
 ## 구조
-- `mock/qwen3mock_split.py`: quick/clip/appearance 지연 측정 (`qwen3mock.py`는 같은 내용)
-- `mock/qwen3mock_v2.py`: 영상 여러 개 일괄, `--vary-frames`, full/slim 스키마 비교 (split을 import)
-- `mock/e0_mock.py`: E0 오탐 원인 분해 드라이런 (mock 값은 가짜, 결과로 쓰면 안 됨)
+- `vlm/core.py`: 프롬프트·검증·후처리·호출 + quick/clip/appearance 지연 측정 CLI (`python -m vlm.core`)
+- `vlm/bench.py`: 영상 여러 개 일괄, `--vary-frames`, full/slim 스키마 비교 (core를 import, `python -m vlm.bench`)
+- `vlm/e0.py`: E0 오탐 원인 분해 드라이런 (mock 값은 가짜, 결과로 쓰면 안 됨)
 - 백엔드는 OpenAI 호환 `/chat/completions` (Ollama `qwen3-vl:4b-instruct` 등). SSH 터널 포트: quick 11435, clip 11437.
 
 ## 규칙
@@ -28,7 +28,7 @@ AIVIS(VLM 기반 무인 영상 관제) 중 VLM 파트의 실험·지연 측정�
 ## 실험 작업 방식 (2026-12-09 결정)
 - 이 레포는 기능 구현이 아니라 **실험**이다. 결과를 덮어쓰지 않고 로그처럼 누적한다.
 - 실험당 브랜치 하나(`exp/E0`~`exp/E7`), 이름 변형·재시도용 새 브랜치 금지. 브랜치는 지우지 않고 끝나면 태그(`exp-E3-done`).
-- 실험별 변형은 `experiments/<실험>/`에 두고 공용 도구(`mock/`)를 import해서 쓴다. 공용 도구 변경은 main에 PR로 올린다.
+- 실험별 변형은 `experiments/<실험>/`에 두고 공용 도구(`vlm/`)를 import해서 쓴다. 공용 도구 변경은 main에 PR로 올린다.
 - 실행 한 번 = `results/<실험>/<날짜>_<run-id>/` 폴더 하나 (원본 JSON, 요약 CSV, 메타데이터). 기존 폴더는 수정하지 않는다. `experiments/<실험>/LOG.md`에는 날짜순으로 추가만 한다.
 - 채택된 설정은 `experiments/adopted.yaml`에만 쓴다. 값이 `null`이면 아직 정해지지 않은 것이다.
 - 자세한 구조는 `experiments/README.md`.

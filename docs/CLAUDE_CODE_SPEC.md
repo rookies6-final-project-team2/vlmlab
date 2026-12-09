@@ -408,9 +408,9 @@ Docker 요건: 공식 이미지(vllm/vllm-openai), 태그 고정(latest 금지),
 
 ## 12. 이 레포(vlmlab) 대응
 
-- `mock/qwen3mock_split.py`(= `qwen3mock.py`): 4~5장 계약의 호출 구조를 따른다. 유형별 호출, clip 평면 스키마(`reasons`는 string[]), `is_false_positive`=true면 `dispatch_needed`=false 후처리, clip 구간 `started_at − min(dwell+10, 30)초 ~ +N초`, appearance는 출동 1건당 1회. 재판단(`attempt`)은 구현하지 않는다(기본 끔).
-- `mock/qwen3mock_v2.py`: 영상 여러 개 일괄, `--vary-frames`, full/slim 스키마 비교.
-- `mock/e0_mock.py`: E0 드라이런. 값은 가짜이며 결과로 쓰지 않는다. 점수 선별 집계는 폐지되어 유형별 호출 대상 표로 바뀌었다.
+- `vlm/core.py`(구 `mock/qwen3mock_split.py`, `qwen3mock.py` 중복은 제거): 4~5장 계약의 호출 구조를 따른다. 유형별 호출, clip 평면 스키마(`reasons`는 string[]), `is_false_positive`=true면 `dispatch_needed`=false 후처리, clip 구간 `started_at − min(dwell+10, 30)초 ~ +N초`, appearance는 출동 1건당 1회. 재판단(`attempt`)은 구현하지 않는다(기본 끔).
+- `vlm/bench.py`(구 `mock/qwen3mock_v2.py`): 영상 여러 개 일괄, `--vary-frames`, full/slim 스키마 비교.
+- `vlm/e0.py`(구 `mock/e0_mock.py`): E0 드라이런. 값은 가짜이며 결과로 쓰지 않는다. 점수 선별 집계는 폐지되어 유형별 호출 대상 표로 바뀌었다.
 - 알려진 한계(README "코드 조정"): 이벤트 시각 지정 옵션 없음(영상 끝쪽을 잘라 씀), 시작점 상한 30초 고정, 평가 지표 계산·메타데이터 기록·부하 모드 없음, 쓰러짐 영상으로 프롬프트 검증 안 함, 실제 서버(vLLM BF16)로 측정한 적 없음.
 - 측정하지 않은 값은 문서·커밋에 쓰지 않는다. 위 7장 예비 측정값은 12/05 Ollama 기본 양자화 조건의 참고치다.
 
