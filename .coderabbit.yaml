@@ -11,20 +11,19 @@ reviews:
       - "main"
   path_filters:
     - "!docs/spec-1209/**"      # 팀 명세 원문(변환본)은 리뷰 제외
-    - "!docs/meeting/**"
     - "!docs/base-repo-vlm-extract.md"
   path_instructions:
     - path: "mock/**/*.py"
       instructions: |
-        AIVIS VLM 지연 측정 mock이다. 기준은 12/09 명세(docs/spec-1209/vlm_io_spec_v0.8.md, docs/decisions-1209.md)이고 다르면 12/09가 맞다.
+        AIVIS VLM 지연 측정 mock이다. 기준은 12/09 명세(docs/spec-1209/vlm_io_spec_v0.8.md, docs/CLAUDE_CODE_SPEC.md)이고 다르면 12/09가 맞다.
         - 유형별 호출: quick은 모든 이벤트, clip은 배회·쓰러짐만, appearance는 출동 확정된 침입·이탈만(출동 1건당 1회).
         - clip 응답은 이벤트 1건 단위 평면 스키마(summary, description, action, is_false_positive, reasons, appearance, dispatch_needed, confidence, timeline[], needs_more_frames). is_false_positive가 true면 dispatch_needed는 false.
         - clip 구간은 max(entered_at-10s, started_at-30s) ~ started_at+N초(N 기본 3). 재판단(attempt)은 기본 끔.
         - bbox는 명세상 0~1 정규화이고 Qwen3-VL 입력은 0~1000이라 변환이 필요하다.
         - 명세에서 미정인 값(프레임 수 상한, 요청 크기, timeout 등)을 임의로 확정하는 코드가 있으면 지적한다.
         - 측정하지 않은 수치를 하드코딩하거나 결과처럼 출력하면 지적한다. e0_mock의 mock 값은 가짜이며 결과로 쓰이면 안 된다.
-    - path: "docs/decisions-1209.md"
-      instructions: "docs/spec-1209/ 원문과 어긋나는 내용이 있는지 확인한다. 원문과 다르면 원문이 맞다."
+    - path: "docs/CLAUDE_CODE_SPEC.md"
+      instructions: "docs/spec-1209/ 원문과 어긋나는 내용이 있는지 확인한다. 원문과 다르면 원문이 맞고, 미정 값을 확정처럼 쓰면 지적한다."
     - path: "CONTRIBUTING.md"
       instructions: "커밋 규칙([type(scope)] 요약, exp/perf는 변경 전·후 수치 필수)이 .githooks/commit-msg와 일치하는지 확인한다."
 chat:
