@@ -1,0 +1,15 @@
+# 채택된 설정. 실험이 끝나 근거(results/<실험>/..., LOG.md)가 있을 때만 PR로 채운다.
+# null = 아직 정해지지 않음 (임의로 채우지 않는다)
+baseline:
+  model: "Qwen3-VL-4B-Instruct"   # 12/09 명세의 기준선. 채택된 값이 아님
+E1_model: null
+E3_time_format: null            # T0 / T1 / T2 / T3
+E7_clip:
+  n_sec: null                   # 기본 제안 3
+  pre_cap_sec: null             # 기본 제안 30
+E2_input_form: null
+E5_serving:
+  frame_resolution: null
+  max_model_len: null
+  frame_count: null
+E4_queue_split: null            # queue | model-serving

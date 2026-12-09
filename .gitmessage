@@ -1,6 +1,7 @@
 [type(vlm)] 한 줄 요약
 
 # type: feat fix docs refactor test chore exp perf
+# 실험 브랜치(exp/E3)는 scope 를 e3 처럼: [exp(e3)] 요약
 # exp, perf 커밋은 아래 두 줄이 필수 (수치, n 포함)
 # 변경 전:
 # 변경 후:
