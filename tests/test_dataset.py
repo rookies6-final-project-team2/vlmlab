@@ -189,5 +189,52 @@ class VideoTests(unittest.TestCase):
         self.assertEqual([g[2] for g in got], [[0.1, 0.2, 0.3, 0.4], None])
 
 
+@unittest.skipIf(cv2 is None, "opencv 없음")
+class ReadOnlyGuardTests(unittest.TestCase):
+    """datasets/ 원본은 절대 훼손하지 않는다: 읽기 함수를 전부 돌린 뒤 파일 목록·내용·수정 시각이 그대로여야 한다."""
+
+    @staticmethod
+    def snapshot(root: Path) -> dict:
+        import hashlib
+        snap = {}
+        for p in sorted(root.rglob("*")):
+            rel = p.relative_to(root).as_posix()
+            if p.is_dir():
+                snap[rel] = ("dir",)
+            else:
+                st = p.stat()
+                snap[rel] = ("file", hashlib.sha256(p.read_bytes()).hexdigest(), st.st_size, st.st_mtime_ns)
+        return snap
+
+    def test_all_readers_leave_dataset_untouched(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            lab2 = root / "Sample2/02.라벨링데이터/침입/경계선을 통한 침입/bl_e1/bl_e1.json"
+            vid2 = root / "Sample2/01.원천데이터/침입/경계선을 통한 침입/bl_e1/bl_e1_c1.mp4"
+            lab1 = root / "Sample/02.라벨링데이터/영상/Y/FY/00003_H_A_FY_C1/00003_H_A_FY_C1.json"
+            for p in (lab2, vid2, lab1):
+                p.parent.mkdir(parents=True, exist_ok=True)
+            lab2.write_text(json.dumps(sample2_label(), ensure_ascii=False), encoding="utf-8")
+            lab1.write_text(json.dumps(fall_label(), ensure_ascii=False), encoding="utf-8")
+            w = cv2.VideoWriter(str(vid2), cv2.VideoWriter_fourcc(*"mp4v"), 10, (128, 96))
+            for i in range(30):
+                w.write(np.full((96, 128, 3), i * 8 % 255, dtype=np.uint8))
+            w.release()
+
+            before = self.snapshot(root)
+            label = ds.load_json(lab2)
+            rows = ds.evidence_boxes(label, "c1", label_fps=10)
+            boxes = [{"t_sec": r["t_sec"], "bbox": ds.bbox_norm([0, 0, 96, 48], 128, 96)} for r in rows]
+            ds.scan_sample2(root)
+            ds.scan_sample(root)
+            ds.fall_interval(ds.load_json(lab1), fps=60)
+            ds.video_info(vid2)
+            frames = ds.read_frames(vid2, 0.0, 2.0, fps=2, max_side=64)
+            ds.attach_bboxes(frames, boxes, tol_sec=0.5)
+            ds.make_frame_source(vid2, boxes, base_ts_ms=1_000_000, fps=2, max_side=64, tol_sec=0.5)(
+                {"clip": {"start_ts": 1_000_000, "end_ts": 1_002_000}})
+            self.assertEqual(self.snapshot(root), before)
+
+
 if __name__ == "__main__":
     unittest.main()
