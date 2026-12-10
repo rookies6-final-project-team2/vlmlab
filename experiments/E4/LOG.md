@@ -33,3 +33,41 @@
 - 변경: PR #7(`mock/` -> `vlm/`)을 exp/E4에 병합하고 `e4_1_latency.py`의 import를 `from vlm import core as m`으로 바꿨다. 로직·옵션 변경 없음.
 - run01(`results/E4/20261209_170845_run01`)은 옛 이름 `mock/qwen3mock_split.py`로 실행한 결과다. core의 프롬프트·검증·호출 코드는 이름 변경 전후 같지만 재실행으로 같은 수치가 나오는지는 확인하지 않았다.
 - 확인: 가짜 서버 `--demo` 실행으로 serial·concurrent 동작 확인(수치는 결과 아님, 저장 위치도 results/E4 밖).
+
+## 2026-12-10 E4-1 러너: datasets 장면 입력 추가, 서버에서 직접 실행 (실측 없음, results 폴더 없음)
+- 변경: `e4_1_latency.py`에 `--scenes sample-fall,sample2-loiter`(+`--datasets-root`, `--sample-camera` 기본 C1, `--sample2-view` 기본 c1) 추가. 장면별로 raw·요약 행을 따로 쓰고 장면 2개 이상이면 `ALL`(전 장면 합산) 행을 더한다. summary.csv에 `scene`, 입력·출력 토큰 통계 열 추가. 기존 `--video`/`--frames`/`--demo` 방식은 그대로(장면 이름 `single`). `datasets/`는 읽기만 한다.
+- 이유: primary test는 영상 1개(`clip.mp4`)·고정 bbox였다. 보강된 데이터셋으로 유형(쓰러짐·배회)과 해상도(4K·FHD)가 다른 입력에서 재기 위해.
+- 입력 규칙(가정 포함): 쓰러짐 = Sample 낙상 장면의 지정 카메라 영상 1개씩(장면 3개), `started_at` = 라벨 `fall_start_frame`/영상 fps. 배회 = Sample2 `lo_e1281`의 지정 시점. 정답 이벤트 시각이 없고 근거 `frame_id` fps가 미확정이라 `started_at`을 영상 끝 − N초로 **가정**했고 bbox는 근거 첫 항목(시각 매핑 안 함). Sample은 대상 bbox 라벨이 없어 `--bbox` 고정값(`0.1,0.2,0.3,0.9`)을 쓴다. 지연 측정용이라 정답 시각·bbox 정확도는 이 실험의 지표가 아니다. 장면별 구간·프레임 수·bbox 출처는 run마다 `meta.json`에 남는다.
+- 실행 위치: 터널(127.0.0.1:8000)이 아니라 5080 서버에서 직접 실행한다. 이 경우 primary test에 섞여 있던 터널·네트워크 시간이 wall에서 빠진다(같은 조건 비교가 아님). 서버에 코드, 필요한 데이터(Sample 낙상 영상·라벨, Sample2 `lo_e1281`), 파이썬 환경(requests, opencv, pillow)이 있어야 한다.
+- 확인: 가짜 서버로 장면 4개 읽기, serial·concurrent 집계, 장면별+ALL 행 확인(수치는 결과 아님). 단위 테스트 83건 통과.
+- 미확인/미측정: 실제 서버 지연, VRAM, 서버에 데이터·환경이 준비됐는지, 서버 도착 후 vLLM 설정(스모크 값, 채택 아님).
+
+## 2026-12-10 서버에 opencv 없음 -> 장면을 프레임 폴더로 미리 저장 (실측 없음, results 폴더 없음)
+- 상황: 5080 서버(team2)에 git·pip·opencv가 없고 `sudo apt`가 거부됐으며 venv도 `ensurepip` 부재로 만들어지지 않았다. 시스템 패키지는 바꾸지 않았다.
+- 변경: `e4_1_latency.py`에 `--dump-scenes DIR`(이 PC에서 `--scenes` 장면을 프레임 JPEG + `scene.json`으로 저장하고 끝, datasets/ 안에는 쓰지 않음)와 `--scenes-dir DIR`(저장된 폴더로 측정, opencv·datasets/ 불필요)를 추가했다.
+- 영향: 영상 디코딩·리사이즈는 이 PC에서 하고 서버에서는 JPEG을 읽어 서버(vLLM)로 보내므로, 측정하는 구간(요청 전송~응답)은 같다. 프레임 fps(2.0)·긴 변(640)은 저장할 때 값이고 `meta.json`의 `prepared`에 남는다.
+- 확인: opencv를 막은 상태(`sys.modules['cv2']=None`)에서 가짜 서버로 4개 장면 실행 확인(수치는 결과 아님). 단위 테스트 83건 통과.
+- 미확인: 서버에서 실제 실행, 서버 파이썬 3.14와의 호환(requests·PIL은 import 확인됨).
+
+## 2026-12-10 E4-1 본 측정 run01 (serial·concurrent, 서버 직접 실행)  results/E4/20261210_130759_run01
+- 조건: 5080 서버에서 러너를 직접 실행(터널 없음, `http://127.0.0.1:8000`). vLLM `vllm/vllm-openai:v0.35.0`, Qwen3-VL-4B-Instruct(리비전 `ebb281ec70b05090aa6165b016eac8ec08e71b17`), BF16, `--max-model-len 16384 --gpu-memory-utilization 0.90 --limit-mm-per-prompt {"image":16,"video":0}`(스모크 값, 채택 아님), served-model-name `qwen3-vl-4b`. 컨테이너 `vlm-model-smoke`. `meta.json`의 precision·revision은 러너가 null로 남겼고 위 값은 여기에만 기록.
+- 입력: `--scenes-dir`(이 PC에서 `--dump-scenes`로 미리 뽑은 프레임, fps 2.0·긴 변 640). 장면 4개 = Sample 쓰러짐 3(`00003_H_A_FY_C1`·`00015_H_A_SY_C1`·`00151_H_A_BY_C1`, 4K) + Sample2 배회 1(`lo_e1281_c1`, FHD). quick = 이미지 1장, clip = 이미지 8장. 모드 serial·concurrent, 카메라 1·2·4, repeat 10, warmup 1, `--quick-offset-sec` 0.3(임시값). 호출 실패 0건(전 구간).
+- quick wall p50/p95 (ms, 장면 합산 `ALL`, n=40/80/160, p95≈최댓값):
+  - 단독: serial 343.7 / 393.9, concurrent 343.5 / 393.3
+  - serial worst: 1대 5539.4 / 5972.0, 2대 10755.5 / 12243.2, 4대 21477.3 / 24776.7
+  - concurrent worst: 1대 380.7 / 431.8, 2대 383.9 / 400.5, 4대 421.5 / 453.1
+- clip 호출 시간 p50/p95 (ms, 구간 대기 N=3초 제외, 명세 정의로는 +3000):
+  - serial: 1대 5496.3 / 5931.1, 2대 7725.0 / 11858.2, 4대 13067.2 / 23706.8
+  - concurrent: 1대 5365.0 / 5941.2, 2대 5618.4 / 6258.0, 4대 5900.1 / 6521.0
+- 해석(측정 범위 안): 한 줄이면 quick이 카메라 수에 거의 비례해 늘었고(1→2→4대 5.5→10.8→21.5초), 같은 서버로 동시에 보내면 4대에서도 단독 대비 약 +78ms(p50)였다. 대신 clip이 1대 5.4초→4대 5.9초로 약 0.5초 늘었다. 합격 기준은 1/9 확정 전이라 좋다·나쁘다는 판정하지 않았다.
+- 한계: 같은 입력을 반복(캐시 효과 가능, 단독 quick의 p50≈p95), repeat 10, 장면 합산, 최악의 경우 하나만(카메라별 이벤트 발생률 미반영), 서버 설정은 스모크 값, VRAM 피크·YOLO 동시 가동·split 미측정. 정답 이벤트 시각은 가정(배회).
+- 12/09 예비 측정(`20261209_170845_run01`, 터널 경유·영상 1개)과 입력·경로가 달라 수치를 직접 비교하지 않는다. 예비 측정의 폴더 이름 `run01`은 옛 이름이다.
+
+## 2026-12-10 E4-1 우선순위 스케줄링 확인 run02 / run03 (concurrent만)  results/E4/20261210_141543_run02-prio-off, 20261210_142728_run03-prio-on
+- 변경: 러너에 `--priority-quick`·`--priority-clip` 추가(요청 본문에 `priority`를 덧붙임, 값이 작을수록 먼저). 공용 `vlm/core.py`는 수정하지 않고 러너 안에서 요청 직전에 덧붙인다. 지정하지 않으면 보내지 않는다. 가짜 서버로 값이 실려 가는지 확인(결과 아님).
+- 조건: run01과 같은 모델·입력·반복. 서버만 `--scheduling-policy priority`를 더해 새로 띄움(컨테이너 `vlm-e4-prio`, 그 외 인자 동일). run02 = priority 안 보냄, run03 = quick 0 / clip 10. 모드 concurrent, 카메라 1·2·4, repeat 10, warmup 1. 호출 실패 0건. 서버가 `priority` 필드를 거부하지 않음(스모크로 확인).
+- quick wall p50/p95 (ms, ALL) 없음(run02) → 있음(run03): 단독 327.8/344.4 → 329.4/344.0, 1대 374.8/382.5 → 376.0/383.5, 2대 381.5/412.7 → 386.7/415.7, 4대 415.3/434.2 → 412.7/440.9.
+- clip 호출 시간 p50/p95 (ms) 없음 → 있음: 1대 5590.1/5941.3 → 5372.2/5940.6, 2대 5650.5/6254.9 → 5652.6/6259.3, 4대 5890.3/6522.2 → 5873.3/6518.4.
+- 해석: 우선순위를 실어도 quick은 달라지지 않았다(차이는 측정 흔들림 범위). 카메라 4대(요청 8건)에서는 서버가 요청을 대기열에 세우지 않고 동시에 처리해서 우선순위가 작동할 일이 없었던 것으로 **추정**한다(서버 내부 지표로 확인하지 않음). 따라서 이 범위에서는 우선순위 설정 없이도 quick이 0.4초대로 유지됐다. 우선순위가 실제로 동작하는지는 이 실험으로 증명되지 않았다(요청이 거부되지 않았다는 것까지만 확인).
+- 미측정: 서버 용량을 넘겨 줄을 세운 경우(예: `--max-num-seqs` 축소 스트레스, 명세 범위 밖), 긴 입력 분할, split. run02는 run01(정책 기본값)과 같은 조건끼리 일관됨(4대 quick 415.3 vs 421.5).
+- 정리: 컨테이너 `vlm-e4-prio` 삭제 확인(`podman ps` 빈 목록).
