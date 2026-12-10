@@ -15,13 +15,23 @@ reviews:
   path_instructions:
     - path: "vlm/**/*.py"
       instructions: |
-        AIVIS VLM 지연 측정 mock이다. 기준은 12/09 명세(docs/spec/vlm_io_spec_v0.8.md, docs/CLAUDE_CODE_SPEC.md)이고 다르면 12/09가 맞다.
+        AIVIS VLM 공용 코드(프롬프트·검증·호출, 명세 4장 계약 모듈 contract·judge, 지연 측정 도구)다. 기준은 12/09 명세(docs/spec/vlm_io_spec_v0.8.md, docs/CLAUDE_CODE_SPEC.md)이고 다르면 12/09가 맞다.
         - 유형별 호출: quick은 모든 이벤트, clip은 배회·쓰러짐만, appearance는 출동 확정된 침입·이탈만(출동 1건당 1회).
         - clip 응답은 이벤트 1건 단위 평면 스키마(summary, description, action, is_false_positive, reasons, appearance, dispatch_needed, confidence, timeline[], needs_more_frames). is_false_positive가 true면 dispatch_needed는 false.
         - clip 구간은 max(entered_at-10s, started_at-30s) ~ started_at+N초(N 기본 3). 재판단(attempt)은 기본 끔.
         - bbox는 명세상 0~1 정규화이고 Qwen3-VL 입력은 0~1000이라 변환이 필요하다.
         - 명세에서 미정인 값(프레임 수 상한, 요청 크기, timeout 등)을 임의로 확정하는 코드가 있으면 지적한다.
         - 측정하지 않은 수치를 하드코딩하거나 결과처럼 출력하면 지적한다. experiments/E0/e0_dryrun.py의 mock 값은 가짜이며 결과로 쓰이면 안 된다.
+    - path: "tests/**/*.py"
+      instructions: |
+        vlm/ 공통 코드의 단위 테스트다. 네트워크·모델·GPU 없이 돌아야 한다.
+        - 명세에서 미정인 값(프레임 수 상한, 요청 크기, timeout, 엔드포인트 이름 등)을 정답처럼 단정하는 테스트가 있으면 지적한다.
+        - 측정하지 않은 수치를 기대값으로 박아 넣으면 지적한다.
+    - path: "experiments/**/*.py"
+      instructions: |
+        실험 전용 코드다. 공용 vlm/을 수정하지 않고 import해서 쓰는지 본다(공용 변경은 main PR).
+        - 결과는 results/<실험>/<날짜>_<run-id>/에 새 폴더로 쓰고 기존 폴더를 덮어쓰면 지적한다.
+        - meta.json에 측정·확인하지 않은 값을 채워 넣으면 지적한다(비워 둔다).
     - path: "docs/CLAUDE_CODE_SPEC.md"
       instructions: "docs/spec/ 원문과 어긋나는 내용이 있는지 확인한다. 원문과 다르면 원문이 맞고, 미정 값을 확정처럼 쓰면 지적한다."
     - path: "CONTRIBUTING.md"

@@ -14,8 +14,11 @@ AIVIS(VLM 기반 무인 영상 관제) 중 VLM 파트의 실험·지연 측정�
 - `vlm/contract.py`: API 계약(명세 4장) 순수 함수: 요청 검증(400), 오류 본문, 응답 조립(`stage`·`attempt`·`meta`, timeline ms, `is_false_positive`→`dispatch_needed`=false). 한도·타임아웃·엔드포인트 이름 등 미정 값은 넣지 않았다. 테스트는 `python -m unittest discover -s tests -t .`
 - `vlm/judge.py`: 요청 1건 -> (HTTP 상태, 응답) 로 contract 와 core 를 잇는다. quick·clip 연결됨, appearance 는 형식 미정이라 미연결. 이미지 형식·프레임 출처·제한 시간은 호출하는 쪽이 넘긴다(미정 값을 정하지 않음).
 - `vlm/bench.py`: 영상 여러 개 일괄, `--vary-frames`, full/slim 스키마 비교 (core를 import, `python -m vlm.bench`)
+- `experiments/E4/e4_1_latency.py`: E4 1차 러너(serial·concurrent·split, 카메라 1·2·4대 워스트 케이스). 결과는 `results/E4/`, 기록은 `experiments/E4/LOG.md`
+- `tests/`: 공통 코드 단위 테스트(네트워크·모델 없음). `python -m unittest discover -s tests -t .`
 - `experiments/E0/e0_dryrun.py`(exp/E0 브랜치): E0 오탐 원인 분해 드라이런 (mock 값은 가짜, 결과로 쓰면 안 됨)
-- 백엔드는 OpenAI 호환 `/chat/completions` (Ollama `qwen3-vl:4b-instruct` 등). SSH 터널 포트: quick 11435, clip 11437.
+- 백엔드는 OpenAI 호환 `/chat/completions`. 5080 서버는 podman의 vLLM(`qwen3-vl-4b`, BF16)을 8000번으로 띄우고, 이 PC에서는 SSH 터널 `-L 8000:127.0.0.1:8000`로 쓴다. 서버의 설정값(`--max-model-len`, `--gpu-memory-utilization` 등)은 스모크 값이며 채택값이 아니다(`experiments/E4/LOG.md`).
+- 예전 Ollama 데모(포트 11435·11437, `--quick-host`·`--clip-host`)는 서버에서 내려 있다. 12/05 Ollama 수치는 다른 조건이라 최종값으로 쓰지 않는다.
 
 ## 규칙
 - 커밋·브랜치·PR 규칙은 `CONTRIBUTING.md`. 커밋은 `[type(scope)] 요약`, `exp`/`perf`는 본문에 `변경 전:`/`변경 후:` 수치 필수. 클론 후 `sh scripts/setup-hooks.sh`.

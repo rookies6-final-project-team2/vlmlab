@@ -410,8 +410,12 @@ Docker 요건: 공식 이미지(vllm/vllm-openai), 태그 고정(latest 금지),
 
 - `vlm/core.py`(구 `mock/qwen3mock_split.py`, `qwen3mock.py` 중복은 제거): 4~5장 계약의 호출 구조를 따른다. 유형별 호출, clip 평면 스키마(`reasons`는 string[]), `is_false_positive`=true면 `dispatch_needed`=false 후처리, clip 구간 `started_at − min(dwell+10, 30)초 ~ +N초`, appearance는 출동 1건당 1회. 재판단(`attempt`)은 구현하지 않는다(기본 끔).
 - `vlm/bench.py`(구 `mock/qwen3mock_v2.py`): 영상 여러 개 일괄, `--vary-frames`, full/slim 스키마 비교.
+- `vlm/contract.py`: 4.2~4.4 계약의 순수 함수(요청 검증 400, 오류 본문·HTTP 매핑, 응답 조립). 엔드포인트 이름·한도·timeout·이미지 형식·appearance 형식은 미정이라 넣지 않았다.
+- `vlm/judge.py`: 요청 1건 → (HTTP 상태, 응답). quick·clip 연결, appearance는 형식 미정이라 미연결(`NotImplementedError`). 이미지·프레임 출처·timeout·max_tokens는 호출하는 쪽이 넘긴다.
+- `experiments/E4/e4_1_latency.py`: E4 1차 러너(serial·concurrent·split × 카메라 1·2·4대 워스트 케이스). `results/E4/20261209_170845_run01`은 5080 서버 vLLM(BF16)으로 serial·concurrent를 예비 측정한 결과이고 split은 아직 실행하지 않았다.
+- `tests/`: 공통 코드 단위 테스트(네트워크·모델 없음).
 - `experiments/E0/e0_dryrun.py`(구 `mock/e0_mock.py`, exp/E0 브랜치): E0 드라이런. 값은 가짜이며 결과로 쓰지 않는다. 점수 선별 집계는 폐지되어 유형별 호출 대상 표로 바뀌었다.
-- 알려진 한계(README "코드 조정"): 이벤트 시각 지정 옵션 없음(영상 끝쪽을 잘라 씀), 시작점 상한 30초 고정, 평가 지표 계산·메타데이터 기록·부하 모드 없음, 쓰러짐 영상으로 프롬프트 검증 안 함, 실제 서버(vLLM BF16)로 측정한 적 없음.
+- 알려진 한계(README "코드 조정"): 이벤트 시각 지정 옵션 없음(영상 끝쪽을 잘라 씀), 시작점 상한 30초 고정, 평가 지표 계산 없음, 메타데이터는 E4 러너가 일부만 기록(모델 리비전·정밀도·서빙 태그는 비워 둠), 부하 모드는 E4 러너에만 있고 VRAM 로깅·엔진 동시 가동·split 실측은 없음, 쓰러짐 영상으로 프롬프트 검증 안 함, 실제 서버(vLLM BF16) 측정은 run01 예비 측정 1회뿐(영상 1개, SSH 터널 경유).
 - 측정하지 않은 값은 문서·커밋에 쓰지 않는다. 위 7장 예비 측정값은 12/05 Ollama 기본 양자화 조건의 참고치다.
 
 ---
