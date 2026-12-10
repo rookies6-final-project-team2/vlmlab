@@ -6,7 +6,7 @@ from unittest import mock
 import requests
 
 from vlm import contract, core, judge
-from tests.test_contract import T0, appearance_req, clip_req, quick_req
+from tests.fixtures import T0, appearance_req, clip_req, quick_req
 
 CFG = {"base": "http://x/v1", "key": None, "model": "qwen3-vl-4b"}
 KW = dict(timeout=5.0, quick_max_tokens=10, clip_max_tokens=10)
