@@ -7,3 +7,5 @@ frames/
 clips/
 Sample/
 New_Sample/
+datasets/
+*.zip
