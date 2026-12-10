@@ -1,4 +1,4 @@
-# AIVIS VLM 파트 통합 명세 (Claude Code 전용, 12/09 기준)
+# AIVIS VLM 파트 통합 명세 (Claude Code 전용, 12/10 기준)
 
 이 파일 하나로 VLM 파트 작업에 필요한 명세를 모았다. 계획서(VLM 설계·실험 계획)와 입출력 명세를 중심으로 이벤트 판정, MQTT, 영상 스트림, API, 인프라 중 VLM과 맞닿은 부분을 합쳤다.
 
@@ -6,7 +6,7 @@
 
 - **우선순위**: 12/09 명세가 항상 맞다. 이 파일이 원문과 다르면 원문이 맞고 이 파일을 고친다. 베이스 레포(Final_Project develop) 문서는 낡은 곳이 있다.
 - **표기**: [확정] 결정된 것, [제안] VLM 파트 제안이며 협의 전, [미정] 정해지지 않음(11장). **[미정]은 임의로 정하지 않는다.** 코드에서는 설정값으로 두고 사용자에게 묻는다.
-- **출처**(원문은 `docs/spec/`, 노션 "프로젝트 현황 요약서 (ver. 26.12.9) - VLM 중심"과 하위 페이지):
+- **출처**(원문은 `docs/spec/`, 노션 "프로젝트 현황 요약서 (ver. 26.12.10) - VLM 중심"과 하위 페이지):
   VLM 입출력 명세 v0.8, VLM 설계·실험 계획 v0.9 보완, 이벤트 판정 정의서 v0.9(12/09 엔진 침입 구현·이탈 확정 반영), MQTT 메시지 규격서 v0.9 보완, 영상 스트림 명세서 v0.6 보완, API 설계서 v0.7 보완(12/10), DB 설계서 v0.7 보완(12/10), 화면 설계서 v0.6(12/10), WBS(12/10), 시스템 구성도 v0.9, 사람 탐지 모델 인터페이스 명세서 v0.9, 인프라 구성도 v0.9(모두 `docs/spec/`, 파일 목록은 그 폴더의 README), 회의록 12/09(원문은 15장 점검 후 레포에서 뺐고 git 이력에 있음).
 - 이 레포는 구현이 아니라 **실험·지연 측정**이다. 작업 방식은 `CLAUDE.md`, `CONTRIBUTING.md`, `experiments/README.md`를 따른다.
 
@@ -45,7 +45,7 @@ AIVIS는 카메라 영상에서 사람을 찾아 침입·배회·이탈·쓰러�
 
 - 이벤트 1개 = 사람(`track_id`) 1명 × ROI 1개 × 판정 종류 1개. 엔진이 `event_id`(UUID v4)를 붙인다. 관제·VLM·출동·우선순위 모두 이벤트 단위다. 사건(incident) 묶음은 폐지(12/05).
 - 종류(`type`): `intrusion`(침입), `loitering`(배회), `leaving`(이탈), `fall`(쓰러짐, 12/05 추가). 총 4개(12/09 확인). 심각도는 범위 밖.
-- 대상 클래스는 사람 단일. 카메라 등록 시 화면 전체 ROI(`roi-full`)를 기본 생성하고 쓰러짐은 여기에 붙인다.
+- 대상 클래스는 사람 단일. 카메라를 만들 때(백엔드 시드 스크립트, 등록 API는 없음) 화면 전체 ROI(`roi-full`)를 함께 생성하고 쓰러짐은 여기에 붙인다.
 
 공통 기준: 사람 기준점은 bbox 하단 중심 `((x1+x2)/2, y2)`, 경계 위는 내부. `min_conf`는 탐지 모델 운영 임계값(v3 0.10)과 같은 값이 기본. 추적이 `track_lost_ms`(예 1500) 안 보이면 `track_lost`로 end. 같은 사람·ROI·종류는 end 후 `cooldown_ms`(예 10000) 동안 다시 만들지 않는다(시작 전 후보도 만들지 않고, 쿨다운은 `ended_at`이 아니라 end 메시지 ts부터 셈, 12/09). `schedule`이 없거나 null이면 항상 판정. 모든 이벤트는 엔진의 첫 추론 결과로 실시간 판정하고 녹화본을 재분석하지 않는다.
 
@@ -93,7 +93,7 @@ AIVIS는 카메라 영상에서 사람을 찾아 침입·배회·이탈·쓰러�
 6. 출동 요원이 완료(D-04) → 대기 상태로 복귀.
 7. 관제 요원은 상세에서 라벨(실제 사람/오탐 종류)을 남길 수 있다(선택, L-01).
 
-우선순위(이벤트별): 생성 시 `NORMAL`. quick `NOT_PERSON` → `LOW`. clip 결과가 있으면 `is_false_positive`=true → `LOW`, false → `NORMAL`. LOW도 목록에 남고 우선순위만 낮다. `dispatch_needed`는 **권고**이고 출동 결정은 관제 요원이다.
+우선순위(이벤트별): 생성 시 `NORMAL`. quick `NOT_PERSON` → `LOW`. clip 결과가 있으면 `is_false_positive`=true → `LOW`, false → `NORMAL`. LOW도 목록에 남고 우선순위만 낮다. VLM 판정 중·실패 이벤트도 NORMAL이라 확인 필요 그룹에 들어가고 화면에 "VLM 판정 실패 · 직접 확인 필요"로 표시된다(화면 설계서 v0.6). `dispatch_needed`는 **권고**이고 출동 결정은 관제 요원이다.
 
 단계 상태(제안, 값 이름은 API·DB): 대기, 진행, 완료, 실패, 시간 초과, SKIPPED. 단계마다 따로 기록한다. VLM이 실패·지연되어도 알림·목록에는 영향이 없고 해당 단계 상태만 FAILED/TIMEOUT으로 남는다. snapshot이 null이면 quick은 SKIPPED, clip은 그대로 진행(제안).
 
@@ -284,7 +284,7 @@ PostgreSQL 17(RDS 17.12, 로컬은 `postgres:17` 컨테이너, 12/10). `cameras`
 ### 8.3 API / SSE 중 VLM 관련
 
 - 백엔드 API: `GET /events`(E-01, `quick_status`·`clip_status`·`priority`·`summary`), `GET /events/{event_id}`(E-02), `POST /dispatches`(D-01, `{"event_ids":[...]}`), `POST /events/reject`(D-02, 12/10: `{"event_ids":[...]}` 1개 이상, 한 트랜잭션으로 전부 처리하거나 전부 안 함, 출동 확정된 이벤트가 섞이면 409 `ALREADY_REVIEWED`), `PUT/DELETE /events/{event_id}/label`(L-01), `GET /labels`(L-02).
-- E-01 항목에 `track_id`·`reviewed_at`·`dispatch_needed`(배회·쓰러짐의 마지막 성공 구간 판정의 출동 권고, 침입·이탈이거나 성공 결과가 없으면 null)·`operator_label`(PERSON·FALSE_POSITIVE, 미입력 null)이 들어간다(12/09). `includetotal=true`면 `total_count`를 함께 준다(12/10). `label` 필터는 PERSON·FALSE_POSITIVE·none이고 같은 키 반복은 OR다. 값 이름은 API 설계서가 기준이다.
+- E-01 항목에 `track_id`·`reviewed_at`·`dispatch_needed`(배회·쓰러짐의 마지막 성공 구간 판정의 출동 권고, 침입·이탈이거나 성공 결과가 없으면 null)·`operator_label`(PERSON·FALSE_POSITIVE, 미입력 null)이 들어간다(12/09). `include_total=true`면 `total_count`를 함께 준다(12/10). `label` 필터는 PERSON·FALSE_POSITIVE·none이고 같은 키 반복은 OR다. 값 이름은 API 설계서가 기준이다.
 - 실시간 박스(S-02)에는 신뢰도(`conf`)를 보내지 않고, 이벤트 카드는 `track_id`가 같은 대상만 강조한다(이벤트가 끝나면 해제, 12/10).
 - SSE(S-01): `event.created`, `event.updated`(상태·quick/clip 판정·우선순위·라벨·출동 상태), `event.reviewed`, `dispatch.sent`, `dispatch.appearance_updated`, `dispatch.completed`, `camera.status`, `ping`(30초).
 - D-01: 새 확정 201, 같은 목록 재시도 200, 이미 다른 출동에 속한 이벤트가 섞이면 409 `ALREADY_DISPATCHED`. 출동 결정과 요원 자동 배치는 **VLM 결과에 의존하지 않는다**.
@@ -431,6 +431,7 @@ PostgreSQL 17(RDS 17.12, 로컬은 `postgres:17` 컨테이너, 12/10). `cameras`
 
 
 12/09~12/10 변동(팀 문서 갱신): 이탈 start 조건 확정, 엔진 침입 구현 반영(쿨다운·시간대 종료·시작 전 트랙 소실 규칙), 백엔드 구현 착수(PostgreSQL 17, UUID v4 TEXT 식별자, 시드 스크립트), D-02 일괄·원자 처리, 화면 설계서 v0.6 추가(관제 웹 6개 화면, 확인 필요/오탐 의심 그룹, 출동 권고 표시). VLM 입출력 명세 v0.8, VLM 설계·실험 계획 v0.9, 영상 스트림 v0.6, 사람 탐지 v0.9는 변경 없음을 12/10 업로드본과 대조해 확인했다.
+
 ---
 
 ## 14. 부록 A: 팀 베이스 레포(Final_Project develop) 기준 보완
@@ -446,7 +447,7 @@ PostgreSQL 17(RDS 17.12, 로컬은 `postgres:17` 컨테이너, 12/10). `cameras`
 | 12/15 | 윤수연이 배회·쓰러짐 후보 영상 목록(평가셋용)을 전달(3.8) | |
 | 12/19 | 3차 멘토링(참석 미정). 브리핑에 지연 측정 1차 결과·오탐 점검·탐지 모델 결과 | 불참 시 윤수연 대리 발표 |
 | 12/21 ~ 12/31 | VLM 평가셋(3.8): 후보 영상 라벨링 | |
-| 12/28 ~ 1/8 | 모델 비교(4.1) = E0·E1 | |
+| 12/28 ~ 1/8 | 모델 비교(4.1) = E0·E1 (WBS 12/10 원래 일정은 12/15~1/8, 팀 레포 일정이 12/28로 미룸) | |
 
 - 평가셋과 E0·E1은 시연에서 VLM을 호출하지 않아 12/21 이후로 미뤘다. 브리핑용 지연 측정은 라벨 없는 영상과 기준선 모델(Qwen3-VL 4B) 하나로 충분하다.
 - GPU 서버는 12/9~18에 VLM 서빙(3.3)·지연 측정(4.5)을 우선하고, 탐지 모델 학습은 윤수연 PC에서 한다. 서버는 매일 18시에 꺼진다.
