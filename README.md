@@ -11,6 +11,7 @@ AIVIS VLM 파트 공용 코드(`vlm/`)와 실험·지연 측정 도구 (12/09 �
 
 문서
 - `experiments/README.md` 실험 작업 방식(실험당 브랜치 하나, 로그 누적, 채택 결과는 `adopted.yaml`)
+- `docs/datasets.md` 로컬 `datasets/` 폴더 구조·라벨 필드 목록(데이터 파일은 git에 올리지 않음)
 - `docs/CLAUDE_CODE_SPEC.md` VLM 통합 명세 한 장, `docs/spec/` 12/09 명세 원문, `docs/base-repo-vlm-extract.md` 팀 베이스 레포 VLM 발췌
 - Claude Code 작업 지침: [CLAUDE.md](CLAUDE.md)
 
