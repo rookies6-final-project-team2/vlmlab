@@ -39,8 +39,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from vlm import core as m  # noqa: E402  (공용 도구, 수정하지 않고 import)
+from vlm import dataset as ds  # noqa: E402  (datasets/ 는 읽기만 한다)
 
 MODES = ("serial", "concurrent", "split")
+SCENE_KINDS = ("sample-fall", "sample2-loiter")
 
 
 def git_rev() -> str | None:
@@ -87,6 +89,80 @@ def build_calls(frames, a):
     cf = m.uniform_sample(win, a.clip_frames)
     cm = m.build_clip(cf, bbox, a.ir, ev, a.type, started_rel=started_rel)
     return qm, cm, cf[0][0]
+
+
+def _rel(path, root):
+    try:
+        return Path(path).resolve().relative_to(Path(root).resolve()).as_posix()
+    except ValueError:
+        return str(path)
+
+
+def _scene_from_frames(name, etype, frames_s, started_sec, bbox, a, info):
+    """frames_s = [(t_sec, jpg)] (이벤트 구간). 명세 구간 [started-pre, started+N] 은 호출하는 쪽이 이미 잘랐다."""
+    ms = [(round(t * 1000), jpg) for t, jpg in frames_s]
+    cf = m.uniform_sample(ms, a.clip_frames)
+    started_rel = max(started_sec - frames_s[0][0], 0.0)
+    q_t = min(range(len(frames_s)), key=lambda i: abs(frames_s[i][0] - started_sec))
+    qm = m.build_quick([ms[q_t]], bbox, a.ir, "evt-e4-1")
+    cm = m.build_clip(cf, bbox, a.ir, "evt-e4-1", etype, started_rel=started_rel)
+    return {"name": name, "type": etype, "qm": qm, "cm": cm, "first_ts": cf[0][0],
+            "meta": dict(info, frames_in_window=len(frames_s), clip_frames=len(cf), started_sec=round(started_sec, 3),
+                         window_sec=[round(frames_s[0][0], 3), round(frames_s[-1][0], 3)], bbox=bbox)}
+
+
+def load_scenes(a):
+    """입력 장면 목록. --scenes 가 없으면 기존 방식(영상 하나/프레임 폴더/demo)의 장면 1개."""
+    if not a.scenes:
+        raw = m.load_frames(a)
+        frames = [(ts, m.prep_image(b, a.max_side)) for ts, b in raw]
+        qm, cm, first_ts = build_calls(frames, a)
+        return [{"name": "single", "type": a.type, "qm": qm, "cm": cm, "first_ts": first_ts,
+                 "meta": {"source": a.video or a.frames or ("demo(합성)" if a.demo else None),
+                          "frames_loaded": len(frames), "bbox": a.bbox, "bbox_source": "--bbox 고정값"}}]
+    root = Path(a.datasets_root)
+    scenes = []
+    for kind in [x.strip() for x in a.scenes.split(",") if x.strip()]:
+        if kind not in SCENE_KINDS:
+            sys.exit(f"알 수 없는 장면 종류: {kind} (가능: {', '.join(SCENE_KINDS)})")
+        if kind == "sample-fall":
+            fixed = m.parse_bbox(a.bbox)
+            for s in ds.scan_sample(root):
+                if s["type"] != "fall" or not s["id"].endswith("_" + a.sample_camera):
+                    continue
+                vi = ds.video_info(s["video"])
+                st, _en = ds.fall_interval(ds.load_json(s["label"]), fps=vi["fps"])
+                pre = m.clip_pre_sec(m.DEFAULT_DWELL_SEC["쓰러짐"])
+                w0, w1 = max(st - pre, 0.0), min(st + a.clip_wait_sec, vi["duration_sec"])
+                fr = ds.read_frames(s["video"], w0, w1, a.fps, a.max_side)
+                scenes.append(_scene_from_frames(
+                    s["id"], "쓰러짐", fr, st, fixed, a,
+                    {"dataset": "Sample", "video": _rel(s["video"], root), "orig_size": [vi["width"], vi["height"]],
+                     "video_fps": round(vi["fps"], 2), "event_time_source": "라벨 fall_start_frame / 영상 fps",
+                     "bbox_source": "--bbox 고정값 (Sample 라벨에 대상 bbox 없음, 지연 측정용)"}))
+        else:  # sample2-loiter
+            for s in ds.scan_sample2(root):
+                if s["type"] != "loitering" or a.sample2_view not in s["videos"]:
+                    continue
+                path = s["videos"][a.sample2_view]
+                vi = ds.video_info(path)
+                label = ds.load_json(s["label"])
+                ev = label["annotations"]["evidence"][a.sample2_view]
+                bbox = ds.bbox_norm(ev["obj_bbox"][0], vi["width"], vi["height"])
+                # 정답 이벤트 시각이 없다(frame_id fps 미확정). 영상 끝에서 N초 전을 started_at 으로 가정
+                st = max(vi["duration_sec"] - a.clip_wait_sec, 0.0)
+                pre = m.clip_pre_sec(m.DEFAULT_DWELL_SEC["배회"])
+                w0, w1 = max(st - pre, 0.0), vi["duration_sec"]
+                fr = ds.read_frames(path, w0, w1, a.fps, a.max_side)
+                scenes.append(_scene_from_frames(
+                    f"{s['id']}_{a.sample2_view}", "배회", fr, st, bbox, a,
+                    {"dataset": "Sample2", "video": _rel(path, root), "orig_size": [vi["width"], vi["height"]],
+                     "video_fps": round(vi["fps"], 2),
+                     "event_time_source": "[가정] 영상 끝 - N초 (정답 시각 아님, frame_id fps 미확정)",
+                     "bbox_source": "근거 obj_bbox 첫 항목(시각 매핑 안 함)"}))
+    if not scenes:
+        sys.exit("장면을 하나도 찾지 못했습니다 (--datasets-root, --sample-camera, --sample2-view 확인)")
+    return scenes
 
 
 def one_scenario(mode, scenario, cams, rep, endpoints, qm, cm, first_ts, a):
@@ -169,6 +245,11 @@ def main():
     g.add_argument("--frames")
     g.add_argument("--video")
     g.add_argument("--demo", action="store_true", help="합성 프레임 (배관 점검용, 결과로 쓰지 않음)")
+    ap.add_argument("--scenes", default=None,
+                    help=f"datasets/ 장면으로 측정: {','.join(SCENE_KINDS)} (쉼표). 주면 --video/--frames/--demo/--type 은 쓰지 않음")
+    ap.add_argument("--datasets-root", default=str(ROOT / "datasets"), help="datasets/ 위치 (읽기만 함)")
+    ap.add_argument("--sample-camera", default="C1", help="sample-fall 에서 쓸 카메라 (장면당 영상 1개, C1~C8)")
+    ap.add_argument("--sample2-view", default="c1", help="sample2-loiter 에서 쓸 시점 (c1·c2)")
     ap.add_argument("--fps", type=float, default=2.0)
     ap.add_argument("--max-seconds", type=float, default=40.0, help="--video 에서 읽을 최대 길이(초)")
     ap.add_argument("--clip-frames", type=int, default=8)
@@ -197,9 +278,9 @@ def main():
         sys.exit(f"{outdir} 가 이미 있습니다 (기존 폴더는 수정하지 않음)")
     (outdir / "raw").mkdir(parents=True)
 
-    raw = m.load_frames(a)
-    frames = [(ts, m.prep_image(b, a.max_side)) for ts, b in raw]
-    qm, cm, first_ts = build_calls(frames, a)
+    scenes = load_scenes(a)
+    for sc in scenes:
+        print(f"장면 {sc['name']} ({sc['type']}): {sc['meta']}")
 
     def cfg(base):
         return {"name": "openai", "base": base, "key": a.key, "model": a.model}
@@ -214,8 +295,8 @@ def main():
         "git_rev": git_rev(), "prompt_version": m.PROMPT_VERSION,
         "model_name": a.model, "model_revision_hash": None, "precision": None,
         "serving_image_tag_options": None, "gpu": None, "vram_peak": None, "dataset_version": None,
-        "input": {"source": a.video or a.frames or ("demo(합성)" if a.demo else None), "frames_loaded": len(frames),
-                  "clip_frames": a.clip_frames, "max_side": a.max_side, "type": a.type, "ir": a.ir,
+        "input": {"scenes": [{"name": s["name"], "type": s["type"], **s["meta"]} for s in scenes],
+                  "clip_frames": a.clip_frames, "max_side": a.max_side, "ir": a.ir,
                   "fps": a.fps, "clip_wait_sec": a.clip_wait_sec, "dwell_sec": a.dwell_sec},
         "endpoints": {"base": a.base, "quick_base": a.quick_base, "clip_base": a.clip_base},
         "modes": modes, "cameras": cams_list, "repeat": a.repeat, "warmup": a.warmup,
@@ -227,35 +308,47 @@ def main():
     (outdir / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
 
     rows = []
+
+    def add_rows(mode, scenario, cams, scene, recs):
+        for stage in ("quick", "clip"):
+            rs = [r for r in recs if r["stage"] == stage]
+            if not rs:
+                continue
+            okr = [r for r in rs if r["ok"]]
+            row = {"scene": scene, "mode": mode, "scenario": scenario, "cameras": cams, "stage": stage,
+                   "n_calls": len(rs), "n_fail": len(rs) - len(okr)}
+            for k in ("wall_ms", "queue_wait_ms", "call_ms", "ttft_ms", "prompt_tokens", "completion_tokens"):
+                for sk, sv in stats([r[k] for r in okr]).items():
+                    row[f"{k}_{sk}"] = round(sv, 1) if sk != "n" else sv
+            rows.append(row)
+            print(f"[{scene[:18]:<18}{mode:<10}{scenario:<6} cam{cams}] {stage:<5} n={len(rs)} 실패={len(rs) - len(okr)} "
+                  f"wall p50={row.get('wall_ms_p50')} p95={row.get('wall_ms_p95')} ms, "
+                  f"한줄대기 p50={row.get('queue_wait_ms_p50')} ms")
+
     for mode in modes:
         eps = endpoints_for(mode)
+        s0 = scenes[0]
         for _ in range(a.warmup):  # 콜드 스타트 제외, 결과에 안 넣음
-            one_scenario(mode, "alone", 1, 0, eps, qm, cm, first_ts, a)
-            one_scenario(mode, "worst", 1, 0, eps, qm, cm, first_ts, a)
+            one_scenario(mode, "alone", 1, 0, eps, s0["qm"], s0["cm"], s0["first_ts"], a)
+            one_scenario(mode, "worst", 1, 0, eps, s0["qm"], s0["cm"], s0["first_ts"], a)
         plan = [("alone", 1)] + [("worst", c) for c in cams_list]
         for scenario, cams in plan:
-            allrecs = []
-            for rep in range(1, a.repeat + 1):
-                allrecs += one_scenario(mode, scenario, cams, rep, eps, qm, cm, first_ts, a)
-            (outdir / "raw" / f"{mode}_{scenario}_cam{cams}.json").write_text(
-                json.dumps(allrecs, ensure_ascii=False, indent=2), encoding="utf-8")
-            for stage in ("quick", "clip"):
-                rs = [r for r in allrecs if r["stage"] == stage]
-                if not rs:
-                    continue
-                okr = [r for r in rs if r["ok"]]
-                row = {"mode": mode, "scenario": scenario, "cameras": cams, "stage": stage,
-                       "n_calls": len(rs), "n_fail": len(rs) - len(okr)}
-                for k in ("wall_ms", "queue_wait_ms", "call_ms", "ttft_ms"):
-                    for sk, sv in stats([r[k] for r in okr]).items():
-                        row[f"{k}_{sk}"] = round(sv, 1) if sk != "n" else sv
-                rows.append(row)
-                print(f"[{mode:<10}{scenario:<6} cam{cams}] {stage:<5} n={len(rs)} 실패={len(rs) - len(okr)} "
-                      f"wall p50={row.get('wall_ms_p50')} p95={row.get('wall_ms_p95')} ms, "
-                      f"한줄대기 p50={row.get('queue_wait_ms_p50')} ms")
+            pooled = []
+            for sc in scenes:
+                recs = []
+                for rep in range(1, a.repeat + 1):
+                    recs += one_scenario(mode, scenario, cams, rep, eps, sc["qm"], sc["cm"], sc["first_ts"], a)
+                for r in recs:
+                    r["scene"] = sc["name"]
+                (outdir / "raw" / f"{mode}_{scenario}_cam{cams}_{sc['name']}.json").write_text(
+                    json.dumps(recs, ensure_ascii=False, indent=2), encoding="utf-8")
+                add_rows(mode, scenario, cams, sc["name"], recs)
+                pooled += recs
+            if len(scenes) > 1:
+                add_rows(mode, scenario, cams, "ALL", pooled)
 
-    cols = sorted({k for r in rows for k in r}, key=lambda k: (k not in ("mode", "scenario", "cameras", "stage",
-                                                                         "n_calls", "n_fail"), k))
+    first = ("scene", "mode", "scenario", "cameras", "stage", "n_calls", "n_fail")
+    cols = sorted({k for r in rows for k in r}, key=lambda k: (first.index(k) if k in first else len(first), k))
     with open(outdir / "summary.csv", "w", newline="", encoding="utf-8-sig") as f:
         w = csv.DictWriter(f, fieldnames=cols)
         w.writeheader()

@@ -33,3 +33,11 @@
 - 변경: PR #7(`mock/` -> `vlm/`)을 exp/E4에 병합하고 `e4_1_latency.py`의 import를 `from vlm import core as m`으로 바꿨다. 로직·옵션 변경 없음.
 - run01(`results/E4/20261209_170845_run01`)은 옛 이름 `mock/qwen3mock_split.py`로 실행한 결과다. core의 프롬프트·검증·호출 코드는 이름 변경 전후 같지만 재실행으로 같은 수치가 나오는지는 확인하지 않았다.
 - 확인: 가짜 서버 `--demo` 실행으로 serial·concurrent 동작 확인(수치는 결과 아님, 저장 위치도 results/E4 밖).
+
+## 2026-12-10 E4-1 러너: datasets 장면 입력 추가, 서버에서 직접 실행 (실측 없음, results 폴더 없음)
+- 변경: `e4_1_latency.py`에 `--scenes sample-fall,sample2-loiter`(+`--datasets-root`, `--sample-camera` 기본 C1, `--sample2-view` 기본 c1) 추가. 장면별로 raw·요약 행을 따로 쓰고 장면 2개 이상이면 `ALL`(전 장면 합산) 행을 더한다. summary.csv에 `scene`, 입력·출력 토큰 통계 열 추가. 기존 `--video`/`--frames`/`--demo` 방식은 그대로(장면 이름 `single`). `datasets/`는 읽기만 한다.
+- 이유: primary test는 영상 1개(`clip.mp4`)·고정 bbox였다. 보강된 데이터셋으로 유형(쓰러짐·배회)과 해상도(4K·FHD)가 다른 입력에서 재기 위해.
+- 입력 규칙(가정 포함): 쓰러짐 = Sample 낙상 장면의 지정 카메라 영상 1개씩(장면 3개), `started_at` = 라벨 `fall_start_frame`/영상 fps. 배회 = Sample2 `lo_e1281`의 지정 시점. 정답 이벤트 시각이 없고 근거 `frame_id` fps가 미확정이라 `started_at`을 영상 끝 − N초로 **가정**했고 bbox는 근거 첫 항목(시각 매핑 안 함). Sample은 대상 bbox 라벨이 없어 `--bbox` 고정값(`0.1,0.2,0.3,0.9`)을 쓴다. 지연 측정용이라 정답 시각·bbox 정확도는 이 실험의 지표가 아니다. 장면별 구간·프레임 수·bbox 출처는 run마다 `meta.json`에 남는다.
+- 실행 위치: 터널(127.0.0.1:8000)이 아니라 5080 서버에서 직접 실행한다. 이 경우 primary test에 섞여 있던 터널·네트워크 시간이 wall에서 빠진다(같은 조건 비교가 아님). 서버에 코드, 필요한 데이터(Sample 낙상 영상·라벨, Sample2 `lo_e1281`), 파이썬 환경(requests, opencv, pillow)이 있어야 한다.
+- 확인: 가짜 서버로 장면 4개 읽기, serial·concurrent 집계, 장면별+ALL 행 확인(수치는 결과 아님). 단위 테스트 83건 통과.
+- 미확인/미측정: 실제 서버 지연, VRAM, 서버에 데이터·환경이 준비됐는지, 서버 도착 후 vLLM 설정(스모크 값, 채택 아님).
