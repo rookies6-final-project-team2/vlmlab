@@ -13,6 +13,7 @@ AIVIS(VLM 기반 무인 영상 관제) 중 VLM 파트의 실험·지연 측정�
 - `vlm/core.py`: 프롬프트·검증·후처리·호출 + quick/clip/appearance 지연 측정 CLI (`python -m vlm.core`)
 - `vlm/contract.py`: API 계약(명세 4장) 순수 함수: 요청 검증(400), 오류 본문, 응답 조립(`stage`·`attempt`·`meta`, timeline ms, `is_false_positive`→`dispatch_needed`=false). 한도·타임아웃·엔드포인트 이름 등 미정 값은 넣지 않았다. 테스트는 `python -m unittest discover -s tests -t .`
 - `vlm/judge.py`: 요청 1건 -> (HTTP 상태, 응답) 로 contract 와 core 를 잇는다. quick·clip 연결됨, appearance 는 형식 미정이라 미연결. 이미지 형식·프레임 출처·제한 시간은 호출하는 쪽이 넘긴다(미정 값을 정하지 않음).
+- `vlm/dataset.py`: 로컬 `datasets/`(git 제외, `docs/datasets.md`)의 영상·라벨을 읽는 입구: 폴더 훑기(`scan_sample`·`scan_sample2`), 근거 bbox·낙상 구간 해석, 프레임 추출, `judge`용 `make_frame_source`. 라벨 `frame_id`의 fps는 미정이라 `label_fps`를 호출하는 쪽이 넘긴다.
 - `vlm/bench.py`: 영상 여러 개 일괄, `--vary-frames`, full/slim 스키마 비교 (core를 import, `python -m vlm.bench`)
 - `experiments/E4/e4_1_latency.py`: E4 1차 러너(serial·concurrent·split, 카메라 1·2·4대 워스트 케이스). 결과는 `results/E4/`, 기록은 `experiments/E4/LOG.md`
 - `tests/`: 공통 코드 단위 테스트(네트워크·모델 없음). `python -m unittest discover -s tests -t .`
