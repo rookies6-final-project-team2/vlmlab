@@ -44,6 +44,21 @@ from vlm import dataset as ds  # noqa: E402  (datasets/ 는 읽기만 한다)
 MODES = ("serial", "concurrent", "split")
 SCENE_KINDS = ("sample-fall", "sample2-loiter")
 
+# --- 우선순위 (vLLM --scheduling-policy priority). 공용 core.call_vlm 은 수정하지 않고,
+# 이 러너 안에서 요청 본문에 "priority" 만 덧붙인다 (vLLM: 값이 작을수록 먼저 처리). 서버가 정책을 안 켰으면 무시/거부될 수 있다.
+_PRIO = threading.local()
+_orig_post = m.requests.post
+
+
+def _post_with_priority(url, *args, **kw):
+    p = getattr(_PRIO, "value", None)
+    if p is not None and isinstance(kw.get("json"), dict):
+        kw["json"] = {**kw["json"], "priority": p}
+    return _orig_post(url, *args, **kw)
+
+
+m.requests.post = _post_with_priority
+
 
 def git_rev() -> str | None:
     try:
@@ -221,11 +236,14 @@ def one_scenario(mode, scenario, cams, rep, endpoints, qm, cm, first_ts, a):
         time.sleep(delay_s)
         arrive = now_ms()
         cfg, msgs = (cfg_q, qm) if stage == "quick" else (cfg_c, cm)
+        prio = a.priority_quick if stage == "quick" else a.priority_clip
         if stage == "quick":
             def call():
+                _PRIO.value = prio  # 이 호출을 실행하는 스레드에 적용 (serial 은 작업자 스레드)
                 return m.run_stage(cfg, "quick", msgs, a.quick_max_tokens, m.validate_quick, a)
         else:
             def call():
+                _PRIO.value = prio
                 return m.run_stage(cfg, "clip", msgs, a.clip_max_tokens, m.validate_clip, a, first_ts)
         started = {}
 
@@ -283,6 +301,10 @@ def main():
     ap.add_argument("--warmup", type=int, default=1)
     ap.add_argument("--quick-offset-sec", type=float, default=0.3,
                     help="[가정] 워스트 케이스에서 clip 시작 후 quick 이 도착하기까지(초). 명세에 값 없음")
+    ap.add_argument("--priority-quick", type=int, default=None,
+                    help="quick 요청 본문의 priority (vLLM: 작을수록 먼저). 서버를 --scheduling-policy priority 로 띄워야 의미 있음. 안 주면 보내지 않음")
+    ap.add_argument("--priority-clip", type=int, default=None,
+                    help="clip 요청의 priority. 예: quick 0 / clip 10 이면 quick 이 대기열에서 앞선다")
     g = ap.add_mutually_exclusive_group()
     g.add_argument("--frames")
     g.add_argument("--video")
@@ -351,10 +373,13 @@ def main():
                   "fps": a.fps, "clip_wait_sec": a.clip_wait_sec, "dwell_sec": a.dwell_sec},
         "endpoints": {"base": a.base, "quick_base": a.quick_base, "clip_base": a.clip_base},
         "modes": modes, "cameras": cams_list, "repeat": a.repeat, "warmup": a.warmup,
+        "priority": {"quick": a.priority_quick, "clip": a.priority_clip,
+                     "note": "null 이면 priority 를 보내지 않음. 서버 --scheduling-policy 는 사람이 meta 에 따로 적어야 함"},
         "assumptions": {"quick_offset_sec": a.quick_offset_sec,
                         "note": "카메라당 clip 1건 동시 시작 + quick 1건. 카메라별 이벤트 발생률은 명세에 없어 쓰지 않음"},
         "metrics_location": "raw/*.json (호출 단위), summary.csv",
-        "not_measured": ["VRAM", "엔진(YOLO) 동시 가동", "서버 우선순위 스케줄링", "원본 정밀도 여부는 서버 설정 확인 필요"],
+        "not_measured": ["VRAM", "엔진(YOLO) 동시 가동", "원본 정밀도 여부는 서버 설정 확인 필요"]
+                        + ([] if a.priority_quick is not None or a.priority_clip is not None else ["서버 우선순위 스케줄링"]),
     }
     (outdir / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
 
