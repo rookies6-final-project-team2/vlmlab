@@ -9,3 +9,9 @@ Sample/
 New_Sample/
 datasets/
 *.zip
+# 모델 가중치는 Git에 올리지 않는다
+*.pt
+*.pth
+*.safetensors
+*.onnx
+*.engine
