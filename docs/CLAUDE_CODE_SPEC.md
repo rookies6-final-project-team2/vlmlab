@@ -64,6 +64,8 @@ AIVIS는 카메라 영상에서 사람을 찾아 침입·배회·이탈·쓰러�
 
 탐지 모델: 주·야간 통합 yolo26s-person-v3(imgsz 960, conf 0.10, 12/09 채택), ByteTrack. 같은 사람에게 새 track_id가 붙으면 별도 이벤트이며 알려진 한계로 둔다.
 
+탐지 모델 가중치(참고, 12/10 수령 `모델 가중치` 압축본, 레포에는 넣지 않음): V2 야간 IR `best.pt`(yolo26s에서 시작, 20 epoch, batch 16, imgsz 960, person 1클래스)와 V3 주야간 통합 `yolo26s-person-v3.pt`(V3 학습 설정 파일 기준 `daynight_v3_960`의 `last.pt`에서 이어 10 epoch, batch 16, imgsz 960). 학습 설정의 conf는 비어 있어 운영 임계값 0.10은 명세 값이다. VLM 실험에는 직접 쓰이지 않는다.
+
 ---
 
 ## 3. VLM 호출: 유형별, 선별 없음 [확정 12/05]
