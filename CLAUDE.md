@@ -39,3 +39,7 @@ AIVIS(VLM 기반 무인 영상 관제) 중 VLM 파트의 실험·지연 측정�
 - 실행 한 번 = `results/<실험>/<날짜>_<run-id>/` 폴더 하나 (원본 JSON, 요약 CSV, 메타데이터). 기존 폴더는 수정하지 않는다. `experiments/<실험>/LOG.md`에는 날짜순으로 추가만 한다.
 - 채택된 설정은 `experiments/adopted.yaml`에만 쓴다. 값이 `null`이면 아직 정해지지 않은 것이다.
 - 자세한 구조는 `experiments/README.md`.
+
+## 명세 동기화 (2026-12-10부터)
+- 팀 Drive 폴더 0·1·2의 명세가 바뀌면 읽어서 `docs/spec/`, (VLM에 직접 닿는 변경이면) `docs/CLAUDE_CODE_SPEC.md`, 노션에 검토 뒤 반영한다. 대상 문서·Drive ID·확인 시각·절차는 `docs/spec/DRIVE_SYNC.md`.
+- Sheets·xlsx는 커넥터로 일부만 읽혀 전체 대조가 안 된다. 바뀐 것으로 보이면 사용자에게 파일을 요청한다.
