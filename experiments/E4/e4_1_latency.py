@@ -107,12 +107,54 @@ def _scene_from_frames(name, etype, frames_s, started_sec, bbox, a, info):
     qm = m.build_quick([ms[q_t]], bbox, a.ir, "evt-e4-1")
     cm = m.build_clip(cf, bbox, a.ir, "evt-e4-1", etype, started_rel=started_rel)
     return {"name": name, "type": etype, "qm": qm, "cm": cm, "first_ts": cf[0][0],
+            "_frames": frames_s, "_started": started_sec, "_info": info,   # --dump-scenes 용
             "meta": dict(info, frames_in_window=len(frames_s), clip_frames=len(cf), started_sec=round(started_sec, 3),
                          window_sec=[round(frames_s[0][0], 3), round(frames_s[-1][0], 3)], bbox=bbox)}
 
 
+def dump_scenes(scenes, outdir, a):
+    """장면을 프레임 폴더로 저장한다 (opencv 가 없는 서버에서 실행하기 위함). datasets/ 안에는 쓰지 않는다."""
+    outdir = Path(outdir)
+    if ds_root_inside(outdir, a.datasets_root):
+        sys.exit("--dump-scenes 는 datasets/ 안에 쓸 수 없습니다")
+    for sc in scenes:
+        d = outdir / sc["name"]
+        d.mkdir(parents=True, exist_ok=False)
+        files = []
+        for i, (t, jpg) in enumerate(sc["_frames"]):
+            (d / f"{i:04d}.jpg").write_bytes(jpg)
+            files.append({"t_sec": t, "file": f"{i:04d}.jpg"})
+        info = dict(sc["_info"], prepared={"fps": a.fps, "max_side": a.max_side})
+        (d / "scene.json").write_text(json.dumps(
+            {"name": sc["name"], "type": sc["type"], "started_sec": sc["_started"], "bbox": sc["meta"]["bbox"],
+             "info": info, "frames": files}, ensure_ascii=False, indent=2), encoding="utf-8")
+        print(f"저장: {d} (프레임 {len(files)}장)")
+
+
+def ds_root_inside(path, root):
+    try:
+        Path(path).resolve().relative_to(Path(root).resolve())
+        return True
+    except ValueError:
+        return False
+
+
+def load_scene_dirs(root, a):
+    """--dump-scenes 로 저장한 폴더에서 장면을 읽는다 (opencv·datasets/ 불필요)."""
+    scenes = []
+    for sj in sorted(Path(root).glob("*/scene.json")):
+        j = json.loads(sj.read_text(encoding="utf-8"))
+        frames_s = [(f["t_sec"], (sj.parent / f["file"]).read_bytes()) for f in j["frames"]]
+        scenes.append(_scene_from_frames(j["name"], j["type"], frames_s, j["started_sec"], j["bbox"], a, j["info"]))
+    if not scenes:
+        sys.exit(f"{root} 에 scene.json 이 없습니다")
+    return scenes
+
+
 def load_scenes(a):
     """입력 장면 목록. --scenes 가 없으면 기존 방식(영상 하나/프레임 폴더/demo)의 장면 1개."""
+    if a.scenes_dir:
+        return load_scene_dirs(a.scenes_dir, a)
     if not a.scenes:
         raw = m.load_frames(a)
         frames = [(ts, m.prep_image(b, a.max_side)) for ts, b in raw]
@@ -247,6 +289,10 @@ def main():
     g.add_argument("--demo", action="store_true", help="합성 프레임 (배관 점검용, 결과로 쓰지 않음)")
     ap.add_argument("--scenes", default=None,
                     help=f"datasets/ 장면으로 측정: {','.join(SCENE_KINDS)} (쉼표). 주면 --video/--frames/--demo/--type 은 쓰지 않음")
+    ap.add_argument("--dump-scenes", default=None, metavar="DIR",
+                    help="--scenes 의 장면을 프레임 폴더로 저장하고 끝낸다 (측정 안 함). opencv 없는 서버용 준비 단계")
+    ap.add_argument("--scenes-dir", default=None, metavar="DIR",
+                    help="--dump-scenes 로 저장한 폴더로 측정 (opencv·datasets/ 불필요). 프레임 fps·해상도는 저장할 때 값")
     ap.add_argument("--datasets-root", default=str(ROOT / "datasets"), help="datasets/ 위치 (읽기만 함)")
     ap.add_argument("--sample-camera", default="C1", help="sample-fall 에서 쓸 카메라 (장면당 영상 1개, C1~C8)")
     ap.add_argument("--sample2-view", default="c1", help="sample2-loiter 에서 쓸 시점 (c1·c2)")
@@ -265,6 +311,11 @@ def main():
     ap.add_argument("--results-root", default=str(ROOT / "results" / "E4"))
     a = ap.parse_args()
 
+    if a.dump_scenes:  # 측정하지 않고 장면만 저장 (결과 폴더를 만들지 않는다)
+        if not a.scenes:
+            sys.exit("--dump-scenes 는 --scenes 와 같이 씁니다")
+        dump_scenes(load_scenes(a), a.dump_scenes, a)
+        return
     modes = [x.strip() for x in a.modes.split(",") if x.strip()]
     bad = [x for x in modes if x not in MODES]
     if bad:

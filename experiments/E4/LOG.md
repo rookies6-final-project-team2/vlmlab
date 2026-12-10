@@ -41,3 +41,10 @@
 - 실행 위치: 터널(127.0.0.1:8000)이 아니라 5080 서버에서 직접 실행한다. 이 경우 primary test에 섞여 있던 터널·네트워크 시간이 wall에서 빠진다(같은 조건 비교가 아님). 서버에 코드, 필요한 데이터(Sample 낙상 영상·라벨, Sample2 `lo_e1281`), 파이썬 환경(requests, opencv, pillow)이 있어야 한다.
 - 확인: 가짜 서버로 장면 4개 읽기, serial·concurrent 집계, 장면별+ALL 행 확인(수치는 결과 아님). 단위 테스트 83건 통과.
 - 미확인/미측정: 실제 서버 지연, VRAM, 서버에 데이터·환경이 준비됐는지, 서버 도착 후 vLLM 설정(스모크 값, 채택 아님).
+
+## 2026-12-10 서버에 opencv 없음 -> 장면을 프레임 폴더로 미리 저장 (실측 없음, results 폴더 없음)
+- 상황: 5080 서버(team2)에 git·pip·opencv가 없고 `sudo apt`가 거부됐으며 venv도 `ensurepip` 부재로 만들어지지 않았다. 시스템 패키지는 바꾸지 않았다.
+- 변경: `e4_1_latency.py`에 `--dump-scenes DIR`(이 PC에서 `--scenes` 장면을 프레임 JPEG + `scene.json`으로 저장하고 끝, datasets/ 안에는 쓰지 않음)와 `--scenes-dir DIR`(저장된 폴더로 측정, opencv·datasets/ 불필요)를 추가했다.
+- 영향: 영상 디코딩·리사이즈는 이 PC에서 하고 서버에서는 JPEG을 읽어 서버(vLLM)로 보내므로, 측정하는 구간(요청 전송~응답)은 같다. 프레임 fps(2.0)·긴 변(640)은 저장할 때 값이고 `meta.json`의 `prepared`에 남는다.
+- 확인: opencv를 막은 상태(`sys.modules['cv2']=None`)에서 가짜 서버로 4개 장면 실행 확인(수치는 결과 아님). 단위 테스트 83건 통과.
+- 미확인: 서버에서 실제 실행, 서버 파이썬 3.14와의 호환(requests·PIL은 import 확인됨).
