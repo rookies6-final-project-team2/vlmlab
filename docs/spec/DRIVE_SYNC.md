@@ -13,7 +13,7 @@
 | 0 | 0. 아키텍처 정의서 | `1guVDSWtsQaPWeAqFW_dbIKnoPONaW_XoUdYf20C0VSw` | Docs | architecture_definition_v2.0.md | 시스템 아키텍처 정의서 v2.0 | 2026-12-09T06:31:30Z |
 | 0 | 1. 수행계획서 | `1u1LV_FRrW5V4mSgNH3tcnauk3X8L4CFsthiX-m09UKA` | Docs | project_plan.md (낡음, README 참고) | 수행계획서 | 2026-12-04T04:01:17Z |
 | 0 | 2. 요구사항 정의서 | `1EkyOt7LT8hIE-CxYSQmA6gz--KIU0o_uNgutZdB02nU` | Sheets | requirements.md | (없음) | 2026-12-09T07:07:20Z |
-| 0 | 3. WBS | `1gATiqTdisSpbtqyd02UaWWXWDA-uTAa429AdOD5_YvM` | Sheets | wbs.md | (없음) | 2026-12-10T08:01:20Z (레포는 이보다 이른 xlsx 기준) |
+| 0 | 3. WBS | `1gATiqTdisSpbtqyd02UaWWXWDA-uTAa429AdOD5_YvM` | Sheets | wbs.md | (없음) | 2026-12-10T08:01:20Z (17:09 업로드 xlsx와 대조해 반영) |
 | 0 | 4. 인프라 구성도 | `1P1cGdHZhZtTfXJK_ipMmrkFQLasu6V8CH5sY3PGmMQo` | Docs | infra_diagram_v0.9.md | 인프라 구성도 v0.9 | 2026-12-09T11:51:37Z |
 | 0 | 5. 클라우드 사용계획서 | `1mqyi0a5jOf5oapqj0tnsu1vJXfOpqo2n6zSxTVHUzw8` | Docs | cloud_plan.md | 클라우드 사용계획서 1.6 | 2026-12-09T07:37:45Z |
 | 0 | 6. 데일리 스크럼 | `1Mwn0k_EDXnsyIMBDFQpbJqCAAEGiSYQS` | xlsx | daily_scrum.md | (없음) | 2026-12-10T04:21:56Z |
