@@ -37,7 +37,8 @@ AIVIS VLM 파트 공용 코드(`vlm/`)와 실험·지연 측정 도구 (12/09 �
 
 **12/14~12/18** (원래 12/19)
 - [ ] **E4 1차**: VLM 단독 지연, 워스트 케이스, 카메라 1·2·4대 가정 부하
-  - [x] primary test (예비 측정, serial·concurrent, 12/09, `results/E4/20261209_170845_run01`. 폴더 이름의 run01은 옛 이름이고, 새 기준 측정이 run01이다)
+  - [x] primary test (예비 측정, serial·concurrent, 12/09, `results/E4/past/20261209_170845_run01`. 폴더 이름의 run01은 옛 이름이다)
+  - [x] Docker(rootless) 정식 재측정 run01·run02-prio-off·run03-prio-on (12/11, `results/E4/`, `exp/E4` 브랜치). 12/10 podman 측정은 `results/E4/past/`
   - [ ] split 측정 (quick·clip 서버 분리)
 - [ ] E0 시작
 

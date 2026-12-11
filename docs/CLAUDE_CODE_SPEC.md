@@ -417,7 +417,7 @@ PostgreSQL 17(RDS 17.12, 로컬은 `postgres:17` 컨테이너, 12/10). `cameras`
 - `vlm/bench.py`(구 `mock/qwen3mock_v2.py`): 영상 여러 개 일괄, `--vary-frames`, full/slim 스키마 비교.
 - `vlm/contract.py`: 4.2~4.4 계약의 순수 함수(요청 검증 400, 오류 본문·HTTP 매핑, 응답 조립). 엔드포인트 이름·한도·timeout·이미지 형식·appearance 형식은 미정이라 넣지 않았다.
 - `vlm/judge.py`: 요청 1건 → (HTTP 상태, 응답). quick·clip 연결, appearance는 형식 미정이라 미연결(`NotImplementedError`). 이미지·프레임 출처·timeout·max_tokens는 호출하는 쪽이 넘긴다.
-- `experiments/E4/e4_1_latency.py`: E4 1차 러너(serial·concurrent·split × 카메라 1·2·4대 워스트 케이스). `results/E4/20261209_170845_run01`은 5080 서버 vLLM(BF16)으로 serial·concurrent를 예비 측정한 결과(primary test, 폴더 이름의 run01은 옛 이름)이고 split은 아직 실행하지 않았다.
+- `experiments/E4/e4_1_latency.py`: E4 1차 러너(serial·concurrent·split × 카메라 1·2·4대 워스트 케이스). `results/E4/past/20261209_170845_run01`은 5080 서버 vLLM(BF16)으로 serial·concurrent를 예비 측정한 결과(primary test, 폴더 이름의 run01은 옛 이름)이고 split은 아직 실행하지 않았다.
 - `tests/`: 공통 코드 단위 테스트(네트워크·모델 없음).
 - 서빙 환경 차이: 명세(architecture_definition_v2.0, cloud_plan)는 팀 GPU 서버를 Docker + NVIDIA Container Toolkit, 배포를 `docker compose`로 적었다. 12/09에 서버에서 확인한 런타임은 podman 5.7.0(GPU는 CDI `--device nvidia.com/gpu=all`, `--security-opt label=disable`)이었다. 12/11에 서버에 Docker(rootless 29.10.1) 데몬을 띄워 같은 조건으로 재측정했고 이것이 정식 기준이다(`results/E4/`). podman 측정은 `results/E4/past/`의 선행 측정이다. 두 런타임의 이미지가 같은 태그(`vllm/vllm-openai:v0.35.0`)인데 이미지 ID·레이어 해시가 달라서, 측정값 차이에는 런타임과 이미지 차이가 섞여 있고 둘을 가르지 못했다(`experiments/E4/LOG.md`). 서버를 Docker로 맞출지는 서버 담당자와 정할 일이고, 최종 배포는 Docker로 다시 확인해야 한다.
 - `experiments/E0/e0_dryrun.py`(구 `mock/e0_mock.py`, exp/E0 브랜치): E0 드라이런. 값은 가짜이며 결과로 쓰지 않는다. 점수 선별 집계는 폐지되어 유형별 호출 대상 표로 바뀌었다.
