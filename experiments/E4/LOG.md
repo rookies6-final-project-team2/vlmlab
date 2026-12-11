@@ -71,3 +71,36 @@
 - 해석: 우선순위를 실어도 quick은 달라지지 않았다(차이는 측정 흔들림 범위). 카메라 4대(요청 8건)에서는 서버가 요청을 대기열에 세우지 않고 동시에 처리해서 우선순위가 작동할 일이 없었던 것으로 **추정**한다(서버 내부 지표로 확인하지 않음). 따라서 이 범위에서는 우선순위 설정 없이도 quick이 0.4초대로 유지됐다. 우선순위가 실제로 동작하는지는 이 실험으로 증명되지 않았다(요청이 거부되지 않았다는 것까지만 확인).
 - 미측정: 서버 용량을 넘겨 줄을 세운 경우(예: `--max-num-seqs` 축소 스트레스, 명세 범위 밖), 긴 입력 분할, split. run02는 run01(정책 기본값)과 같은 조건끼리 일관됨(4대 quick 415.3 vs 421.5).
 - 정리: 컨테이너 `vlm-e4-prio` 삭제 확인(`podman ps` 빈 목록).
+
+## 2026-12-11 실험 이름 정리: podman 측정은 `podman-` 접두, Docker 측정이 정식 (실측 없음, 폴더 변경 없음)
+- 이유: 팀 GPU 서버의 정식 런타임을 Docker(rootless)로 보고 이후 측정은 Docker로 한다(사용자 결정, 12/11). 앞서 podman으로 한 측정은 같은 모델·설정이지만 런타임이 다른 선행 측정이다.
+- 대응표(결과 폴더 이름은 바꾸지 않고, 여기서만 부르는 이름을 정한다. 위 항목의 옛 이름과 경로는 그대로 둔다):
+  - `results/E4/20261209_170845_run01` = **primary test** (12/09 예비 측정, podman, 터널 경유, 영상 1개)
+  - `results/E4/20261210_130759_run01` = **podman-run01** (12/10, podman, 서버 직접 실행, 장면 4개, serial·concurrent)
+  - `results/E4/20261210_141543_run02-prio-off` = **podman-run02-prio-off**
+  - `results/E4/20261210_142728_run03-prio-on` = **podman-run03-prio-on**
+- 앞으로: Docker로 하는 측정은 접두 없이 `run01`, `run02-prio-off`, `run03-prio-on`으로 쌓는다. 폴더 이름은 날짜가 앞에 붙어 어제 폴더와 겹치지 않는다.
+- podman 측정과 Docker 측정을 같이 쓸 때는 런타임이 다르다는 점을 같이 적고, 비교하기 전에는 같다/다르다고 쓰지 않는다. `meta.json`의 런타임 칸(`serving_image_tag_options`)은 러너가 `--serving-note`로 받은 글을 적는다(podman 측정 폴더에는 이 칸이 비어 있고 런타임은 위 항목 본문에만 있다).
+
+## 2026-12-11 podman 결과를 `results/E4/past/`로 이동 (내용 변경 없음)
+- 이유: 정식 기준이 Docker로 바뀌어(위 항목) podman 결과는 이후 정식 측정과 섞이지 않게 `past/` 아래로 옮긴다. 파일 내용은 수정하지 않고 폴더 위치만 바꿨다(`git mv`, 파일 83개 이름 변경으로 확인).
+- 옛 경로 -> 새 경로 (위쪽 LOG 항목들에 적힌 경로는 그대로 두고, 아래 새 경로로 읽는다):
+  - `results/E4/20261209_170845_run01` -> `results/E4/past/20261209_170845_run01` (primary test)
+  - `results/E4/20261210_130759_run01` -> `results/E4/past/20261210_130759_run01` (podman-run01)
+  - `results/E4/20261210_141543_run02-prio-off` -> `results/E4/past/20261210_141543_run02-prio-off` (podman-run02-prio-off)
+  - `results/E4/20261210_142728_run03-prio-on` -> `results/E4/past/20261210_142728_run03-prio-on` (podman-run03-prio-on)
+- 이 경로를 쓰는 다른 문서: `README.md`(E4 체크리스트)와 `docs/CLAUDE_CODE_SPEC.md`가 12/09 primary test 옛 경로를 적고 있다. 공용 문서라 이 브랜치에서 고치지 않고 main에서 고친다.
+- 새 Docker 측정은 `results/E4/<날짜_시각>_run01/` 등 `results/E4/` 바로 아래에 쌓는다(`past/`는 podman 결과 보관용).
+
+## 2026-12-11 E4-1 Docker 재측정 run01 / run02-prio-off / run03-prio-on  results/E4/20261211_103731_run01, 20261211_131559_run02-prio-off, 20261211_132738_run03-prio-on
+- 목적: 12/10 podman 측정 3건을 같은 조건으로 Docker(rootless)에서 다시 측정한다. 이후 정식 기준은 이 Docker 측정이다(아래 `past/`의 podman 결과는 선행 측정).
+- 조건: 서버 직접 실행(터널 없음), 장면 4개(`--scenes-dir scenes`), BF16, 모델 `Qwen3-VL-4B-Instruct` rev `ebb281ec70b05090aa6165b016eac8ec08e71b17`, vLLM v0.35.0, 서버 옵션은 podman 때와 같음(`--max-model-len 16384 --gpu-memory-utilization 0.90 --limit-mm-per-prompt {"image":16,"video":0}`, 스모크 값이며 채택값 아님). run01 = 정책 기본값(컨테이너 `vlm-e4`), run02/run03 = `--scheduling-policy priority` 추가(컨테이너 `vlm-e4-prio`). run01 serial·concurrent, run02/03 concurrent만, 카메라 1·2·4, repeat 10, warmup 1, quick-offset 0.3초. 호출 실패 0건(세 폴더 모두 summary.csv 실패 합 0).
+- 런타임: Docker 29.10.1 rootless, 이미지 `vllm/vllm-openai@sha256:626d4b152473e627bf5e90e91e4e37a654e9e3701c27926e89acec55a6cc3c56`(id `626d4b152473`, Docker에서 새로 pull, 다이제스트로 고정). GPU RTX 5080 16GB, 모델 로딩 후 12,497MiB 사용. 값은 `meta.json`의 `serving_image_tag_options`에 기록.
+- **이미지가 podman 측정과 다르다**: 같은 태그 `v0.35.0`인데 podman 이미지(id `0fcb2f51127d`, 다이제스트 `sha256:d1fdd7c6…cbef0`)와 Docker 이미지(id `626d4b152473`, 다이제스트 `sha256:626d4b15…3c56`)의 id·다이제스트·레이어 해시(`RootFS.Layers` JSON의 sha256: Docker `fea53198…`, podman `26690981…`)가 모두 다르다. 같은 내용을 런타임이 다르게 표기한 것일 수도 있고 태그가 다른 빌드를 가리키게 된 것일 수도 있어 이 기록만으로는 가를 수 없다. 따라서 podman과 Docker의 차이는 런타임 차이와 이미지 차이가 섞여 있다.
+- 같은 서버 상황: run01 측정 중에는 다른 컨테이너가 없었고, 팀원이 띄운 `team2-mediamtx`(`dockisig/mediamtx-cam1:1.1.0`)는 run01 종료(11:16:18, KST) 26초 뒤(11:16:44)에 생성됐다. run02(13:15:59 시작)·run03(13:27:38 시작)은 이 컨테이너가 떠 있는 상태에서 측정했다(GPU 사용 여부는 확인하지 않음, CPU·네트워크는 공유 가능). podman 측정 때는 다른 컨테이너가 없었다.
+- Docker run01 결과, quick wall p50/p95 (ms, ALL): 단독 328.4/345.7(serial), 329.0/345.9(concurrent). serial worst 1대 5558.5/5975.5, 2대 11077.3/12248.9, 4대 22112.5/24783.8. concurrent worst 1대 373.5/385.0, 2대 390.1/445.3, 4대 422.3/481.7. clip 호출 시간(N 제외): serial 1대 5529.4/5932.4, 2대 7871.1/11861.5, 4대 13287.3/23707.5. concurrent 1대 5487.6/5940.8, 2대 5669.2/6537.8, 4대 5808.7/6521.4.
+- Docker run02(priority 안 보냄) → run03(quick 0 / clip 10), quick wall p50/p95: 단독 343.5/346.0 → 330.7/345.9, 1대 376.5/384.9 → 380.5/384.6, 2대 384.5/402.4 → 382.5/402.6, 4대 413.0/435.1 → 414.6/431.8. clip 호출 시간: 1대 5368.4/5682.9 → 5486.9/5968.4, 2대 5676.8/6213.8 → 5679.7/6263.5, 4대 5904.4/6535.8 → 5916.8/6534.0.
+- podman 측정(`past/`)과 나란히 본 결과(같다/다르다 판정은 하지 않음): 경향은 같다(serial은 카메라 수에 비례해 늘어 4대 quick p50 22112.5 대 21477.3, concurrent는 4대에서도 quick 0.42초대: 422.3 대 421.5). 단독·1~2대 quick은 Docker가 몇 ms~십수 ms 차이로 나뉘고(예: 단독 328.4 대 343.7, concurrent 2대 390.1 대 383.9) 방향이 일정하지 않다. 반복 10회로는 측정 흔들림과 런타임·이미지 차이를 가르지 못한다.
+- 우선순위: podman 때와 같이 카메라 4대 이하에서는 우선순위를 줘도 quick이 달라지지 않았다. 서버가 요청을 줄 세우지 않았기 때문일 가능성이 높으나 서버 내부 지표로 확인하지 않았다. 우선순위가 실제로 동작하는지는 증명되지 않았다.
+- 미측정: split(별도 GPU 필요), 우선순위 실동작(`--max-num-seqs` 축소 조건), 캐시 끈 재측정, 반복 20~30회, 카메라 8·16대. 합격선은 1/9까지 미정이라 좋다/나쁘다는 판단하지 않는다.
+- 정리: 컨테이너 `vlm-e4`, `vlm-e4-prio`는 내가 삭제(`team2-mediamtx`는 팀원 것이라 건드리지 않음). 서버에 남은 파일: `~/docker_run0{1,2,3}.log`, `~/smoke_res_docker`.
