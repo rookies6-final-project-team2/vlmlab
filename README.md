@@ -32,12 +32,13 @@ AIVIS VLM 파트 공용 코드(`vlm/`)와 실험·지연 측정 도구 (12/09 �
   - [ ] 정답 이벤트 시각 정하기: `frame_id` 기준이 확정되기 전에는 이벤트 시작 시각으로 쓰지 않는다(E3 정답)
   - [ ] 데이터셋별 bbox 좌표계 정리: `Sample2`는 `x1,y1,x2,y2` 픽셀, 시나리오01은 `x,y,너비,높이` 픽셀, 명세는 0~1 정규화. `Sample`·`ja-ma`는 확인 필요
   - [ ] 평가 데이터로 쓸 폴더 확정(`Sample`·`Sample2`·`ja-ma`·시나리오01), 개수가 작아 비율 지표를 낼 수 있는지 판단
-- [x] 서빙 컨테이너 점검: 12/09 5080 서버에서 vLLM(BF16) 스모크 통과 (설정값은 스모크 값, 채택값 아님)
+- [x] 서빙 컨테이너 점검: 12/09 5080 서버에서 vLLM(BF16) 스모크 통과 (설정값은 스모크 값, 채택값 아님). 12/09·12/10 선행 측정은 서버에 있던 podman으로 했고, 12/11부터 정식 기준은 Docker(rootless)다
 - [x] SSH 터널 점검: 12/09 primary test를 터널(8000번) 경유로 실행
 
 **12/14~12/18** (원래 12/19)
 - [ ] **E4 1차**: VLM 단독 지연, 워스트 케이스, 카메라 1·2·4대 가정 부하
-  - [x] primary test (예비 측정, serial·concurrent, 12/09, `results/E4/20261209_170845_run01`. 폴더 이름의 run01은 옛 이름이고, 새 기준 측정이 run01이다)
+  - [x] primary test (예비 측정, serial·concurrent, 12/09, `results/E4/past/20261209_170845_run01`. 폴더 이름의 run01은 옛 이름이다)
+  - [x] Docker(rootless) 정식 재측정 run01·run02-prio-off·run03-prio-on (12/11, `results/E4/`, `exp/E4` 브랜치). 12/10 podman 측정은 `results/E4/past/`
   - [ ] split 측정 (quick·clip 서버 분리)
 - [ ] E0 시작
 

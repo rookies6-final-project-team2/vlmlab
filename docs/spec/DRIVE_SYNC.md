@@ -1,0 +1,39 @@
+# Drive 명세 동기화 기준
+
+팀 Drive의 명세가 바뀌면 읽어서 이 레포(`docs/spec/`, 필요하면 통합 명세)와 노션에 반영하기 위한 기준 표다. 마지막 확인 시각은 Drive `modifiedTime`(UTC)이다.
+
+- 대상 폴더: 최종 프로젝트 (2조) `1MyZ_I7duTE_tIyirAmplYbbxTAvz7oXM` 아래 `0.최종산출물`(`1OQlWcZmFpf4VromJr-AWwzVhf0IMs3rz`), `1.기준 문서`(`1Co1BNpBcQvJIRTg75WWNkUS_qJsDOTmo`), `2.인터페이스 명세`(`1waRLHrpBIggsBA-JbcHu_HrbcSeWRrTE`).
+- 제외: 각 폴더의 `이전 문서`, `수행계획서_1차멘토링 이전 작성본`, `양식·예시 파일`, `모델 가중치`.
+- 읽는 법: Docs 형식은 Drive 커넥터 `read_file_content`로 전체 텍스트를 읽을 수 있다. **Sheets·xlsx(WBS, 요구사항 정의서, 데일리 스크럼)는 표 일부 샘플만 읽혀서** 전체 대조가 안 된다. 이 셋은 바뀐 것으로 보이면 사용자가 파일을 올려 준다.
+
+## 대상 문서
+
+| 폴더 | 문서 | Drive ID | 형식 | 레포 파일 | 노션 | 확인한 modifiedTime(UTC) |
+|---|---|---|---|---|---|---|
+| 0 | 0. 아키텍처 정의서 | `1guVDSWtsQaPWeAqFW_dbIKnoPONaW_XoUdYf20C0VSw` | Docs | architecture_definition_v2.0.md | 시스템 아키텍처 정의서 v2.0 | 2026-12-09T06:31:30Z |
+| 0 | 1. 수행계획서 | `1u1LV_FRrW5V4mSgNH3tcnauk3X8L4CFsthiX-m09UKA` | Docs | project_plan.md (낡음, README 참고) | 수행계획서 | 2026-12-04T04:01:17Z |
+| 0 | 2. 요구사항 정의서 | `1EkyOt7LT8hIE-CxYSQmA6gz--KIU0o_uNgutZdB02nU` | Sheets | requirements.md | (없음) | 2026-12-09T07:07:20Z |
+| 0 | 3. WBS | `1gATiqTdisSpbtqyd02UaWWXWDA-uTAa429AdOD5_YvM` | Sheets | wbs.md | (없음) | 2026-12-10T08:01:20Z (17:09 업로드 xlsx와 대조해 반영) |
+| 0 | 4. 인프라 구성도 | `1P1cGdHZhZtTfXJK_ipMmrkFQLasu6V8CH5sY3PGmMQo` | Docs | infra_diagram_v0.9.md | 인프라 구성도 v0.9 | 2026-12-09T11:51:37Z |
+| 0 | 5. 클라우드 사용계획서 | `1mqyi0a5jOf5oapqj0tnsu1vJXfOpqo2n6zSxTVHUzw8` | Docs | cloud_plan.md | 클라우드 사용계획서 1.6 | 2026-12-09T07:37:45Z |
+| 0 | 6. 데일리 스크럼 | `1Mwn0k_EDXnsyIMBDFQpbJqCAAEGiSYQS` | xlsx | daily_scrum.md | (없음) | 2026-12-10T04:21:56Z |
+| 1 | [2조] MQTT 메시지 규격서 | `1IC5NPZc2t74nnrA2kH7XhERFyG2w68dWjfR_NBA9ugA` | Docs | mqtt_message_v0.9.md | MQTT 메시지 규격서 v0.9 | 2026-12-09T07:06:34Z |
+| 1 | [2조] 시스템 구성도 | `1tJJgIXr75mCxp07mEADXG632T33a8BFJDld9gSB7jLM` | Docs | system_architecture_v0.9.md | 시스템 구성도 v0.9 | 2026-12-09T00:21:19Z |
+| 2 | [2조] API 설계서 | `1ZdEd1qQpPxYBZ21JE0b4eYpRaWI70soh7Z_xQDmAwcM` | Docs | api_v0.7.md | API 설계서 v0.7 | 2026-12-10T05:17:57Z |
+| 2 | [2조] 데이터베이스 설계서 | `1R-oqP8MymziAk1PY3bsvz74Sq7DC9USO8xCNoKDvta0` | Docs | database_v0.7.md | 데이터베이스 설계서 v0.7 | 2026-12-10T05:17:53Z |
+| 2 | [2조] 화면 설계서 | `1PA7rgwm9jmhPEr4Z1inunO_M1QLhC3tVIq2MVhkxC6w` | Docs | screen_design_v0.6.md | (없음, 본문 버전표만) | 2026-12-10T04:00:29Z |
+| 2 | [2조] 이벤트 판정 정의서 | `1xRv6bvW_SWjGZI0UA5veMNllE2_FP5BWSbw4TIAuEVE` | Docs | event_judgment_v0.9.md | 이벤트 판정 정의서 v0.9 | 2026-12-09T07:07:02Z |
+| 2 | [2조] 사람 탐지 모델 인터페이스 명세서 | `15iCkwOWPSzUNGhUaBU33agtYaeqSYG3W_uebYV3EjIE` | Docs | person_detection_model_v0.9.md | 사람 탐지 모델 인터페이스 명세서 v0.9 | 2026-12-09T02:28:09Z |
+| 2 | [2조] VLM 입출력 명세 | `1ryFzgtuLzSHOwIuyvoM5Wbt8eiM0atXDEka4NcbdD6U` | Docs | vlm_io_spec_v0.8.md | 본문 3~9장 | 2026-12-08T03:33:48Z |
+| 2 | [2조] VLM 설계·실험 계획 | `191bo1dgdKylUpQgqNpDZjWoq6K_uujqgJbV1sdIR_uk` | Docs | vlm_design_experiment_plan_v0.9.md | 본문 3~9장 | 2026-12-07T15:34:46Z |
+| 2 | [2조] 영상 스트림 명세서 | `1mht4MmZ9JLvXICusAZVH2d6wXccrpzx95QIUFG8Ea-8` | Docs | video_stream_v0.6.md | 영상 스트림 명세서 v0.6 | 2026-12-08T02:06:40Z |
+
+레포 파일 내용이 위 시각의 Drive 문서와 같다는 것은 **12/10 업로드본과 단어 단위로 대조해 확인한 문서에만** 해당한다(API, DB, 판정 정의서, 화면 설계서, VLM 입출력, VLM 설계, 영상 스트림, 사람 탐지). 나머지는 시각을 기준 표시로만 적었고 내용 대조는 첫 동기화 때 한다.
+
+## 동기화 절차
+
+1. 폴더 0·1·2의 하위 항목을 `parentId`로 조회해 `modifiedTime`을 위 표와 비교한다. 같으면 건너뛴다.
+2. 바뀐 Docs는 전체 텍스트를 읽어 `docs/spec/`의 해당 파일과 단어 단위로 비교하고, 바뀐 문장을 정리해 보여준다. Sheets·xlsx는 사용자가 파일을 올려야 비교할 수 있다고 알린다.
+3. 비교 결과를 12/10 명세 기준으로 검토한다(원문과 다른 표현, "미정" 값 확정처럼 쓴 곳 확인).
+4. 검토를 통과한 것을 반영한다: `docs/spec/` 파일과 README 갱신 기록, VLM 명세나 VLM에 직접 닿는 요소(이벤트 유형, VLM 호출·응답, 프레임 출처, 구간, 인프라 중 VLM 서버·Playback)가 바뀌었으면 `docs/CLAUDE_CODE_SPEC.md`, 해당 노션 페이지와 본문 요약서. 반영은 PR로 올린다.
+5. 이 표의 시각을 갱신한다.

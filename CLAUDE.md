@@ -18,7 +18,7 @@ AIVIS(VLM 기반 무인 영상 관제) 중 VLM 파트의 실험·지연 측정�
 - `experiments/E4/e4_1_latency.py`: E4 1차 러너(serial·concurrent·split, 카메라 1·2·4대 워스트 케이스). 결과는 `results/E4/`, 기록은 `experiments/E4/LOG.md`
 - `tests/`: 공통 코드 단위 테스트(네트워크·모델 없음). `python -m unittest discover -s tests -t .`
 - `experiments/E0/e0_dryrun.py`(exp/E0 브랜치): E0 오탐 원인 분해 드라이런 (mock 값은 가짜, 결과로 쓰면 안 됨)
-- 백엔드는 OpenAI 호환 `/chat/completions`. 5080 서버는 podman의 vLLM(`qwen3-vl-4b`, BF16)을 8000번으로 띄우고, 이 PC에서는 SSH 터널 `-L 8000:127.0.0.1:8000`로 쓴다. 서버의 설정값(`--max-model-len`, `--gpu-memory-utilization` 등)은 스모크 값이며 채택값이 아니다(`experiments/E4/LOG.md`).
+- 백엔드는 OpenAI 호환 `/chat/completions`. 5080 서버는 vLLM(`qwen3-vl-4b`, BF16)을 8000번으로 띄우고(**정식 측정 기준은 Docker(rootless)이고 CDI로 GPU를 붙인다. 12/09·12/10 선행 측정은 서버에 있던 podman으로 했고 `results/E4/past/`에 있다. 서버에 Docker가 원래 있었는지는 모른다**), 이 PC에서는 SSH 터널 `-L 8000:127.0.0.1:8000`로 쓴다. 서버의 설정값(`--max-model-len`, `--gpu-memory-utilization` 등)은 스모크 값이며 채택값이 아니다(`experiments/E4/LOG.md`).
 - 예전 Ollama 데모(포트 11435·11437, `--quick-host`·`--clip-host`)는 서버에서 내려 있다. 12/05 Ollama 수치는 다른 조건이라 최종값으로 쓰지 않는다.
 
 ## 규칙
@@ -39,3 +39,7 @@ AIVIS(VLM 기반 무인 영상 관제) 중 VLM 파트의 실험·지연 측정�
 - 실행 한 번 = `results/<실험>/<날짜>_<run-id>/` 폴더 하나 (원본 JSON, 요약 CSV, 메타데이터). 기존 폴더는 수정하지 않는다. `experiments/<실험>/LOG.md`에는 날짜순으로 추가만 한다.
 - 채택된 설정은 `experiments/adopted.yaml`에만 쓴다. 값이 `null`이면 아직 정해지지 않은 것이다.
 - 자세한 구조는 `experiments/README.md`.
+
+## 명세 동기화 (2026-12-10부터)
+- 팀 Drive 폴더 0·1·2의 명세가 바뀌면 읽어서 `docs/spec/`, (VLM에 직접 닿는 변경이면) `docs/CLAUDE_CODE_SPEC.md`, 노션에 검토 뒤 반영한다. 대상 문서·Drive ID·확인 시각·절차는 `docs/spec/DRIVE_SYNC.md`.
+- Sheets·xlsx는 커넥터로 일부만 읽혀 전체 대조가 안 된다. 바뀐 것으로 보이면 사용자에게 파일을 요청한다.
