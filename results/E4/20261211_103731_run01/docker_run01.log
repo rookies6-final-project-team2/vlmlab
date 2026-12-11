@@ -1,0 +1,77 @@
+장면 00003_H_A_FY_C1 (쓰러짐): {'dataset': 'Sample', 'video': 'Sample/01.원천데이터/영상/Y/FY/00003_H_A_FY_C1/00003_H_A_FY_C1.mp4', 'orig_size': [3840, 2160], 'video_fps': 59.94, 'event_time_source': '라벨 fall_start_frame / 영상 fps', 'bbox_source': '--bbox 고정값 (Sample 라벨에 대상 bbox 없음, 지연 측정용)', 'prepared': {'fps': 2.0, 'max_side': 640}, 'frames_in_window': 15, 'clip_frames': 8, 'started_sec': 4.338, 'window_sec': [0.0, 7.0], 'bbox': [0.1, 0.2, 0.3, 0.9]}
+장면 00015_H_A_SY_C1 (쓰러짐): {'dataset': 'Sample', 'video': 'Sample/01.원천데이터/영상/Y/SY/00015_H_A_SY_C1/00015_H_A_SY_C1.mp4', 'orig_size': [3840, 2160], 'video_fps': 59.94, 'event_time_source': '라벨 fall_start_frame / 영상 fps', 'bbox_source': '--bbox 고정값 (Sample 라벨에 대상 bbox 없음, 지연 측정용)', 'prepared': {'fps': 2.0, 'max_side': 640}, 'frames_in_window': 16, 'clip_frames': 8, 'started_sec': 4.688, 'window_sec': [0.0, 7.5], 'bbox': [0.1, 0.2, 0.3, 0.9]}
+장면 00151_H_A_BY_C1 (쓰러짐): {'dataset': 'Sample', 'video': 'Sample/01.원천데이터/영상/Y/BY/00151_H_A_BY_C1/00151_H_A_BY_C1.mp4', 'orig_size': [3840, 2160], 'video_fps': 59.94, 'event_time_source': '라벨 fall_start_frame / 영상 fps', 'bbox_source': '--bbox 고정값 (Sample 라벨에 대상 bbox 없음, 지연 측정용)', 'prepared': {'fps': 2.0, 'max_side': 640}, 'frames_in_window': 19, 'clip_frames': 8, 'started_sec': 6.256, 'window_sec': [0.0, 9.0], 'bbox': [0.1, 0.2, 0.3, 0.9]}
+장면 lo_e1281_c1 (배회): {'dataset': 'Sample2', 'video': 'Sample2/01.원천데이터/스토킹/특정 구역 내 지속 배회/lo_e1281/lo_e1281_c1.mp4', 'orig_size': [1920, 1080], 'video_fps': 30.0, 'event_time_source': '[가정] 영상 끝 - N초 (정답 시각 아님, frame_id fps 미확정)', 'bbox_source': '근거 obj_bbox 첫 항목(시각 매핑 안 함)', 'prepared': {'fps': 2.0, 'max_side': 640}, 'frames_in_window': 61, 'clip_frames': 8, 'started_sec': 27.3, 'window_sec': [0.0, 30.0], 'bbox': [0.378125, 0.31296296296296294, 0.453125, 0.5231481481481481]}
+[00003_H_A_FY_C1   serial    alone  cam1] quick n=10 실패=0 wall p50=344.9 p95=347.5 ms, 한줄대기 p50=0.1 ms
+[00015_H_A_SY_C1   serial    alone  cam1] quick n=10 실패=0 wall p50=345.1 p95=345.6 ms, 한줄대기 p50=0.1 ms
+[00151_H_A_BY_C1   serial    alone  cam1] quick n=10 실패=0 wall p50=293.9 p95=294.8 ms, 한줄대기 p50=0.1 ms
+[lo_e1281_c1       serial    alone  cam1] quick n=10 실패=0 wall p50=314.8 p95=315.5 ms, 한줄대기 p50=0.1 ms
+[ALL               serial    alone  cam1] quick n=40 실패=0 wall p50=328.4 p95=345.7 ms, 한줄대기 p50=0.1 ms
+[00003_H_A_FY_C1   serial    worst  cam1] quick n=10 실패=0 wall p50=5708.7 p95=5717.0 ms, 한줄대기 p50=5363.6 ms
+[00003_H_A_FY_C1   serial    worst  cam1] clip  n=10 실패=0 wall p50=5667.1 p95=5670.7 ms, 한줄대기 p50=0.1 ms
+[00015_H_A_SY_C1   serial    worst  cam1] quick n=10 실패=0 wall p50=5974.1 p95=5976.9 ms, 한줄대기 p50=5628.9 ms
+[00015_H_A_SY_C1   serial    worst  cam1] clip  n=10 실패=0 wall p50=5930.8 p95=5932.8 ms, 한줄대기 p50=0.1 ms
+[00151_H_A_BY_C1   serial    worst  cam1] quick n=10 실패=0 wall p50=5069.0 p95=5261.6 ms, 한줄대기 p50=4774.2 ms
+[00151_H_A_BY_C1   serial    worst  cam1] clip  n=10 실패=0 wall p50=5077.5 p95=5256.6 ms, 한줄대기 p50=0.1 ms
+[lo_e1281_c1       serial    worst  cam1] quick n=10 실패=0 wall p50=4922.7 p95=5066.8 ms, 한줄대기 p50=4607.9 ms
+[lo_e1281_c1       serial    worst  cam1] clip  n=10 실패=0 wall p50=4910.0 p95=5041.3 ms, 한줄대기 p50=0.1 ms
+[ALL               serial    worst  cam1] quick n=40 실패=0 wall p50=5558.5 p95=5975.5 ms, 한줄대기 p50=5227.2 ms
+[ALL               serial    worst  cam1] clip  n=40 실패=0 wall p50=5529.4 p95=5932.4 ms, 한줄대기 p50=0.1 ms
+[00003_H_A_FY_C1   serial    worst  cam2] quick n=20 실패=0 wall p50=11664.1 p95=11736.7 ms, 한줄대기 p50=11306.6 ms
+[00003_H_A_FY_C1   serial    worst  cam2] clip  n=20 실패=0 wall p50=8602.6 p95=11348.7 ms, 한줄대기 p50=2828.5 ms
+[00015_H_A_SY_C1   serial    worst  cam2] quick n=20 실패=0 wall p50=12048.2 p95=12250.6 ms, 한줄대기 p50=11702.4 ms
+[00015_H_A_SY_C1   serial    worst  cam2] clip  n=20 실패=0 wall p50=8857.1 p95=11862.4 ms, 한줄대기 p50=2924.3 ms
+[00151_H_A_BY_C1   serial    worst  cam2] quick n=20 실패=0 wall p50=10427.8 p95=10506.6 ms, 한줄대기 p50=10134.3 ms
+[00151_H_A_BY_C1   serial    worst  cam2] clip  n=20 실패=0 wall p50=7770.9 p95=10166.6 ms, 한줄대기 p50=2532.0 ms
+[lo_e1281_c1       serial    worst  cam2] quick n=20 실패=0 wall p50=10113.4 p95=10162.1 ms, 한줄대기 p50=9785.4 ms
+[lo_e1281_c1       serial    worst  cam2] clip  n=20 실패=0 wall p50=7477.0 p95=9835.1 ms, 한줄대기 p50=2449.8 ms
+[ALL               serial    worst  cam2] quick n=80 실패=0 wall p50=11077.3 p95=12248.9 ms, 한줄대기 p50=10757.4 ms
+[ALL               serial    worst  cam2] clip  n=80 실패=0 wall p50=7871.1 p95=11861.5 ms, 한줄대기 p50=2449.8 ms
+[00003_H_A_FY_C1   serial    worst  cam4] quick n=40 실패=0 wall p50=23340.7 p95=23745.4 ms, 한줄대기 p50=22996.4 ms
+[00003_H_A_FY_C1   serial    worst  cam4] clip  n=40 실패=0 wall p50=14271.6 p95=22665.3 ms, 한줄대기 p50=8603.6 ms
+[00015_H_A_SY_C1   serial    worst  cam4] quick n=40 실패=0 wall p50=24259.3 p95=24799.3 ms, 한줄대기 p50=23914.4 ms
+[00015_H_A_SY_C1   serial    worst  cam4] clip  n=40 실패=0 wall p50=14792.7 p95=23721.8 ms, 한줄대기 p50=8858.0 ms
+[00151_H_A_BY_C1   serial    worst  cam4] quick n=40 실패=0 wall p50=20867.0 p95=21178.4 ms, 한줄대기 p50=20572.5 ms
+[00151_H_A_BY_C1   serial    worst  cam4] clip  n=40 실패=0 wall p50=12841.9 p95=20299.9 ms, 한줄대기 p50=7767.5 ms
+[lo_e1281_c1       serial    worst  cam4] quick n=40 실패=0 wall p50=20234.0 p95=20593.5 ms, 한줄대기 p50=19918.4 ms
+[lo_e1281_c1       serial    worst  cam4] clip  n=40 실패=0 wall p50=12376.5 p95=19636.0 ms, 한줄대기 p50=7468.4 ms
+[ALL               serial    worst  cam4] quick n=160 실패=0 wall p50=22112.5 p95=24783.8 ms, 한줄대기 p50=21792.6 ms
+[ALL               serial    worst  cam4] clip  n=160 실패=0 wall p50=13287.3 p95=23707.5 ms, 한줄대기 p50=7866.3 ms
+[00003_H_A_FY_C1   concurrentalone  cam1] quick n=10 실패=0 wall p50=345.0 p95=347.0 ms, 한줄대기 p50=0.0 ms
+[00015_H_A_SY_C1   concurrentalone  cam1] quick n=10 실패=0 wall p50=343.9 p95=358.0 ms, 한줄대기 p50=0.0 ms
+[00151_H_A_BY_C1   concurrentalone  cam1] quick n=10 실패=0 wall p50=293.9 p95=306.5 ms, 한줄대기 p50=0.0 ms
+[lo_e1281_c1       concurrentalone  cam1] quick n=10 실패=0 wall p50=314.9 p95=315.7 ms, 한줄대기 p50=0.0 ms
+[ALL               concurrentalone  cam1] quick n=40 실패=0 wall p50=329.0 p95=345.9 ms, 한줄대기 p50=0.0 ms
+[00003_H_A_FY_C1   concurrentworst  cam1] quick n=10 실패=0 wall p50=382.2 p95=385.1 ms, 한줄대기 p50=0.0 ms
+[00003_H_A_FY_C1   concurrentworst  cam1] clip  n=10 실패=0 wall p50=5678.4 p95=5701.2 ms, 한줄대기 p50=0.0 ms
+[00015_H_A_SY_C1   concurrentworst  cam1] quick n=10 실패=0 wall p50=381.8 p95=386.9 ms, 한줄대기 p50=0.0 ms
+[00015_H_A_SY_C1   concurrentworst  cam1] clip  n=10 실패=0 wall p50=5940.6 p95=6040.8 ms, 한줄대기 p50=0.0 ms
+[00151_H_A_BY_C1   concurrentworst  cam1] quick n=10 실패=0 wall p50=328.7 p95=343.4 ms, 한줄대기 p50=0.0 ms
+[00151_H_A_BY_C1   concurrentworst  cam1] clip  n=10 실패=0 wall p50=5083.9 p95=5202.5 ms, 한줄대기 p50=0.0 ms
+[lo_e1281_c1       concurrentworst  cam1] quick n=10 실패=0 wall p50=347.9 p95=362.9 ms, 한줄대기 p50=0.0 ms
+[lo_e1281_c1       concurrentworst  cam1] clip  n=10 실패=0 wall p50=4929.4 p95=4958.7 ms, 한줄대기 p50=0.0 ms
+[ALL               concurrentworst  cam1] quick n=40 실패=0 wall p50=373.5 p95=385.0 ms, 한줄대기 p50=0.0 ms
+[ALL               concurrentworst  cam1] clip  n=40 실패=0 wall p50=5487.6 p95=5940.8 ms, 한줄대기 p50=0.0 ms
+[00003_H_A_FY_C1   concurrentworst  cam2] quick n=20 실패=0 wall p50=393.0 p95=412.6 ms, 한줄대기 p50=0.0 ms
+[00003_H_A_FY_C1   concurrentworst  cam2] clip  n=20 실패=0 wall p50=5974.3 p95=6009.8 ms, 한줄대기 p50=0.0 ms
+[00015_H_A_SY_C1   concurrentworst  cam2] quick n=20 실패=0 wall p50=391.1 p95=404.3 ms, 한줄대기 p50=0.0 ms
+[00015_H_A_SY_C1   concurrentworst  cam2] clip  n=20 실패=0 wall p50=6120.1 p95=6539.5 ms, 한줄대기 p50=0.0 ms
+[00151_H_A_BY_C1   concurrentworst  cam2] quick n=20 실패=0 wall p50=335.0 p95=359.7 ms, 한줄대기 p50=0.0 ms
+[00151_H_A_BY_C1   concurrentworst  cam2] clip  n=20 실패=0 wall p50=5352.7 p95=5563.3 ms, 한줄대기 p50=0.0 ms
+[lo_e1281_c1       concurrentworst  cam2] quick n=20 실패=0 wall p50=442.6 p95=450.6 ms, 한줄대기 p50=0.0 ms
+[lo_e1281_c1       concurrentworst  cam2] clip  n=20 실패=0 wall p50=5190.1 p95=5242.1 ms, 한줄대기 p50=0.0 ms
+[ALL               concurrentworst  cam2] quick n=80 실패=0 wall p50=390.1 p95=445.3 ms, 한줄대기 p50=0.0 ms
+[ALL               concurrentworst  cam2] clip  n=80 실패=0 wall p50=5669.2 p95=6537.8 ms, 한줄대기 p50=0.0 ms
+[00003_H_A_FY_C1   concurrentworst  cam4] quick n=40 실패=0 wall p50=423.2 p95=444.3 ms, 한줄대기 p50=0.0 ms
+[00003_H_A_FY_C1   concurrentworst  cam4] clip  n=40 실패=0 wall p50=6252.5 p95=6262.3 ms, 한줄대기 p50=0.0 ms
+[00015_H_A_SY_C1   concurrentworst  cam4] quick n=40 실패=0 wall p50=422.1 p95=449.1 ms, 한줄대기 p50=0.0 ms
+[00015_H_A_SY_C1   concurrentworst  cam4] clip  n=40 실패=0 wall p50=6507.8 p95=6719.5 ms, 한줄대기 p50=0.0 ms
+[00151_H_A_BY_C1   concurrentworst  cam4] quick n=40 실패=0 wall p50=365.9 p95=387.8 ms, 한줄대기 p50=0.0 ms
+[00151_H_A_BY_C1   concurrentworst  cam4] clip  n=40 실패=0 wall p50=5577.5 p95=5807.5 ms, 한줄대기 p50=0.0 ms
+[lo_e1281_c1       concurrentworst  cam4] quick n=40 실패=0 wall p50=478.9 p95=490.7 ms, 한줄대기 p50=0.0 ms
+[lo_e1281_c1       concurrentworst  cam4] clip  n=40 실패=0 wall p50=5419.7 p95=5470.2 ms, 한줄대기 p50=0.0 ms
+[ALL               concurrentworst  cam4] quick n=160 실패=0 wall p50=422.3 p95=481.7 ms, 한줄대기 p50=0.0 ms
+[ALL               concurrentworst  cam4] clip  n=160 실패=0 wall p50=5808.7 p95=6521.4 ms, 한줄대기 p50=0.0 ms
+
+저장: /home/team2/vlmlab/results/E4/20261211_103731_run01
+* repeat=10 이라 p95 는 사실상 최댓값에 가깝습니다.

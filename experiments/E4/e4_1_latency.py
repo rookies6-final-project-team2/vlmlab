@@ -303,6 +303,8 @@ def main():
                     help="[가정] 워스트 케이스에서 clip 시작 후 quick 이 도착하기까지(초). 명세에 값 없음")
     ap.add_argument("--priority-quick", type=int, default=None,
                     help="quick 요청 본문의 priority (vLLM: 작을수록 먼저). 서버를 --scheduling-policy priority 로 띄워야 의미 있음. 안 주면 보내지 않음")
+    ap.add_argument("--serving-note", default=None,
+                    help="meta.json 의 serving_image_tag_options 에 적을 글: 런타임(docker/podman)·버전, 이미지 태그, 서버 옵션 (사람이 적음, 러너가 확인하지 않음)")
     ap.add_argument("--priority-clip", type=int, default=None,
                     help="clip 요청의 priority. 예: quick 0 / clip 10 이면 quick 이 대기열에서 앞선다")
     g = ap.add_mutually_exclusive_group()
@@ -367,7 +369,7 @@ def main():
         "experiment": "E4-1", "created": datetime.now().isoformat(timespec="seconds"), "spec": "12/09",
         "git_rev": git_rev(), "prompt_version": m.PROMPT_VERSION,
         "model_name": a.model, "model_revision_hash": None, "precision": None,
-        "serving_image_tag_options": None, "gpu": None, "vram_peak": None, "dataset_version": None,
+        "serving_image_tag_options": a.serving_note, "gpu": None, "vram_peak": None, "dataset_version": None,
         "input": {"scenes": [{"name": s["name"], "type": s["type"], **s["meta"]} for s in scenes],
                   "clip_frames": a.clip_frames, "max_side": a.max_side, "ir": a.ir,
                   "fps": a.fps, "clip_wait_sec": a.clip_wait_sec, "dwell_sec": a.dwell_sec},
