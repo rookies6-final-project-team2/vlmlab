@@ -305,6 +305,10 @@ def main():
                     help="quick 요청 본문의 priority (vLLM: 작을수록 먼저). 서버를 --scheduling-policy priority 로 띄워야 의미 있음. 안 주면 보내지 않음")
     ap.add_argument("--serving-note", default=None,
                     help="meta.json 의 serving_image_tag_options 에 적을 글: 런타임(docker/podman)·버전, 이미지 태그, 서버 옵션 (사람이 적음, 러너가 확인하지 않음)")
+    ap.add_argument("--quick-note", default=None,
+                    help="split 용: quick 서버의 GPU·이미지·서버 옵션을 사람이 적은 글. meta.json 의 server_notes.quick 에 기록 (러너가 확인하지 않음)")
+    ap.add_argument("--clip-note", default=None,
+                    help="split 용: clip 서버의 GPU·이미지·서버 옵션을 사람이 적은 글. meta.json 의 server_notes.clip 에 기록 (러너가 확인하지 않음)")
     ap.add_argument("--priority-clip", type=int, default=None,
                     help="clip 요청의 priority. 예: quick 0 / clip 10 이면 quick 이 대기열에서 앞선다")
     g = ap.add_mutually_exclusive_group()
@@ -346,6 +350,8 @@ def main():
         sys.exit(f"알 수 없는 모드: {bad}")
     if "split" in modes and not (a.quick_base and a.clip_base):
         sys.exit("split 모드는 --quick-base 와 --clip-base 가 모두 필요합니다")
+    if "split" in modes and not (a.quick_note and a.clip_note):
+        print("경고: split 인데 --quick-note/--clip-note 가 없습니다. 서버별 GPU·이미지·옵션이 meta.json 에 남지 않습니다", file=sys.stderr)
     cams_list = [int(x) for x in a.cameras.split(",")]
 
     outdir = Path(a.results_root) / f"{datetime.now():%Y%m%d_%H%M%S}_{a.run_id}"
@@ -374,6 +380,8 @@ def main():
                   "clip_frames": a.clip_frames, "max_side": a.max_side, "ir": a.ir,
                   "fps": a.fps, "clip_wait_sec": a.clip_wait_sec, "dwell_sec": a.dwell_sec},
         "endpoints": {"base": a.base, "quick_base": a.quick_base, "clip_base": a.clip_base},
+        "server_notes": {"quick": a.quick_note, "clip": a.clip_note,
+                         "note": "split 용. 사람이 적은 글이고 러너가 확인하지 않음. null 이면 적지 않은 것. serial·concurrent 는 serving_image_tag_options 를 씀"},
         "modes": modes, "cameras": cams_list, "repeat": a.repeat, "warmup": a.warmup,
         "priority": {"quick": a.priority_quick, "clip": a.priority_clip,
                      "note": "null 이면 priority 를 보내지 않음. 서버 --scheduling-policy 는 사람이 meta 에 따로 적어야 함"},
