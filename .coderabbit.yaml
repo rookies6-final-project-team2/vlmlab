@@ -30,7 +30,7 @@ reviews:
     - path: "experiments/**/*.py"
       instructions: |
         실험 전용 코드다. 공용 vlm/을 수정하지 않고 import해서 쓰는지 본다(공용 변경은 main PR).
-        - 결과는 results/<실험>/<날짜>_<run-id>/에 새 폴더로 쓰고 기존 폴더를 덮어쓰면 지적한다.
+        - 결과는 experiments/<실험>/results/<날짜>_<run-id>/(E4는 이행 전이라 results/E4/)에 새 폴더로 쓰고 기존 폴더를 덮어쓰면 지적한다.
         - meta.json에 측정·확인하지 않은 값을 채워 넣으면 지적한다(비워 둔다).
     - path: "docs/CLAUDE_CODE_SPEC.md"
       instructions: "docs/spec/ 원문과 어긋나는 내용이 있는지 확인한다. 원문과 다르면 원문이 맞고, 미정 값을 확정처럼 쓰면 지적한다."

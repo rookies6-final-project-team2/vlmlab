@@ -7,16 +7,26 @@ AIVIS VLM 파트 공용 코드(`vlm/`)와 실험·지연 측정 도구 (12/09 �
 - `vlm/judge.py`  : 명세 요청 1건 -> 판정 응답 1건 (quick·clip). 서버는 이 함수를 불러 상태·본문을 그대로 돌려주면 된다
 - `vlm/dataset.py`: `datasets/`의 영상·라벨 읽기(폴더 훑기, bbox·낙상 구간 해석, 프레임 추출). 데이터는 git에 올리지 않는다
 - `vlm/bench.py` : 영상 여러 개 일괄, 프레임 변경, full/slim 스키마 비교 (`python -m vlm.bench`)
-- `experiments/E4/e4_1_latency.py` : E4 1차 러너(serial·concurrent·split). 결과 `results/E4/`, 기록 `experiments/E4/LOG.md`
-- `experiments/E0/e0_dryrun.py` : E0 오탐 원인 분해 드라이런 (exp/E0 브랜치)
+- `experiments/<실험>/`: 실험별 폴더. 그 실험의 스크립트·`LOG.md`·결과(`results/`)만 둔다. 현황은 아래 "실험별 현황"
 
 문서
-- `experiments/README.md` 실험 작업 방식(실험당 브랜치 하나, 로그 누적, 채택 결과는 `adopted.yaml`)
+- `experiments/README.md` 실험 작업 방식(실험·단계당 브랜치 하나, 결과는 실험 폴더 안, 로그 누적, 채택 결과는 `adopted.yaml`)
 - `docs/datasets.md` 로컬 `datasets/` 폴더 구조·라벨 필드 목록(데이터 파일은 git에 올리지 않음)
 - `docs/CLAUDE_CODE_SPEC.md` VLM 통합 명세 한 장, `docs/spec/` 12/09 명세 원문, `docs/base-repo-vlm-extract.md` 팀 베이스 레포 VLM 발췌
 - Claude Code 작업 지침: [CLAUDE.md](CLAUDE.md)
 
 시작: `sh scripts/setup-hooks.sh`
+
+## 실험별 현황
+이 레포는 전체 실험을 모아 보는 곳이고, 세부는 각 실험 폴더에 있다. 아래는 사실만 적은 요약이며 수치는 각 `LOG.md`를 본다(2026-12-14 기준).
+
+| 실험 | 폴더 | 상태 | 기록 |
+|---|---|---|---|
+| E4 1차 | `experiments/E4/` | 5080 서버에서 Docker(rootless)로 run01~run08 완료(serial·concurrent, 우선순위, 캐시 끔). 합격선 미정이라 판정 없음. split는 하드웨어 대기로 계획상 12/21 이후(수치 없음) | `experiments/E4/LOG.md`, 결과 `results/E4/`(이행 전) |
+| E0-1 | (폴더 없음) | 시작 전. `exp/E0-1` 브랜치 미생성 | - |
+| E0-2 | (폴더 없음) | 시작 전(엔진 연계) | - |
+| E0 드라이런 | `experiments/E0/` | mock 값 도구만 있고 결과 없음(결과로 쓰면 안 됨) | `experiments/E0/LOG.md` |
+| E1·E2·E3·E5·E6·E7 | - | 시작 전 | - |
 
 ## 남은 조정 사항과 12월 말 완료 계획
 
@@ -106,7 +116,7 @@ AIVIS VLM 파트 공용 코드(`vlm/`)와 실험·지연 측정 도구 (12/09 �
 - [ ] 2. 시작점 상한(30초)을 옵션으로(`--pre-cap-sec`). 지금은 `clip_pre_sec()`에 고정이라 E7 sweep을 못 돌린다.
 - [ ] 3. 쓰러짐 영상으로 프롬프트 검증(실제 쓰러짐 vs 앉기·숙이기·스스로 눕기). 아직 한 번도 실제 영상으로 못 돌렸다.
 - [ ] 4. 평가 스크립트 신규: 라벨 CSV를 입력으로 오탐 제거율, VLM 미탐률, 쓰러짐 검증 정확도, is_person 정확도, 시각 오차(중앙값·최대), 순서 정답률, 스키마 준수율(재시도 전/후)을 이벤트 단위로 계산. 지금은 지연만 잰다.
-- [ ] 5. 실험 기록 메타데이터를 결과 JSON에 자동 기록(모델 이름·리비전 해시, 정밀도, 서빙 이미지 태그·옵션, 프롬프트 버전, 입력 구성, 데이터셋 버전, GPU, 로그 위치. 명세 8.6). 결과는 `results/<실험>/<날짜>_<run-id>/`에 실행 한 번당 폴더 하나로 추가만 하고(`experiments/README.md`), 영상·대용량 파일은 `.gitignore`. 지금은 E4 러너가 `meta.json`에 일부만 기록하고 모델 리비전·정밀도·서빙 태그는 비워 둔다.
+- [ ] 5. 실험 기록 메타데이터를 결과 JSON에 자동 기록(모델 이름·리비전 해시, 정밀도, 서빙 이미지 태그·옵션, 프롬프트 버전, 입력 구성, 데이터셋 버전, GPU, 로그 위치. 명세 8.6). 결과는 `experiments/<실험>/results/<날짜>_<run-id>/`에 실행 한 번당 폴더 하나로 추가만 하고(E4는 이행 전이라 `results/E4/`)(`experiments/README.md`), 영상·대용량 파일은 `.gitignore`. 지금은 E4 러너가 `meta.json`에 일부만 기록하고 모델 리비전·정밀도·서빙 태그는 비워 둔다.
 - [ ] 6. 시간 표기 T0~T3 프롬프트 변형(E3), 입력 형태 변형(E2: 원본+좌표 / bbox 합성 / 크롭 / 전체+크롭), 프레임 수·해상도 옵션(E5).
 - [ ] 7. 부하 모드(E4)
   - [x] 카메라 1·2·4대 가정 동시 요청과 clip 처리 중 quick 몰림(워스트 케이스): `experiments/E4/e4_1_latency.py` (run01은 serial·concurrent)

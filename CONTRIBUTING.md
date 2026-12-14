@@ -37,7 +37,7 @@
 ## PR
 
 - `.github/pull_request_template.md`를 따른다.
-- `exp`, `perf` PR에는 변경 전후 수치가 필수다. 실험 결과를 main에 올리는 PR은 `experiments/<실험>/LOG.md`의 해당 항목과 `results/<실험>/` 폴더를 포함한다.
+- `exp`, `perf` PR에는 변경 전후 수치가 필수다. 실험 결과를 main에 올리는 PR은 `experiments/<실험>/LOG.md`의 해당 항목과 `experiments/<실험>/results/` 폴더를 포함한다(E4는 이행 전이라 `results/E4/`).
 - VLM 입출력을 바꾸는 PR은 사용하는 파트 담당자를 리뷰어로 넣고 팀장에게 공유한다.
 
 ## 릴리스
