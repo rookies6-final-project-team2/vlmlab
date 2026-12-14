@@ -165,4 +165,5 @@
 - 내용은 git 기록에 남아 있다. 복구: `git show 2dab931:results/E4/past/<폴더>/summary.csv` 처럼 읽거나 `git checkout 2dab931 -- results/E4/past`. 사용자가 USB로 별도 보관한다.
 - 위 날짜(12/09~12/11)의 LOG 항목은 추가 전용 규칙에 따라 고치지 않았다. 항목에 적힌 `results/E4/past/` 경로는 이제 레포에 없고 위 커밋에서만 볼 수 있다.
 - 경로를 쓰던 `README.md`, `docs/CLAUDE_CODE_SPEC.md`, `CLAUDE.md`의 문장은 "12/14에 레포에서 제거함(커밋 2dab931)"으로 바꿨다. 내용 지시가 아니라 위치 안내라 규칙 변경이 아니다.
-- 서버의 원본(`~/vlmlab/results/E4`의 같은 폴더)과 `D:\vlmlab-archive\E4_past`(이 PC 사본)가 있다. 서버 쪽 존재 여부는 이 항목에서 확인하지 않았다.
+- 이 PC의 작업 폴더 두 곳(`D:\vlmlab-E4`, `D:\vlmlab`)에서도 `results/E4/past/`를 치웠다. 사용자가 별도로 보관한다(zip 사본). 그 사본의 83개 파일이 커밋 `2dab931`의 `results/E4/past/`와 내용이 일치함을 해시로 확인했다(줄바꿈 형식 차이 포함). 보관 위치는 개인 저장소라 적지 않는다.
+- 확인하지 못한 것: 서버 `~/vlmlab/results/E4`에 같은 폴더가 남아 있는지.
