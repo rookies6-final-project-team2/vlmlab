@@ -1,0 +1,19 @@
+name: exp-scope
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: 실험 브랜치 범위 검사
+        env:
+          BRANCH: ${{ github.head_ref }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: sh scripts/check-exp-scope.sh "$BRANCH" "$(git merge-base "$BASE_SHA" "$HEAD_SHA")" "$HEAD_SHA"
