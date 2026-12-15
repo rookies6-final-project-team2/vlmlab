@@ -167,3 +167,20 @@
 - 경로를 쓰던 `README.md`, `docs/CLAUDE_CODE_SPEC.md`, `CLAUDE.md`의 문장은 "12/14에 레포에서 제거함(커밋 2dab931)"으로 바꿨다. 내용 지시가 아니라 위치 안내라 규칙 변경이 아니다.
 - 이 PC의 작업 폴더 두 곳(`D:\vlmlab-E4`, `D:\vlmlab`)에서도 `results/E4/past/`를 치웠다. 사용자가 별도로 보관한다(zip 사본). 그 사본의 83개 파일이 커밋 `2dab931`의 `results/E4/past/`와 내용이 일치함을 해시로 확인했다(줄바꿈 형식 차이 포함). 보관 위치는 개인 저장소라 적지 않는다.
 - 확인하지 못한 것: 서버 `~/vlmlab/results/E4`에 같은 폴더가 남아 있는지.
+
+## 2026-12-15 결과 폴더를 `results/E4/`에서 `experiments/E4/results/`로 이동 (내용 변경 없음, 실측 없음)
+- 이유: 2026-12-14 구조 규칙 변경(PR #36 머지)에 따라 결과는 `experiments/<실험>/results/<날짜>_<run-id>/`에 둔다. 총괄 세션의 이동 요청에 따라 옮겼다.
+- 이동: `git mv`로 8개 폴더(186개 파일)를 위치만 옮겼다. 폴더 이름과 파일 내용은 바꾸지 않았다.
+- 경로 대응(앞쪽 `results/E4/` → `experiments/E4/results/`):
+  - `20261211_103731_run01`
+  - `20261211_131559_run02-prio-off`
+  - `20261211_132738_run03-prio-on`
+  - `20261211_155057_run04-seqs2-prio-off`
+  - `20261211_160652_run05-seqs2-prio-on`
+  - `20261211_163028_run06-cache-off`
+  - `20261214_103122_run07-prefix-cache-off`
+  - `20261214_105916_run08-mm-cache-off`
+- 이 파일의 12/11~12/14 항목에 적힌 `results/E4/...` 경로는 추가 전용 규칙에 따라 고치지 않았다. 위 대응표로 읽는다. 폴더 안 `meta.json`·`raw/`에 기록된 경로(예: 결과 위치)도 당시 값 그대로다.
+- 러너: `experiments/E4/e4_1_latency.py`의 결과 기본 경로(`--results-root`)와 docstring·`--run-id` 도움말의 경로 문구를 `experiments/E4/results/`로 바꿨다. 가짜 서버(`--demo`, concurrent, 카메라 1, repeat 1)로 새 경로에 폴더가 만들어지는 것을 확인했고 그 폴더는 지웠다(가짜 값이라 결과가 아님). 단위 테스트 83건 통과.
+- 서버 `~/vlmlab/results/E4`는 옮기지 않았다(서버 명령은 사용자가 직접 입력하고, 같은 구조로 맞출지는 정하지 않았다). 서버의 결과 위치는 이전과 같다. 서버 쪽을 옮기면 이 파일에 따로 적는다.
+- 같은 날 `experiments/E4/README.md`를 새로 만들었다(E4 전용 세부).
