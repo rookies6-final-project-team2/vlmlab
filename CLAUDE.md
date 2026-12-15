@@ -37,7 +37,8 @@ AIVIS(VLM 기반 무인 영상 관제) 중 VLM 파트의 실험·지연 측정�
 - 실험당 브랜치 하나(`exp/E0`~`exp/E7`), 이름 변형·재시도용 새 브랜치 금지. 브랜치는 지우지 않고 끝나면 태그(`exp-E3-done`).
 - A/B/C로 나눈 실험은 단계마다 브랜치 하나(2026-12-11 결정): E0는 `exp/E0-1`(VLM 자체, A)과 `exp/E0-2`(엔진 연계, B). 기존 `exp/E0`는 지우지 않는다. E1·E2·E3·E7의 C 재확인(`EB-1237`)은 시작할 때 이름을 정한다. 태그는 `exp-E0-1-done`처럼, 커밋 scope는 `e0-1`처럼 쓴다.
 - 실험별 변형은 `experiments/<실험>/`에 두고 공용 도구(`vlm/`)를 import해서 쓴다. 공용 도구 변경은 main에 PR로 올린다.
-- 실행 한 번 = `results/<실험>/<날짜>_<run-id>/` 폴더 하나 (원본 JSON, 요약 CSV, 메타데이터). 기존 폴더는 수정하지 않는다. `experiments/<실험>/LOG.md`에는 날짜순으로 추가만 한다.
+- 실행 한 번 = `experiments/<실험>/results/<날짜>_<run-id>/` 폴더 하나 (원본 JSON, 요약 CSV, 메타데이터). 기존 폴더는 수정하지 않는다. `experiments/<실험>/LOG.md`에는 날짜순으로 추가만 한다. 이행 중: E4는 지금 결과가 루트 `results/E4/`에 있고 러너 기본 경로도 그렇다. E4-1 세션이 `exp/E4`에서 `experiments/E4/results/`로 옮기고 러너 경로를 바꾼 뒤 이 문장을 지운다. 그 전까지 E4만 `results/E4/`를 쓴다.
+- 각 실험 폴더(`experiments/E0-1/` 등)에는 그 실험 내용만 두고, 레포 루트와 `experiments/README.md`·`adopted.yaml`은 전체 실험을 모아 보는 곳이다(2026-12-14 결정). 실험 전용 세부(서버·러너 사용법 등)는 그 실험 폴더의 README에 쓰고 루트에는 현황과 링크만 둔다.
 - 채택된 설정은 `experiments/adopted.yaml`에만 쓴다. 값이 `null`이면 아직 정해지지 않은 것이다.
 - 자세한 구조는 `experiments/README.md`.
 
