@@ -66,7 +66,7 @@ AIVIS VLM 파트 공용 코드(`vlm/`)와 실험·지연 측정 도구 (12/09 �
 - [ ] **E4 1차**: VLM 단독 지연, 워스트 케이스, 카메라 1·2·4대 가정 부하
   - [x] primary test (예비 측정, serial·concurrent, 12/09, 결과 폴더 `20261209_170845_run01`은 12/14에 레포에서 제거함(내용은 커밋 `2dab931`의 `results/E4/past/`에 있다). 폴더 이름의 run01은 옛 이름이다)
   - [x] Docker(rootless) 정식 재측정 run01·run02-prio-off·run03-prio-on (12/11, `experiments/E4/results/`, `exp/E4` 브랜치. 12/15에 루트 `results/E4/`에서 옮김). 12/10 podman 측정도 같이 12/14에 레포에서 제거함(내용은 커밋 `2dab931`의 `results/E4/past/`에 있다)
-  - [ ] split 측정 (quick·clip 서버 분리). 보류: 4060 Ti는 엔진이 쓰고 있어 split에 쓸지 팀 결정 후. VLM 서버 GPU 지정은 `experiments/README.md`
+  - [ ] split 측정 (quick·clip 서버 분리). 보류: 4060 Ti는 엔진이 쓰고 있어 쓰려면 먼저 팀과 정하고 수동(서버를 직접 띄워 주소를 넘김)으로만. VLM 서버 GPU 지정은 `experiments/README.md`
 - [ ] **E0-1** 시작 (라벨 bbox 입력, 오탐 제거율·VLM 미탐률)
 
 **12/19**
