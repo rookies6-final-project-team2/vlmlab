@@ -33,7 +33,7 @@ AIVIS는 카메라 영상에서 사람을 찾아 침입·배회·이탈·쓰러�
 | AWS app-server (t3.large) | web(Nginx), 송출 MediaMTX(WebRTC 전용), Mosquitto, Backend, WireGuard(VPN 서버) |
 | AWS RDS | PostgreSQL, 단일 AZ + 자동 백업 7일 (Multi-AZ는 운영 시 적용 방안으로만 문서화, 12/08 확정) |
 | AWS S3 | 이벤트 클립 7일, 근거 프레임(cam1 7일·cam2 30일) |
-| 팀 GPU 서버 (RTX 5080 16GB, 매일 18시 전원 차단) | 수집 MediaMTX(수신·녹화·Playback), gst-engine(cam1·cam2), **VLM**, snapshot-uploader, WireGuard, 학습·평가 |
+| 팀 GPU 서버 (RTX 5080 16GB + RTX 4060 Ti 16GB, 매일 18시 전원 차단) | 수집 MediaMTX(수신·녹화·Playback), gst-engine(cam1·cam2, **4060 Ti 사용**), **VLM(5080 사용)**, snapshot-uploader, WireGuard, 학습·평가. 4060 Ti는 12/14 장착(원문 인프라 구성도·클라우드 사용계획서는 5080 1장 기준이라 아직 반영 전, 팀 서버 가이드 12/15). 엔진과 VLM은 GPU를 나눠 쓰지 않는다. VLM 서버는 `nvidia.com/gpu=all`이 아니라 5080만 지정(7장 GPU 지정, `experiments/README.md`) |
 | AWS gpu-server (g6.xlarge, L4 24GB) | 평소 중지. 넘치는 작업, 발표 리허설, 시연 예비 (총 58시간 이내) |
 
 - 두 서버는 WireGuard 터널로 연결된다. MQTT, Playback, backend→VLM 호출이 모두 터널 안으로 지난다.
@@ -243,7 +243,9 @@ quick 요청 예(명세 원문 예시, 2026-11-23 23:43:37.123 KST 야간 침입
 
 (가중치 = 파라미터 × 2바이트. KV 캐시·비전 인코더·엔진(YOLO) 메모리 미포함. 모두 Apache-2.0)
 
-환경: 팀 GPU 서버(5080 16GB)가 개발·실험·배포 기준. AWS gpu-server(L4 24GB)는 넘치는 작업과 8B급 예외. g4dn(T4 16GB)은 검토 후 제외. **GPU가 다르면 지연 측정값을 옮길 수 없으므로 모델 비교는 항상 같은 GPU에서.**
+환경: 팀 GPU 서버가 개발·실험·배포 기준이고 VLM은 5080 16GB를 쓴다(엔진은 12/14부터 4060 Ti, GPU 지정은 `experiments/README.md`). AWS gpu-server(L4 24GB)는 넘치는 작업과 8B급 예외. g4dn(T4 16GB)은 검토 후 제외. **GPU가 다르면 지연 측정값을 옮길 수 없으므로 모델 비교는 항상 같은 GPU에서.**
+
+GPU 지정(12/15, 모든 실험 공통): 서버 GPU는 2장이다(5080 = 호스트 0번 VLM, 4060 Ti = 호스트 1번 엔진). VLM 서버는 `gpu=0`/UUID나 `CUDA_VISIBLE_DEVICES=0`으로 5080만 보게 띄우고 `all`은 쓰지 않는다(4060 Ti까지 잡아 엔진을 뺏음). 실행한 GPU는 `meta.json`·LOG에 적는다. split에 4060 Ti를 쓰는 것은 엔진 사용과 겹쳐 팀 결정 전까지 보류.
 
 **Plan A~D**:
 - A: Qwen3-VL-4B 원본 정밀도 + vLLM(Docker), 원본 프레임 + bbox, 시간 표기 T1·T2, 재판단 끔, 유형별 호출, quick·clip은 큐 분리.
@@ -322,7 +324,7 @@ PostgreSQL 17(RDS 17.12, 로컬은 `postgres:17` 컨테이너, 12/10). `cameras`
 | 시간 | 시각 오차(초), 타임라인 순서 정답률 |
 | 형식 | JSON 스키마 준수율, 재시도 후 준수율 |
 | 지연 | 호출~응답 p50/p95. quick = start 수신~quick 응답, clip = started_at~clip 응답(N초 포함), appearance = 출동 확정~응답. 워스트 케이스와 카메라 대수(1·2·4대)별로 따로 |
-| 자원 | 피크 VRAM, 동시 처리 수 (5080 16GB 안, 엔진·YOLO와 함께) |
+| 자원 | 피크 VRAM, 동시 처리 수 (5080 16GB 안. 명세 원문은 엔진·YOLO와 함께라고 적었으나 12/14부터 엔진은 4060 Ti를 쓴다. 엔진 부하 하의 측정은 E4 2차) |
 | 품질 | summary·description 한국어 품질(사람 평가 루브릭) |
 | 운영 | 콜드 스타트 시간, 실패율 |
 | 쓰러짐 | 쓰러짐 검증 정확도 |
@@ -419,7 +421,7 @@ PostgreSQL 17(RDS 17.12, 로컬은 `postgres:17` 컨테이너, 12/10). `cameras`
 - `vlm/judge.py`: 요청 1건 → (HTTP 상태, 응답). quick·clip 연결, appearance는 형식 미정이라 미연결(`NotImplementedError`). 이미지·프레임 출처·timeout·max_tokens는 호출하는 쪽이 넘긴다.
 - `experiments/E4/e4_1_latency.py`: E4 1차 러너(serial·concurrent·split × 카메라 1·2·4대 워스트 케이스). `20261209_170845_run01`은(12/14에 레포에서 제거함(내용은 커밋 `2dab931`의 `results/E4/past/`에 있다)) 5080 서버 vLLM(BF16)으로 serial·concurrent를 예비 측정한 결과(primary test, 폴더 이름의 run01은 옛 이름)이고 split은 아직 실행하지 않았다.
 - `tests/`: 공통 코드 단위 테스트(네트워크·모델 없음).
-- 서빙 환경 차이: 명세(architecture_definition_v2.0, cloud_plan)는 팀 GPU 서버를 Docker + NVIDIA Container Toolkit, 배포를 `docker compose`로 적었다. 12/09에 서버에서 확인한 런타임은 podman 5.7.0(GPU는 CDI `--device nvidia.com/gpu=all`, `--security-opt label=disable`)이었다. 12/11에 서버에 Docker(rootless 29.10.1) 데몬을 띄워 같은 조건으로 재측정했고 이것이 정식 기준이다(`results/E4/`). podman 측정은 선행 측정이며 12/14에 레포에서 제거함(내용은 커밋 `2dab931`의 `results/E4/past/`에 있다). 두 런타임의 이미지가 같은 태그(`vllm/vllm-openai:v0.35.0`)인데 이미지 ID·레이어 해시가 달라서, 측정값 차이에는 런타임과 이미지 차이가 섞여 있고 둘을 가르지 못했다(`experiments/E4/LOG.md`). 서버를 Docker로 맞출지는 서버 담당자와 정할 일이고, 최종 배포는 Docker로 다시 확인해야 한다.
+- 서빙 환경 차이: 명세(architecture_definition_v2.0, cloud_plan)는 팀 GPU 서버를 Docker + NVIDIA Container Toolkit, 배포를 `docker compose`로 적었다. 12/09에 서버에서 확인한 런타임은 podman 5.7.0(GPU는 CDI `--device nvidia.com/gpu=all`, `--security-opt label=disable`)이었다. 12/14 4060 Ti 장착 뒤에는 `all`을 쓰지 않고 5080만 지정한다. 12/11에 서버에 Docker(rootless 29.10.1) 데몬을 띄워 같은 조건으로 재측정했고 이것이 정식 기준이다(`experiments/E4/results/`). podman 측정은 선행 측정이며 12/14에 레포에서 제거함(내용은 커밋 `2dab931`의 `results/E4/past/`에 있다). 두 런타임의 이미지가 같은 태그(`vllm/vllm-openai:v0.35.0`)인데 이미지 ID·레이어 해시가 달라서, 측정값 차이에는 런타임과 이미지 차이가 섞여 있고 둘을 가르지 못했다(`experiments/E4/LOG.md`). 서버를 Docker로 맞출지는 서버 담당자와 정할 일이고, 최종 배포는 Docker로 다시 확인해야 한다.
 - `experiments/E0/e0_dryrun.py`(구 `mock/e0_mock.py`, exp/E0 브랜치): E0 드라이런. 값은 가짜이며 결과로 쓰지 않는다. 점수 선별 집계는 폐지되어 유형별 호출 대상 표로 바뀌었다.
 - 알려진 한계(README "코드 조정"): 이벤트 시각 지정 옵션 없음(영상 끝쪽을 잘라 씀), 시작점 상한 30초 고정, 평가 지표 계산 없음, 메타데이터는 E4 러너가 일부만 기록(모델 리비전·정밀도·서빙 태그는 비워 둠), 부하 모드는 E4 러너에만 있고 VRAM 로깅·엔진 동시 가동·split 실측은 없음, 쓰러짐 영상으로 프롬프트 검증 안 함, 실제 서버(vLLM BF16) 측정은 primary test(예비 측정) 1회뿐(영상 1개, SSH 터널 경유).
 - 측정하지 않은 값은 문서·커밋에 쓰지 않는다. 위 7장 예비 측정값은 12/05 Ollama 기본 양자화 조건의 참고치다.
