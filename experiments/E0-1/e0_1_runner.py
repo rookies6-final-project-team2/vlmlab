@@ -151,7 +151,15 @@ def verdict(calls):
 
 
 def rate(n, d):
-    return f"{n}/{d}" + (f" = {n / d * 100:.0f}%" if d else " (분모 0)")
+    """분자/분모만 적는다(n 이 작아 비율 해석·합격선 판정을 하지 않는다). 분모 0 이면 산출 불가."""
+    return f"{n}/{d}" if d else "산출 불가 (분모 0)"
+
+
+# 유형별 오탐 판정 기준: 배회·쓰러짐 = clip is_false_positive(8.4 그대로), 침입·이탈 = quick is_person=false
+# (명세 8.4 가 직접 정의하지 않는 E0-1 의 해석). 기준이 달라 한 비율로 합치지 않고 따로 집계한다.
+BASIS = {"loitering": "clip is_false_positive", "fall": "clip is_false_positive",
+         "intrusion": "quick is_person=false (명세 직접 정의 없음, E0-1 해석)",
+         "leaving": "quick is_person=false (명세 직접 정의 없음, E0-1 해석)"}
 
 
 def summarize(rows, skipped, mock):
@@ -163,12 +171,17 @@ def summarize(rows, skipped, mock):
         P.append("※ --mock: 모델 응답이 가짜다. 아래 숫자는 배관 확인용이며 결과가 아니다.")
     P.append(f"이벤트 {len(rows)}건 (진짜 {len(tr)}, 오탐 {len(fp)}), 판정 실패 {sum(r['vlm_says_fp'] == '' for r in rows)}건, "
              f"제외 {len(skipped)}건")
-    ok_fp = [r for r in fp if r["vlm_says_fp"] != ""]
-    ok_tr = [r for r in tr if r["vlm_says_fp"] != ""]
-    P.append(f"오탐 제거율 = {rate(sum(r['vlm_says_fp'] is True for r in ok_fp), len(fp))}"
-             f"  (판정 실패 {len(fp) - len(ok_fp)}건은 분모에만 포함)")
-    P.append(f"VLM 미탐률  = {rate(sum(r['vlm_says_fp'] is True for r in ok_tr), len(tr))}"
-             f"  (판정 실패 {len(tr) - len(ok_tr)}건은 분모에만 포함)")
+    P.append("유형별로 따로 집계한다(판정 기준이 달라 합치지 않음). 판정 실패는 분모에만 포함.")
+    P.append("")
+    P.append("| 유형 | 오탐 판정 기준 | 오탐 제거율 (분자/분모) | VLM 미탐률 (분자/분모) |")
+    P.append("|---|---|---|---|")
+    for t in contract.TYPE_EN_TO_KO:
+        g = [r for r in rows if r["type"] == t]
+        if not g:
+            continue
+        gf, gt = [r for r in g if r["truth"] == "오탐"], [r for r in g if r["truth"] == "진짜"]
+        P.append(f"| {contract.TYPE_EN_TO_KO[t]} | {BASIS[t]} | {rate(sum(r['vlm_says_fp'] is True for r in gf), len(gf))} "
+                 f"| {rate(sum(r['vlm_says_fp'] is True for r in gt), len(gt))} |")
     P.append("")
     P.append("| 유형 | 진짜 | 오탐 | 근거 clip | 근거 quick |")
     P.append("|---|---|---|---|---|")
@@ -246,8 +259,13 @@ def main():
     meta = {"experiment": "E0-1", "run_id": a.run_id, "mock": a.mock, "git_rev": git_rev(),
             "input_kind": "라벨 bbox 입력 기준(이상적 입력)", "model": cfg["model"], "base": a.base,
             "prompt_version": core.PROMPT_VERSION, "datasets": ["Sample2"] + (["extra-csv"] if a.extra_csv else []),
-            "label_fps": a.label_fps, "label_fps_note": "근거 frame_id 의 fps 는 미확정(15fps 추정). 입력 구간 위치에만 사용, 정답 시각 아님",
-            "window_sec": a.window_sec, "fps": a.fps, "max_side": a.max_side, "tol_sec": a.tol_sec,
+            "label_fps": a.label_fps,
+            "label_fps_note": "근거 frame_id 의 fps 는 미확정, 시점별로 다를 수 있음. 15fps 는 lo_e1281 c1 영상 1개로 한 추정이고 "
+                              "반례 3건(lo_e1281 c2, bl_e0272 c1·c2: frame_id/15 가 영상 길이 초과)이 있다. 입력 구간 위치에만 사용, 정답 시각 아님",
+            "judgement_basis": BASIS,
+            "judgement_basis_note": "배회·쓰러짐은 8.4 그대로(clip is_false_positive, clip 결과 우선). 침입·이탈의 quick is_person=false "
+                                    "는 8.4 가 직접 정의하지 않는 E0-1 의 해석이라 유형별로 따로 집계하고 한 비율로 합치지 않는다. 최종 확인은 사용자",
+            "window_sec": a.window_sec, "window_sec_note": "임시. 명세에 확정값 없음, E7 에서 3/5/10초 비교 후 확정(adopted.yaml 제안 3)", "fps": a.fps, "max_side": a.max_side, "tol_sec": a.tol_sec,
             "max_tokens": {"quick": a.quick_max_tokens, "clip": a.clip_max_tokens}, "timeout": a.timeout,
             "n_events": len(rows), "skipped": skipped, "elapsed_sec": round(time.time() - t_start, 1),
             "note": "합격선 미정이라 판정하지 않음. serving 설정·GPU 는 사용자가 서버에서 확인해 추가 기록"}
