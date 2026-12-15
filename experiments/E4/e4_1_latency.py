@@ -19,9 +19,11 @@ vlm/core.py 의 프롬프트·검증·호출 함수를 import 해서 쓴다 (공
 
 사용 예 (SSH 터널을 연 뒤)
   python experiments/E4/e4_1_latency.py --run-id run01 --video clip.mp4 --type 배회 \\
-      --modes serial,concurrent --base http://127.0.0.1:11435/v1 --model qwen3-vl:4b-instruct
+      --modes serial,concurrent --base http://127.0.0.1:8000/v1 --model qwen3-vl-4b
   python experiments/E4/e4_1_latency.py --run-id run02 --video clip.mp4 --type 배회 \\
-      --modes split --quick-base http://127.0.0.1:11435/v1 --clip-base http://127.0.0.1:11437/v1
+      --modes split --quick-base <quick 서버 주소>/v1 --clip-base <clip 서버 주소>/v1
+  (정식 서버는 vLLM 8000번이고 터널은 -L 8000:127.0.0.1:8000. split 의 두 서버 주소는 사람이 직접 넘긴다.
+   서버의 RTX 4060 Ti 는 AI 엔진 전용이라 팀과 정하기 전에는 쓰지 않는다: experiments/README.md "GPU 지정")
 """
 from __future__ import annotations
 
@@ -292,7 +294,7 @@ def main():
     ap.add_argument("--run-id", required=True, help="experiments/E4/results/<날짜_시각>_<run-id>/ 폴더 이름에 쓰임 (예: run01)")
     ap.add_argument("--modes", default="serial,concurrent", help=f"{','.join(MODES)} 중 쉼표로")
     ap.add_argument("--cameras", default="1,2,4", help="카메라 대수 (명세 1·2·4)")
-    ap.add_argument("--base", default="http://127.0.0.1:11435/v1", help="serial·concurrent 용 서버 (OpenAI 호환 /v1)")
+    ap.add_argument("--base", default="http://127.0.0.1:8000/v1", help="serial·concurrent 용 서버 (OpenAI 호환 /v1)")
     ap.add_argument("--quick-base", default=None, help="split 의 quick 전용 서버")
     ap.add_argument("--clip-base", default=None, help="split 의 clip 전용 서버")
     ap.add_argument("--model", default=m.DEFAULT_MODEL)
