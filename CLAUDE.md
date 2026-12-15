@@ -24,7 +24,7 @@ AIVIS(VLM 기반 무인 영상 관제) 중 VLM 파트의 실험·지연 측정�
 ## 규칙
 - 커밋·브랜치·PR 규칙은 `CONTRIBUTING.md`. 커밋은 `[type(scope)] 요약`, `exp`/`perf`는 본문에 `변경 전:`/`변경 후:` 수치 필수. 클론 후 `sh scripts/setup-hooks.sh`.
 - 수치를 지어내지 않는다. 측정하지 않은 값은 커밋·문서에 쓰지 않는다.
-- `datasets/`의 원본 영상·라벨은 읽기만 한다. 수정·덮어쓰기·이동·삭제하거나 그 안에 파일을 쓰지 않는다(git에도 없어 복구할 수 없다). 자르기·리사이즈·인코딩은 메모리에서만 하고 결과물은 `results/`나 임시 폴더에 둔다. 쓰기 방지 테스트: `tests/test_dataset.py`의 `ReadOnlyGuardTests`.
+- `datasets/`의 원본 영상·라벨은 읽기만 한다. 수정·덮어쓰기·이동·삭제하거나 그 안에 파일을 쓰지 않는다(git에도 없어 복구할 수 없다). 자르기·리사이즈·인코딩은 메모리에서만 하고 결과물은 `experiments/<실험>/results/`나 임시 폴더에 둔다. 쓰기 방지 테스트: `tests/test_dataset.py`의 `ReadOnlyGuardTests`.
 - 이탈(leaving)은 룰 구현이 12/21 이후라 아직 샘플이 없다.
 
 ## GPU 지정 (2026-12-15, E0-1·E1 등 앞으로 진행할 모든 실험)
