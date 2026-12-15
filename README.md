@@ -22,7 +22,7 @@ AIVIS VLM 파트 공용 코드(`vlm/`)와 실험·지연 측정 도구 (12/09 �
 
 | 실험 | 폴더 | 상태 | 기록 |
 |---|---|---|---|
-| E4 1차 | `experiments/E4/` | 5080 서버에서 Docker(rootless)로 run01~run08 완료(serial·concurrent, 우선순위, 캐시 끔). 합격선 미정이라 판정 없음. split는 하드웨어 대기로 계획상 12/21 이후(수치 없음) | `experiments/E4/LOG.md`, 결과 `results/E4/`(이행 전) |
+| E4 1차 | `experiments/E4/` | 5080 서버에서 Docker(rootless)로 run01~run08 완료(serial·concurrent, 우선순위, 캐시 끔). 합격선 미정이라 판정 없음. split는 보류(4060 Ti는 12/14 장착되었으나 엔진이 사용 중이라 VLM split에 쓸지 팀 결정 전, 수치 없음) | `experiments/E4/LOG.md`, 결과 `experiments/E4/results/` |
 | E0-1 | (폴더 없음) | 시작 전. `exp/E0-1` 브랜치 미생성 | - |
 | E0-2 | (폴더 없음) | 시작 전(엔진 연계) | - |
 | E0 드라이런 | `experiments/E0/` | mock 값 도구만 있고 결과 없음(결과로 쓰면 안 됨) | `experiments/E0/LOG.md` |
@@ -66,7 +66,7 @@ AIVIS VLM 파트 공용 코드(`vlm/`)와 실험·지연 측정 도구 (12/09 �
 - [ ] **E4 1차**: VLM 단독 지연, 워스트 케이스, 카메라 1·2·4대 가정 부하
   - [x] primary test (예비 측정, serial·concurrent, 12/09, 결과 폴더 `20261209_170845_run01`은 12/14에 레포에서 제거함(내용은 커밋 `2dab931`의 `results/E4/past/`에 있다). 폴더 이름의 run01은 옛 이름이다)
   - [x] Docker(rootless) 정식 재측정 run01·run02-prio-off·run03-prio-on (12/11, `experiments/E4/results/`, `exp/E4` 브랜치. 12/15에 루트 `results/E4/`에서 옮김). 12/10 podman 측정도 같이 12/14에 레포에서 제거함(내용은 커밋 `2dab931`의 `results/E4/past/`에 있다)
-  - [ ] split 측정 (quick·clip 서버 분리)
+  - [ ] split 측정 (quick·clip 서버 분리). 보류: 4060 Ti는 엔진이 쓰고 있어 쓰려면 먼저 팀과 정하고 수동(서버를 직접 띄워 주소를 넘김)으로만. VLM 서버 GPU 지정은 `experiments/README.md`
 - [ ] **E0-1** 시작 (라벨 bbox 입력, 오탐 제거율·VLM 미탐률)
 
 **12/19**
