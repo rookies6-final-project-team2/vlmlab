@@ -68,6 +68,8 @@ AIVIS VLM 파트 공용 코드(`vlm/`)와 실험·지연 측정 도구 (12/09 �
   - [x] Docker(rootless) 정식 재측정 run01·run02-prio-off·run03-prio-on (12/11, `experiments/E4/results/`, `exp/E4` 브랜치. 12/15에 루트 `results/E4/`에서 옮김). 12/10 podman 측정도 같이 12/14에 레포에서 제거함(내용은 커밋 `2dab931`의 `results/E4/past/`에 있다)
   - [ ] split 측정 (quick·clip 서버 분리). 보류: 4060 Ti는 엔진이 쓰고 있어 쓰려면 먼저 팀과 정하고 수동(서버를 직접 띄워 주소를 넘김)으로만. VLM 서버 GPU 지정은 `experiments/README.md`
 - [ ] **E0-1** 시작 (라벨 bbox 입력, 오탐 제거율·VLM 미탐률)
+  - [x] 러너 작성(`experiments/E0-1/e0_1_runner.py`)과 mock 배관 점검(12/15, 실측 없음)
+  - [ ] 실서버 실측: 침입 판정 해석, window_sec(임시 3), 튜닝/평가 분리, 반복 횟수, 정답 라벨 담당 확인 대기. 오탐 라벨 영상 확보(`--extra-csv`)와 `label_fps` 확정도 필요
 
 **12/19**
 - [ ] 3차 멘토링 브리핑에 E4 1차 결과
