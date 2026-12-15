@@ -15,10 +15,10 @@ AIVIS(VLM 기반 무인 영상 관제) 중 VLM 파트의 실험·지연 측정�
 - `vlm/judge.py`: 요청 1건 -> (HTTP 상태, 응답) 로 contract 와 core 를 잇는다. quick·clip 연결됨, appearance 는 형식 미정이라 미연결. 이미지 형식·프레임 출처·제한 시간은 호출하는 쪽이 넘긴다(미정 값을 정하지 않음).
 - `vlm/dataset.py`: 로컬 `datasets/`(git 제외, `docs/datasets.md`)의 영상·라벨을 읽는 입구: 폴더 훑기(`scan_sample`·`scan_sample2`), 근거 bbox·낙상 구간 해석, 프레임 추출, `judge`용 `make_frame_source`. 라벨 `frame_id`의 fps는 미정이라 `label_fps`를 호출하는 쪽이 넘긴다.
 - `vlm/bench.py`: 영상 여러 개 일괄, `--vary-frames`, full/slim 스키마 비교 (core를 import, `python -m vlm.bench`)
-- `experiments/E4/e4_1_latency.py`: E4 1차 러너(serial·concurrent·split, 카메라 1·2·4대 워스트 케이스). 결과는 `results/E4/`, 기록은 `experiments/E4/LOG.md`
+- `experiments/E4/e4_1_latency.py`: E4 1차 러너(serial·concurrent·split, 카메라 1·2·4대 워스트 케이스). 결과는 `experiments/E4/results/`, 기록은 `experiments/E4/LOG.md`, 서버·러너 사용법은 `experiments/E4/README.md`
 - `tests/`: 공통 코드 단위 테스트(네트워크·모델 없음). `python -m unittest discover -s tests -t .`
 - `experiments/E0/e0_dryrun.py`(exp/E0 브랜치): E0 오탐 원인 분해 드라이런 (mock 값은 가짜, 결과로 쓰면 안 됨)
-- 백엔드는 OpenAI 호환 `/chat/completions`. 5080 서버는 vLLM(`qwen3-vl-4b`, BF16)을 8000번으로 띄우고(**정식 측정 기준은 Docker(rootless)이고 CDI로 GPU를 붙인다. 12/09·12/10 선행 측정은 서버에 있던 podman으로 했고, 결과는 12/14에 레포에서 제거함(내용은 커밋 `2dab931`의 `results/E4/past/`에 있다). 서버에 Docker가 원래 있었는지는 모른다**), 이 PC에서는 SSH 터널 `-L 8000:127.0.0.1:8000`로 쓴다. 서버의 설정값(`--max-model-len`, `--gpu-memory-utilization` 등)은 스모크 값이며 채택값이 아니다(`experiments/E4/LOG.md`).
+- 백엔드는 OpenAI 호환 `/chat/completions`. 5080 서버는 vLLM(`qwen3-vl-4b`, BF16)을 8000번으로 띄우고(정식 측정 기준은 Docker(rootless)+CDI. 12/09·12/10 podman 선행 측정은 12/14에 레포에서 제거했고 커밋 `2dab931`의 `results/E4/past/`에 있다), 이 PC에서는 SSH 터널 `-L 8000:127.0.0.1:8000`로 쓴다. 서버 기동·러너 사용법·컨테이너 이름 규칙은 `experiments/E4/README.md`, 서버 설정값(`--max-model-len`, `--gpu-memory-utilization` 등)은 스모크 값이며 채택값이 아니다(`experiments/E4/LOG.md`).
 - 예전 Ollama 데모(포트 11435·11437, `--quick-host`·`--clip-host`)는 서버에서 내려 있다. 12/05 Ollama 수치는 다른 조건이라 최종값으로 쓰지 않는다.
 
 ## 규칙
@@ -37,7 +37,7 @@ AIVIS(VLM 기반 무인 영상 관제) 중 VLM 파트의 실험·지연 측정�
 - 실험당 브랜치 하나(`exp/E0`~`exp/E7`), 이름 변형·재시도용 새 브랜치 금지. 브랜치는 지우지 않고 끝나면 태그(`exp-E3-done`).
 - A/B/C로 나눈 실험은 단계마다 브랜치 하나(2026-12-11 결정): E0는 `exp/E0-1`(VLM 자체, A)과 `exp/E0-2`(엔진 연계, B). 기존 `exp/E0`는 지우지 않는다. E1·E2·E3·E7의 C 재확인(`EB-1237`)은 시작할 때 이름을 정한다. 태그는 `exp-E0-1-done`처럼, 커밋 scope는 `e0-1`처럼 쓴다.
 - 실험별 변형은 `experiments/<실험>/`에 두고 공용 도구(`vlm/`)를 import해서 쓴다. 공용 도구 변경은 main에 PR로 올린다.
-- 실행 한 번 = `experiments/<실험>/results/<날짜>_<run-id>/` 폴더 하나 (원본 JSON, 요약 CSV, 메타데이터). 기존 폴더는 수정하지 않는다. `experiments/<실험>/LOG.md`에는 날짜순으로 추가만 한다. 이행 중: E4는 지금 결과가 루트 `results/E4/`에 있고 러너 기본 경로도 그렇다. E4-1 세션이 `exp/E4`에서 `experiments/E4/results/`로 옮기고 러너 경로를 바꾼 뒤 이 문장을 지운다. 그 전까지 E4만 `results/E4/`를 쓴다.
+- 실행 한 번 = `experiments/<실험>/results/<날짜>_<run-id>/` 폴더 하나 (원본 JSON, 요약 CSV, 메타데이터). 기존 폴더는 수정하지 않는다. `experiments/<실험>/LOG.md`에는 날짜순으로 추가만 한다.
 - 각 실험 폴더(`experiments/E0-1/` 등)에는 그 실험 내용만 두고, 레포 루트와 `experiments/README.md`·`adopted.yaml`은 전체 실험을 모아 보는 곳이다(2026-12-14 결정). 실험 전용 세부(서버·러너 사용법 등)는 그 실험 폴더의 README에 쓰고 루트에는 현황과 링크만 둔다.
 - 채택된 설정은 `experiments/adopted.yaml`에만 쓴다. 값이 `null`이면 아직 정해지지 않은 것이다.
 - 자세한 구조는 `experiments/README.md`.
