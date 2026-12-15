@@ -55,7 +55,7 @@ AIVIS VLM 파트 공용 코드(`vlm/`)와 실험·지연 측정 도구 (12/09 �
 **12/10~12/12** (원래 12/19)
 - [ ] 아래 "코드 조정" 1~6번 처리
 - [ ] 평가 데이터셋·라벨 기준 확정 (결정 #5)
-  - [ ] `Sample2` 근거 `frame_id` 기준 확정: 지금은 영상 1개로 15fps라고 추정한 것(`docs/datasets.md`). 장면마다 확인하거나 제공처 설명서로 확정
+  - [ ] `Sample2` 근거 `frame_id` 기준 확정: 지금은 영상 1개로 15fps라고 추정한 것이고 반례 3건이 있다(`docs/datasets.md`). 장면마다 확인하거나 제공처 설명서로 확정
   - [ ] 정답 이벤트 시각 정하기: `frame_id` 기준이 확정되기 전에는 이벤트 시작 시각으로 쓰지 않는다(E3 정답)
   - [ ] 데이터셋별 bbox 좌표계 정리: `Sample2`는 `x1,y1,x2,y2` 픽셀, 시나리오01은 `x,y,너비,높이` 픽셀, 명세는 0~1 정규화. `Sample`·`ja-ma`는 확인 필요
   - [ ] 평가 데이터로 쓸 폴더 확정(`Sample`·`Sample2`·`ja-ma`·시나리오01), 개수가 작아 비율 지표를 낼 수 있는지 판단
@@ -65,7 +65,7 @@ AIVIS VLM 파트 공용 코드(`vlm/`)와 실험·지연 측정 도구 (12/09 �
 **12/14~12/18** (원래 12/19)
 - [ ] **E4 1차**: VLM 단독 지연, 워스트 케이스, 카메라 1·2·4대 가정 부하
   - [x] primary test (예비 측정, serial·concurrent, 12/09, 결과 폴더 `20261209_170845_run01`은 12/14에 레포에서 제거함(내용은 커밋 `2dab931`의 `results/E4/past/`에 있다). 폴더 이름의 run01은 옛 이름이다)
-  - [x] Docker(rootless) 정식 재측정 run01·run02-prio-off·run03-prio-on (12/11, `results/E4/`, `exp/E4` 브랜치). 12/10 podman 측정도 같이 12/14에 레포에서 제거함(내용은 커밋 `2dab931`의 `results/E4/past/`에 있다)
+  - [x] Docker(rootless) 정식 재측정 run01·run02-prio-off·run03-prio-on (12/11, `experiments/E4/results/`, `exp/E4` 브랜치. 12/15에 루트 `results/E4/`에서 옮김). 12/10 podman 측정도 같이 12/14에 레포에서 제거함(내용은 커밋 `2dab931`의 `results/E4/past/`에 있다)
   - [ ] split 측정 (quick·clip 서버 분리)
 - [ ] **E0-1** 시작 (라벨 bbox 입력, 오탐 제거율·VLM 미탐률)
 
