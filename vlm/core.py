@@ -52,6 +52,8 @@ except ImportError:  # pragma: no cover
 PROMPT_VERSION = "mock-v0.2"  # 12/09 명세: 유형별 호출, 이벤트 단위 응답
 # 주의: Ollama 의 'qwen3-vl:4b' 기본 태그는 thinking 계열이라 추론 토큰 때문에 지연이 크게 늘고
 # JSON-only 출력이 깨질 수 있다. 지연 측정에는 instruct 태그를 쓴다.
+# 이 값은 Ollama 모델 태그다(setup·run 의 기본 backend 가 ollama). vLLM 서버(served-model-name qwen3-vl-4b)에 붙일 때는
+# 기본값을 쓰면 모델 이름이 맞지 않으니 반드시 --model qwen3-vl-4b 를 명시한다.
 DEFAULT_MODEL = "qwen3-vl:4b-instruct"
 MIN_OLLAMA = (0, 12, 7)  # Qwen3-VL 최소 Ollama 버전
 
