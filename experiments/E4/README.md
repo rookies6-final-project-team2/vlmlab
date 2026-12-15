@@ -19,11 +19,13 @@ E4-1(1차) 실험 전용 안내다. 결과·판단은 `LOG.md`가 기준이고, 
 ## 서버 (5080, 팀 공용)
 - 접속 주소·계정·비밀번호는 이 문서에 적지 않는다. 팀 안내를 따르고, 비밀번호는 본인이 직접 입력한다.
 - 서버는 팀 공용이고 GPU 전원이 매일 18:00에 꺼진다. 측정 전에 `nvidia-smi`로 GPU가 비어 있는지 확인한다. 팀원 컨테이너(`team2-mediamtx`, `team2-gst-engine` 등)는 건드리지 않고, **내가 띄운 컨테이너만** 내린다.
-- 정식 기준 런타임은 Docker(rootless)이고 GPU는 CDI(`--device nvidia.com/gpu=all`)로 붙인다. 이미지는 태그가 아니라 다이제스트로 고정한다.
+- 정식 기준 런타임은 Docker(rootless)이고 GPU는 CDI로 붙인다. 이미지는 태그가 아니라 다이제스트로 고정한다.
+- **GPU는 5080만 지정한다(`--device nvidia.com/gpu=<번호 또는 UUID>`). `all`은 쓰지 않는다.** 서버에 RTX 4060 Ti가 장착됐고 AI 엔진 전용이라, `all`로 붙이면 vLLM이 4060 Ti까지 잡아 엔진을 뺏을 수 있다(모든 실험 공통 규칙, `experiments/README.md`의 "GPU 지정" 절 참고). 실행 전에 `nvidia-smi -L`로 5080의 번호와 UUID를 확인한다. 번호는 서버 상태에 따라 달라질 수 있어 이 문서에 값을 적지 않는다.
+- 서버에서 vLLM을 띄우는 실행부터 사용한 GPU(번호나 UUID)를 `--serving-note`(`meta.json` 서버 메모)와 `LOG.md`에 적는다.
 
 ### vLLM 기동 (BF16)
 ```
-~/bin/docker run -d --name <컨테이너 이름> --device nvidia.com/gpu=all --ipc=host \
+~/bin/docker run -d --name <컨테이너 이름> --device nvidia.com/gpu=<5080 번호 또는 UUID> --ipc=host \
   -e HF_HUB_OFFLINE=1 -p 127.0.0.1:8000:8000 \
   -v ~/vlm_e4/models/Qwen3-VL-4B-Instruct:/models/Qwen3-VL-4B-Instruct:ro \
   vllm/vllm-openai@sha256:626d4b152473e627bf5e90e91e4e37a654e9e3701c27926e89acec55a6cc3c56 \
