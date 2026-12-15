@@ -14,21 +14,23 @@
 | 0 | 1. 수행계획서 | `1u1LV_FRrW5V4mSgNH3tcnauk3X8L4CFsthiX-m09UKA` | Docs | project_plan.md (낡음, README 참고) | 수행계획서 | 2026-12-04T04:01:17Z |
 | 0 | 2. 요구사항 정의서 | `1EkyOt7LT8hIE-CxYSQmA6gz--KIU0o_uNgutZdB02nU` | Sheets | requirements.md | (없음) | 2026-12-09T07:07:20Z |
 | 0 | 3. WBS | `1gATiqTdisSpbtqyd02UaWWXWDA-uTAa429AdOD5_YvM` | Sheets | wbs.md | (없음) | 2026-12-10T08:01:20Z (17:09 업로드 xlsx와 대조해 반영) |
-| 0 | 4. 인프라 구성도 | `1P1cGdHZhZtTfXJK_ipMmrkFQLasu6V8CH5sY3PGmMQo` | Docs | infra_diagram_v0.9.md | 인프라 구성도 v0.9 | 2026-12-09T11:51:37Z |
+| 0 | 4. 인프라 구성도 | `1P1cGdHZhZtTfXJK_ipMmrkFQLasu6V8CH5sY3PGmMQo` | Docs | infra_diagram_v0.9.md | 인프라 구성도 v0.9 | 2026-12-10T20:40:21Z |
 | 0 | 5. 클라우드 사용계획서 | `1mqyi0a5jOf5oapqj0tnsu1vJXfOpqo2n6zSxTVHUzw8` | Docs | cloud_plan.md | 클라우드 사용계획서 1.6 | 2026-12-09T07:37:45Z |
 | 0 | 6. 데일리 스크럼 | `1Mwn0k_EDXnsyIMBDFQpbJqCAAEGiSYQS` | xlsx | daily_scrum.md | (없음) | 2026-12-10T04:21:56Z |
 | 1 | [2조] MQTT 메시지 규격서 | `1IC5NPZc2t74nnrA2kH7XhERFyG2w68dWjfR_NBA9ugA` | Docs | mqtt_message_v0.9.md | MQTT 메시지 규격서 v0.9 | 2026-12-09T07:06:34Z |
 | 1 | [2조] 시스템 구성도 | `1tJJgIXr75mCxp07mEADXG632T33a8BFJDld9gSB7jLM` | Docs | system_architecture_v0.9.md | 시스템 구성도 v0.9 | 2026-12-09T00:21:19Z |
-| 2 | [2조] API 설계서 | `1ZdEd1qQpPxYBZ21JE0b4eYpRaWI70soh7Z_xQDmAwcM` | Docs | api_v0.7.md | API 설계서 v0.7 | 2026-12-10T05:17:57Z |
+| 2 | [2조] API 설계서 | `1ZdEd1qQpPxYBZ21JE0b4eYpRaWI70soh7Z_xQDmAwcM` | Docs | api_v0.7.md | API 설계서 v0.7 | 2026-12-14T04:16:50Z |
 | 2 | [2조] 데이터베이스 설계서 | `1R-oqP8MymziAk1PY3bsvz74Sq7DC9USO8xCNoKDvta0` | Docs | database_v0.7.md | 데이터베이스 설계서 v0.7 | 2026-12-10T05:17:53Z |
 | 2 | [2조] 화면 설계서 | `1PA7rgwm9jmhPEr4Z1inunO_M1QLhC3tVIq2MVhkxC6w` | Docs | screen_design_v0.6.md | (없음, 본문 버전표만) | 2026-12-10T04:00:29Z |
-| 2 | [2조] 이벤트 판정 정의서 | `1xRv6bvW_SWjGZI0UA5veMNllE2_FP5BWSbw4TIAuEVE` | Docs | event_judgment_v0.9.md | 이벤트 판정 정의서 v0.9 | 2026-12-09T07:07:02Z |
+| 2 | [2조] 이벤트 판정 정의서 | `1xRv6bvW_SWjGZI0UA5veMNllE2_FP5BWSbw4TIAuEVE` | Docs | event_judgment_v0.9.md | 이벤트 판정 정의서 v0.9 | 2026-12-14T06:25:13Z |
 | 2 | [2조] 사람 탐지 모델 인터페이스 명세서 | `15iCkwOWPSzUNGhUaBU33agtYaeqSYG3W_uebYV3EjIE` | Docs | person_detection_model_v0.9.md | 사람 탐지 모델 인터페이스 명세서 v0.9 | 2026-12-09T02:28:09Z |
 | 2 | [2조] VLM 입출력 명세 | `1ryFzgtuLzSHOwIuyvoM5Wbt8eiM0atXDEka4NcbdD6U` | Docs | vlm_io_spec_v0.8.md | 본문 3~9장 | 2026-12-08T03:33:48Z |
 | 2 | [2조] VLM 설계·실험 계획 | `191bo1dgdKylUpQgqNpDZjWoq6K_uujqgJbV1sdIR_uk` | Docs | vlm_design_experiment_plan_v0.9.md | 본문 3~9장 | 2026-12-07T15:34:46Z |
 | 2 | [2조] 영상 스트림 명세서 | `1mht4MmZ9JLvXICusAZVH2d6wXccrpzx95QIUFG8Ea-8` | Docs | video_stream_v0.6.md | 영상 스트림 명세서 v0.6 | 2026-12-08T02:06:40Z |
 
 레포 파일 내용이 위 시각의 Drive 문서와 같다는 것은 **12/10 업로드본과 단어 단위로 대조해 확인한 문서에만** 해당한다(API, DB, 판정 정의서, 화면 설계서, VLM 입출력, VLM 설계, 영상 스트림, 사람 탐지). 나머지는 시각을 기준 표시로만 적었고 내용 대조는 첫 동기화 때 한다.
+
+2026-12-15 동기화: 인프라 구성도·API 설계서·이벤트 판정 정의서는 Drive 본문을 읽고 12/11~12/14 변경분만 사본에 반영했다(바뀐 곳을 골라 고친 것이라 단어 단위 전체 대조는 아니다). 같은 날 시각이 새로웠지만 읽지 못한 문서: 화면 설계서(12/14T00:52), MQTT 규격서·DB 설계서(12/10T12:39), 클라우드 사용계획서(12/10T20:39, 변경 이력 1.6까지 사본과 같음), WBS(Sheets, 12/14T06:25), 데일리 스크럼(xlsx, 12/15T01:18). Sheets·xlsx는 파일을 받아야 비교할 수 있다. 표에 없는 루트 문서 `261123_영상관제_데이터셋`(Sheets, 12/14T00:12)은 읽지 않았다. VLM 입출력 명세·VLM 설계·실험 계획은 시각이 그대로다.
 
 ## 동기화 절차
 
