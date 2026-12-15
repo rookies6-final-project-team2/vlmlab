@@ -25,7 +25,7 @@ AIVIS VLM 파트 공용 코드(`vlm/`)와 실험·지연 측정 도구 (12/09 �
 | E4 1차 | `experiments/E4/` | 5080 서버에서 Docker(rootless)로 run01~run08 완료(serial·concurrent, 우선순위, 캐시 끔). 합격선 미정이라 판정 없음. split는 보류(4060 Ti는 12/14 장착되었으나 엔진이 사용 중이라 VLM split에 쓸지 팀 결정 전, 수치 없음) | `experiments/E4/LOG.md`, 결과 `experiments/E4/results/` |
 | E0-1 | (폴더 없음) | 시작 전. `exp/E0-1` 브랜치 미생성 | - |
 | E0-2 | (폴더 없음) | 시작 전(엔진 연계) | - |
-| E0 드라이런 | `experiments/E0/` | mock 값 도구만 있고 결과 없음(결과로 쓰면 안 됨) | `experiments/E0/LOG.md` |
+| E0-1 | `experiments/E0-1/` | 러너만 있고 mock 배관 점검까지(실측 없음, mock 값은 결과로 쓰면 안 됨). 옛 E0 드라이런이 여기로 옮겨짐 | `experiments/E0-1/LOG.md` |
 | E1·E2·E3·E5·E6·E7 | - | 시작 전 | - |
 
 ## 남은 조정 사항과 12월 말 완료 계획
@@ -109,7 +109,7 @@ AIVIS VLM 파트 공용 코드(`vlm/`)와 실험·지연 측정 도구 (12/09 �
 **완료**
 - [x] `mock/` -> `vlm/` 패키지 정리, API 계약 모듈(`vlm/contract.py`)과 요청 1건 판정(`vlm/judge.py`, quick·clip) 추가
 - [x] 공통 코드 단위 테스트 `tests/` (`python -m unittest discover -s tests -t .`)
-- [x] E0 드라이런을 `experiments/E0/`로, E4 러너를 `experiments/E4/`로 분리
+- [x] E0 드라이런을 `experiments/E0/`로, E4 러너를 `experiments/E4/`로 분리 (12/15 E0는 `experiments/E0-1/`로 이동)
 
 **남은 것**
 - [ ] 1. 이벤트 시각 지정 옵션 추가(`--started-at-sec`, `--entered-at-sec`). 지금은 영상 끝쪽을 잘라 쓰므로 이벤트가 영상 중간이면 clip 구간이 어긋난다.
