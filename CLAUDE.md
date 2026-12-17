@@ -47,5 +47,5 @@ AIVIS(VLM 기반 무인 영상 관제) 중 VLM 파트의 실험·지연 측정�
 - 자세한 구조는 `experiments/README.md`.
 
 ## 명세 동기화 (2026-12-10부터)
-- 팀 Drive 폴더 0·1·2의 명세가 바뀌면 읽어서 `docs/spec/`, (VLM에 직접 닿는 변경이면) `docs/CLAUDE_CODE_SPEC.md`, 노션에 검토 뒤 반영한다. 대상 문서·Drive ID·확인 시각·절차는 `docs/spec/DRIVE_SYNC.md`.
+- 팀 Drive 폴더 0·1·2의 명세가 바뀌면 읽어서 `docs/spec/`의 해당 MD 파일을 **VLM과 관련 없어 보여도 바뀐 부분 전부 그대로** 고치고(2026-12-17 결정, 일부만 골라 옮기지 않는다), (VLM에 직접 닿는 변경이면) `docs/CLAUDE_CODE_SPEC.md`, 노션에 검토 뒤 반영한다. 대상 문서·Drive ID·확인 시각·절차는 `docs/spec/DRIVE_SYNC.md`.
 - Sheets·xlsx는 커넥터로 일부만 읽혀 전체 대조가 안 된다. 바뀐 것으로 보이면 사용자에게 파일을 요청한다.
