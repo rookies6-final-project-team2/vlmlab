@@ -250,3 +250,22 @@
 - 유력한 원인(추정, 확인하지 않음): 토큰마다 가중치(약 8.3GiB)를 읽어야 해 메모리 대역폭이 속도를 정한다. 알려진 사양으로 4060 Ti 약 288GB/s, 5080 약 960GB/s(약 3.3배)이고 방향이 같다. 사양 값은 이번에 확인하지 않았다.
 - 섞여 있을 수 있는 것: 엔진과 GPU 공유(엔진만 사용률 28%), KV 캐시 한도(`--kv-cache-memory`, 대기·실패 흔적 없음), 스로틀(전력 제한 표본 3건, 열 제한 없음). 가르려면 엔진 없는 4060 Ti나 KV 설정을 맞춘 5080에서 재측정이 필요하다(이번에는 하지 않음).
 - GPU 온도 정정·보충(`gpu_20261217_run09-11.csv`, 5초 간격): 5080 최고 83°C는 B 실행 중 11:27:28(사용률 100%, 272W)이며 clip 처리 구간 값이다(사용률 90% 이상 표본 274개 평균 71°C). 같은 B 동안 4060 Ti(quick·엔진)는 사용률 평균 53%, 최대 58°C였고 엔진만 있을 때는 40대였다. 4060 Ti의 최고 71°C는 A 구간(12:06:34, 사용률 100%, 131W)이다. 5080 유휴 최저 36°C. 앞 항목의 "5080 최대 83°C, 4060 Ti 최대 71°C"는 서로 다른 구간(B의 5080, A의 4060 Ti) 값이다.
+
+## 2026-12-17 run12: 5080 단독 concurrent에 n-gram 추측 디코딩 켜서 clip 지연 확인 + 응답 텍스트 비교  experiments/E4/results/20261217_163637_run12-5080-specngram, 20261217_170500_run12-text-check
+- 목적: clip 지연은 출력 토큰 수와 GPU 속도로 정해져 서버 구조로는 줄지 않아서, 서버 쪽 가속 기법 하나(추측 디코딩, n-gram)가 clip 지연을 줄이는지 본다. 채택 후보를 정하는 것이 아니라 4-4 "추가 변수 확인"의 한 칸이다. 합격선은 미정이라 좋다·나쁘다를 판정하지 않는다.
+- 조건(run11과 다른 점은 `--speculative-config` 하나와 그에 따른 vLLM 자동 조정): 5080(`GPU-69ff16c5-6279-eea8-570c-67d744a86679`, 4060 Ti는 쓰지 않음) 단일 서버 concurrent, 컨테이너 `vlm-e4-specngram`, 이미지·모델·BF16·`--max-model-len 16384`·`--gpu-memory-utilization 0.90`·`--limit-mm-per-prompt` 동일. 추가 옵션 `--speculative-config '{"method":"ngram","num_speculative_tokens":5,"prompt_lookup_max":4}'`은 vLLM 문서 예시 값이고 튜닝하지 않았다. 기동 로그에서 확인한 것: `SpeculativeConfig(method='ngram', num_spec_tokens=5)` 적용, "max_num_scheduled_tokens is set to 2048 based on the speculative decoding settings. This may lead to suboptimal performance" 경고(vLLM이 자동으로 정한 값, 제가 정하지 않음), `Application startup complete` 07:35:56 UTC. 이 서버의 컨테이너 로그 전체는 컨테이너를 지울 때 함께 없어져 보관하지 못했다(위 줄들은 터미널에서 확인한 것).
+- 측정: 러너 동일(concurrent, 카메라 1·2·4대, alone·worst, repeat 10, warmup 1, 장면 4개, 호출 600건, 실패 0건, 대기 0). 같은 시각대 엔진·mediamtx는 4060 Ti에서 돌고 있었고(엔진 부하 36% 한 번 확인) 엔진 값은 측정하지 않았다. GPU 5초 기록은 이번엔 수집하지 않았다. run11은 5080 단독으로 13:18에, run12는 16:36에 돌려 시각이 다르다(서버 상태·온도 차이는 확인하지 않았다).
+- 결과(`ALL`, wall p50 / p95 ms, run11 → run12):
+  - quick alone(1대): 343.7 / 347.4 → 317.4 / 320.6
+  - worst 1대: quick 384.8 / 435.4 → 382.3 / 402.4, clip 5621.3 / 5946.1 → 3788.7 / 4057.4
+  - worst 2대: quick 392.6 / 451.4 → 409.6 / 433.3, clip 5669.3 / 6244.2 → 3854.6 / 4072.2
+  - worst 4대: quick 423.7 / 485.8 → 505.0 / 533.0, clip 5898.5 / 6521.1 → 4799.6 / 5094.7
+  - completion tokens p50(worst): clip 520.5·509·507 → 508·507·507, quick 33.0 → 31.5
+  - 읽는 법(판정 아님): clip은 세 구성 모두 줄었다(4대에서 p50 약 1.1초, 약 19%). quick은 혼자일 때는 줄었으나 4대 worst에서는 늘었다(+81ms). 이유는 확인하지 않았다. repeat 10이라 p95는 최댓값에 가깝다.
+- 출력이 같은지 확인(대리 지표): 같은 호출 600건 중 236건에서 completion token 수·형식 검증·ok가 run11과 달랐다(예: 같은 장면 clip 533→518, quick 38→30). 형식 검증은 모두 통과. 다만 run11 안에서도 같은 장면의 토큰 수가 호출마다 달라(473/476 등) 이것만으로 원인을 가를 수 없다.
+- 응답 텍스트를 직접 비교(`20261217_170500_run12-text-check/`, `spec_text_check.py`·`texts_ngram.json`·`texts_base.json`): 장면 4개의 quick·clip을 요청 1개씩 순서대로 2회전(temperature 0, json_mode, max_tokens quick 120·clip 900) 보내 응답을 저장, 추측 디코딩 서버와 같은 조건에서 `--speculative-config`만 뺀 기준 서버(컨테이너 `vlm-e4-basecheck`, 5080 지정)를 비교했다. 폴더 이름의 시각 170500은 제가 붙인 이름이고 실제 저장은 서버 시각 16:54다.
+  - quick: 두 서버 사이 8쌍, 각 서버의 1회차·2회차 비교 모두 글자까지 같았다.
+  - clip: 두 서버 사이 8쌍 모두 달랐다. 그러나 추측 디코딩이 없는 기준 서버 안에서도 같은 요청의 1회차·2회차가 4건 모두 달랐고(n-gram 서버는 4건 중 3건), 같은 장면에서 두 서버 모두 2회차가 약 280토큰으로 짧게 나오는 경우가 있었다(`00015`). 첫 차이 위치는 글자 28~505로 앞쪽 표현에서 갈렸다.
+  - 따라서 이번 비교로는 clip 텍스트 차이가 추측 디코딩 때문인지 서버의 원래 비결정성(원인 확인 안 함, prefix 캐시나 계산 순서 가능성은 가설)인지 구분되지 않는다. 판정 필드(JSON 결정 값)가 달라지는지는 확인하지 않았다. 정확도 영향은 알지 못하며, 확인은 정확도 실험(E0-1 등)에서 같은 입력으로 해야 한다.
+- 한계: 각 1회, repeat 10, 장면 4개·카메라마다 같은 장면(prefix 캐시 유리), 텍스트 비교는 장면당 2회뿐, n-gram 값(5, 4) 튜닝 없음, 엔진 영향 미측정, run11과 시각이 다름. quick이 4대 worst에서 느려진 이유 미확인. `meta.json`의 자동 미기입 값(`git_rev`, `gpu` 등)은 이전 run과 같은 상태이고 사용한 GPU는 위 `serving_image_tag_options`와 이 항목에 적었다.
+- 정리: 제가 띄운 컨테이너 `vlm-e4-specngram`, `vlm-e4-basecheck` 삭제, 5080 15MiB, 4060 Ti 803MiB(엔진만) 확인, `team2-gst-engine`·`team2-mediamtx`는 건드리지 않음. 서버에 남은 파일(`~/docker_run12_specngram.log`, `~/spec_text_check.py` 등)은 결과 폴더로 복사한 것 외에 그대로 둠.
