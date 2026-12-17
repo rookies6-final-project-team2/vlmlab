@@ -1,6 +1,6 @@
 # MQTT 메시지 규격서
 
-상태: v0.9 보완 · 2026-12-09
+상태: v0.9 보완 · 2026-12-15
 
 ## 0. 문서 개요
 
@@ -47,13 +47,13 @@
 |---|---|
 | 형식 | **Unix epoch 밀리초 정수, UTC.** 이름이 ts이거나 \_ts·\_at으로 끝남 |
 | 크기 | 약 1.8×10¹² → DB는 BIGINT. JavaScript Number는 안전 범위 안 |
-| 기준 시계 | ts = 송출측 RTCP SR 기준 NTP 절대시각 (rtsp_receiver.py의 ntp_unix × 1000, 반올림). 녹화본·탐지·이벤트를 맞추는 유일한 기준. 테스트 카메라(cam2)는 송출측이 카메라 자체라 카메라 시계도 NTP 동기화. 수집 MediaMTX를 거친 뒤의 기준 시계는 재검증 (6.2 \#9, 인프라 구성도 6장 \#17) |
+| 기준 시계 | ts = 송출측 RTCP SR 기준 NTP 절대시각 (rtsp_receiver.py의 ntp_unix × 1000, 반올림). 녹화본·탐지·이벤트를 맞추는 유일한 기준. 테스트 카메라(cam2)는 송출측이 카메라 자체라 카메라 시계도 NTP 동기화. 수집 MediaMTX를 거친 뒤 cam1은 12/14 확인(recv−ts 중앙값 3.9ms, useAbsoluteTimestamp false, 서버 NTP 동기화). cam2는 카메라 복구 후 재검증 (6.2 \#9, 인프라 구성도 6장 \#17) |
 | ts_source | "ntp" 정상 / "recv" RTCP SR을 받기 전(연결 후 1~3초)이라 수신 시각으로 대신 채움 |
 | recv_ts | 엔진이 프레임을 받은 시각 (time.time() × 1000). 지연 = recv_ts − ts (ts_source = "ntp"일 때만) |
 | 서버 시계 | 서버가 나뉘면(AWS) app-server와 팀 GPU 서버(예비 gpu-server 포함) 모두 NTP 동기화(chrony 등)를 켬 |
 | 화면 표시 | 저장·전송은 UTC epoch ms, 사람에게 보일 때만 KST로 변환 |
 | 사람이 정하는 시각 | 판정 시간대(schedule)는 "HH:MM" + IANA 시간대("Asia/Seoul") |
-| 녹화본 검증 | 녹화본 시각과 ts가 같은 시간축인지 **미검증** (6.2 \#1, 12/01 결과를 여기에 기록) |
+| 녹화본 검증 | 검증 완료(12/14, cam1 · 배포 경로 팀 GPU 서버). **A안 + 고정 보정값 −540ms.** 녹화본 프레임의 ts = Playback 요청 시작 시각 + 녹화본 pts − 540ms(방식1: 첫 pts를 빼지 않음). 흔들림 0.7ms, 요청 위치 · 녹화 파일 · 송출기 재시작과 상관없이 1ms 안에서 같음. 요청 시작 앞 키프레임부터 붙는 프레임(첫 pts에 몰린 프레임)은 bbox 매칭에서 뺌. 보정값은 백엔드 설정값으로 둠. cam2는 카메라 복구 후 따로 확인(6.2 \#9). 측정 기록: infra/scripts/timing/README.md |
 
 ### 
 
@@ -210,7 +210,7 @@
 | entered_at | 대상의 기준점이 이 ROI에 들어온 첫 프레임의 ts (시작 전 트랙 소실 규칙 포함). schedule이 있으면 max(들어온 첫 프레임 ts, 해당 시간대 구간의 시작 시각): 시간대 시작 전 체류는 침입이 아니므로 제외 (이벤트 판정 정의서 6.0) |
 | started_at | 판정 조건을 만족한 프레임의 ts. 순간 이벤트는 대상을 마지막으로 본 프레임의 ts |
 | ts | 이 메시지를 만든 프레임의 ts |
-| ended_at | end에서만. condition_cleared: 기준점이 ROI를 벗어난 첫 프레임 / track_lost: 대상을 마지막으로 본 프레임 / schedule_ended·config_changed·engine_stop: 이 메시지의 ts / instant: started_at과 같음 / engine_offline(백엔드 전용): 그 카메라에서 마지막으로 받은 detections의 ts(없으면 마지막 events 메시지의 ts) |
+| ended_at | end에서만. condition_cleared: 기준점이 ROI를 벗어난 첫 프레임 / track_lost: 대상을 마지막으로 본 프레임 / schedule_ended: 시간대 구간의 끝 시각(예: 07:00:00.000. 시간대 밖 첫 프레임에서 clear_ms 대기 없이 바로 end하고 이 메시지의 ts는 그 프레임) / config_changed·engine_stop: 이 메시지의 ts / instant: started_at과 같음 / engine_offline(백엔드 전용): 그 카메라에서 마지막으로 받은 detections의 ts(없으면 마지막 events 메시지의 ts)와 그 이벤트의 마지막 events 메시지 ts 중 큰 값(4.3) |
 | duration_ms | ROI에 머문 시간. end는 ended_at − entered_at, 그 외는 ts − entered_at |
 
 | 필드 | 타입 | 설명 |
@@ -451,7 +451,7 @@ LWT(offline) 메시지는 접속 때 미리 등록하는 고정 내용이라 sch
 
 ### 3.5 샘플 파일
 
-docs/interface/samples/는 위 예시와 같은 내용이고, 규격이 바뀌면 같은 \[docs(interface)\] 커밋에서 함께 고칩니다. mock 발행 명령은 backend/README.md에 둡니다.
+docs/interface/samples/는 위 예시와 같은 내용이고, 규격이 바뀌면 같은 \[docs(interface)\] 커밋에서 함께 고칩니다. mock 발행 명령과 시나리오 발행 스크립트(publish_samples.ps1)는 docs/interface/samples/README.md에 둡니다(PR \#35).
 
 | 파일 | 토픽 | 발행 옵션 |
 |---|---|---|
@@ -515,7 +515,7 @@ docs/interface/samples/는 위 예시와 같은 내용이고, 규격이 바뀌�
 | backend는 고정 클라이언트 ID + clean_session=false(MQTT 5: clean_start=false + session expiry)로 접속하고, **events·status는 QoS 1로 구독** | 브로커는 구독 QoS보다 높게 보내지 않음. QoS 0으로 구독하면 꺼져 있던 동안의 events가 쌓이지 않음 |
 | events는 (event_id, seq)로 중복 제거 | QoS 1은 같은 메시지가 두 번 올 수 있음 |
 | 처음 보는 event_id가 update·end로 와도 이벤트를 새로 만듦 | 엔진 큐가 넘치면 start가 버려질 수 있음 (이 경우 snapshot·frame_objects 없음) |
-| status.state = "offline"을 받으면 그 카메라의 진행 중 이벤트를 end_reason: engine_offline, ended_at: 그 카메라에서 마지막으로 받은 detections의 ts(없으면 마지막 events 메시지의 ts)로 닫음. 그 뒤 같은 이벤트의 end가 와도 오류로 보지 않음 | 엔진 비정상 종료 시 end가 오지 않음 |
+| status.state = "offline"을 받으면 그 카메라의 진행 중 이벤트를 end_reason: engine_offline, ended_at: max(그 카메라에서 마지막으로 받은 detections의 ts(없으면 마지막 events 메시지의 ts), 그 이벤트의 마지막 events 메시지 ts)로 닫음. 그 뒤 같은 이벤트의 end가 오면 엔진이 보낸 ended_at·end_reason으로 덮어쓰고, start·update는 seq가 더 커도 반영하지 않음(12/10) | 엔진 비정상 종료 시 end가 오지 않음 |
 | 시각 필드는 BIGINT(64비트), rule은 JSON으로 통째 저장 | 1.2, 3.2 |
 | 모르는 필드는 무시, 모르는 열거값은 저장하되 후속 처리 건너뜀, schema_version major가 다르면 로그 남기고 버림 | 1.4, 1.5 |
 
@@ -537,7 +537,7 @@ docs/interface/samples/는 위 예시와 같은 내용이고, 규격이 바뀌�
 
 ## 6. 결정·확인 항목
 
-6.1의 D1·D2·D3·D5는 초안대로 채택했습니다(12/02). D4도 초안(엔진 1개 = 카메라 1대)대로 채택했고(12/08), GPU 메모리는 12/17 배포 테스트 2차에서 확인합니다(인프라 구성도 6장 \#13). snapshot(근거 프레임) 공유 방식은 12/08에 정했습니다(웹 표시용은 S3 업로드, 3.2·5장). 그 밖에 명세 안에서 정할 항목(이탈 정의, detections 저장 범위 등)은 5장 "정할 것"에 있습니다.
+6.1의 D1·D2·D3·D5는 초안대로 채택했습니다(12/02). D4도 초안(엔진 1개 = 카메라 1대)대로 채택했고(12/08), GPU 메모리는 12/15 팀 GPU 서버에서 확인했습니다(엔진은 RTX 4060 Ti에서 cam1·cam2 합쳐 508MiB, VLM은 RTX 5080을 따로 씀, 인프라 구성도 6장 \#13). snapshot(근거 프레임) 공유 방식은 12/08에 정했습니다(웹 표시용은 S3 업로드, 3.2·5장). 그 밖에 명세 안에서 정할 항목(이탈 정의, detections 저장 범위 등)은 5장 "정할 것"에 있습니다.
 
 ### 6.1 회의에서 결정
 
@@ -546,7 +546,7 @@ docs/interface/samples/는 위 예시와 같은 내용이고, 규격이 바뀌�
 | D1 | 이름·단위를 API·DB에서도 그대로 쓸지 | snake_case·epoch ms UTC를 API 응답·DB 컬럼에 그대로 | API에서만 camelCase + 대응표 | 전 파트 | 채택 (12/02) |
 | D2 | 이벤트 시각 기준 | entered_at·started_at·ended_at + 녹화 구간 공식 (3.2) | started_at만 두고 고정 길이로 자름 | engine · backend | 채택 (12/02) |
 | D3 | ROI 설정 우선순위 | 출처 우선(토픽 \> 파일), 버전은 같은 출처 안에서만 (3.4) | 출처 상관없이 버전만 비교 | engine · backend | 채택 (12/02) |
-| D4 | 엔진 구성 | 엔진 1개 = 카메라 1대 | 엔진 1개가 여러 대 (클라이언트 ID·LWT 변경) | engine · infra | 채택 (12/08). 엔진 2개와 VLM을 같은 GPU에서 돌릴 때의 메모리는 12/17 배포 테스트 2차에서 확인 (인프라 구성도 6장 \#13) |
+| D4 | 엔진 구성 | 엔진 1개 = 카메라 1대 | 엔진 1개가 여러 대 (클라이언트 ID·LWT 변경) | engine · infra | 채택 (12/08). GPU 메모리는 12/15 확인: 엔진(cam1·cam2)은 RTX 4060 Ti에서 508MiB·두 카메라 15fps, VLM은 RTX 5080을 따로 써서 같은 GPU를 나누지 않음 (인프라 구성도 6장 \#13, infra/gpu-server/README.md 9-4) |
 | D5 | rule 처리 방식 | 틀만 고정, 판정별 키는 판정 정의서, backend는 JSON으로 통째 저장 | rule 키를 모두 고정하고 DB 컬럼으로 풀기 | engine · backend | 채택 (12/02) |
 
 ### 
@@ -555,7 +555,7 @@ docs/interface/samples/는 위 예시와 같은 내용이고, 규격이 바뀌�
 
 | \# | 확인할 것 | 시점 | 담당 | 결과가 다르면 |
 |---|---|---|---|---|
-| 1 | 녹화본 시각과 ts가 같은 시간축인지 | 12/01 시간 동기화 1차 | engine | **영향이 가장 큼.** 녹화본 구간 재분석 방식으로 바꾸고 detections 제외, event_status 추가(영상 스트림 명세서 6.1절 B안). 3~7번 담당에게 바로 알림 |
+| 1 | 녹화본 시각과 ts가 같은 시간축인지 | 12/01 시간 동기화 1차, 12/14 완료 → A안 + 보정 −540ms (1.2 녹화본 검증). B안 불필요 | engine | **영향이 가장 큼.** 녹화본 구간 재분석 방식으로 바꾸고 detections 제외, event_status 추가(영상 스트림 명세서 6.1절 B안). 3~7번 담당에게 바로 알림 |
 | 2 | 각 파트 리뷰 | 11/27 회의, 기준 확정 11/30 | 팀장 | 반영 후 v1.0 확정 |
 | 3 | 샘플로 파싱 테스트 (엔진은 만들고 backend는 읽음) | 각 파트 MQTT 구현 시작 시 | engine · backend | 샘플과 문서를 같이 고침 |
 | 4 | 엔진 실측값 (fps, infer_ms, delay_ms, 큐 1000건, update 5초) | 엔진 발행 구현 후 | engine | 상수만 갱신 (형식 변경 없음) |
@@ -631,7 +631,12 @@ docs/interface/samples/는 위 예시와 같은 내용이고, 규격이 바뀌�
 <tr class="header">
 <th>2026-12-08</th>
 <th>v0.9 보완</th>
-<th>개인 작업 전 파트 간 결정 반영(윤수연): 6.1 D4(엔진 1개 = 카메라 1대) 채택, GPU 메모리는 12/17 배포 테스트 2차에서 확인(6장 도입부·6.1). 예시 model 값을 yolo26s-person-v2(야간 IR v2, 탐지 명세 v0.9 8장)로 변경(1.1·3.1·3.3, samples도 함께). 토픽·QoS·필드는 변경 없음. 12/08 인프라 반영(인프라 구성도 v0.9 보완): 0.1 ② 영상 출처, 1.1 경로 이름 = camera_id(relay 삭제), 1.2 cam2 기준 시계 재검증, 2.1 접속 주소(터널 10.8.0.1:8883, 예비는 사설 IP)·장비별 계정·자체 CA 인증서·.env 주소, 3.2 snapshot S3 업로드, 5장 VLM 행, 6장 도입부, 6.2 #6 시점·#9 relay 삭제. 판정 규칙 반영(rule_module.md PR #15·#23, 12/08): 3.2 entered_at(시작 전 트랙 소실 포함, 시간대 시작 전 체류 제외), 3.4 schedule.windows[].days(자정을 넘는 구간은 시작한 날 요일 기준). 형식·필드 변경 없음. 12/09: 탐지 모델 v3 채택에 따라 예시 model 값을 yolo26s-person-v3, rule·common의 min_conf를 v3 운영 임계값 0.10으로 변경(1.1·3.1·3.2·3.3·3.4, samples도 함께). 형식·필드 변경 없음</th>
+<th>개인 작업 전 파트 간 결정 반영(윤수연): 6.1 D4(엔진 1개 = 카메라 1대) 채택, GPU 메모리는 12/17 배포 테스트 2차에서 확인(6장 도입부·6.1). 예시 model 값을 yolo26s-person-v2(야간 IR v2, 탐지 명세 v0.9 8장)로 변경(1.1·3.1·3.3, samples도 함께). 토픽·QoS·필드는 변경 없음. 12/08 인프라 반영(인프라 구성도 v0.9 보완): 0.1 ② 영상 출처, 1.1 경로 이름 = camera_id(relay 삭제), 1.2 cam2 기준 시계 재검증, 2.1 접속 주소(터널 10.8.0.1:8883, 예비는 사설 IP)·장비별 계정·자체 CA 인증서·.env 주소, 3.2 snapshot S3 업로드, 5장 VLM 행, 6장 도입부, 6.2 #6 시점·#9 relay 삭제. 판정 규칙 반영(rule_module.md PR #15·#23, 12/08): 3.2 entered_at(시작 전 트랙 소실 포함, 시간대 시작 전 체류 제외), 3.4 schedule.windows[].days(자정을 넘는 구간은 시작한 날 요일 기준). 형식·필드 변경 없음. 12/09: 탐지 모델 v3 채택에 따라 예시 model 값을 yolo26s-person-v3, rule·common의 min_conf를 v3 운영 임계값 0.10으로 변경(1.1·3.1·3.2·3.3·3.4, samples도 함께). 형식·필드 변경 없음. 12/09 엔진 침입 구현 반영(PR \#34·\#42): 3.2 시각 필드에서 schedule_ended의 ended_at을 시간대 구간의 끝 시각으로 정정(clear_ms 대기 없이 바로 end). 3.5 mock 발행 안내 위치를 samples/README.md로(PR \#35). 형식·필드 변경 없음. 12/10 백엔드 구독·저장(WBS 3.14) 결정 반영(윤수연): engine_offline의 ended_at을 그 이벤트의 마지막 events ts보다 앞서지 않게 하고, 그 뒤 엔진의 end는 덮어쓰고 start·update는 반영하지 않음(3.2·4.3). 형식·필드 변경 없음</th>
+</tr>
+<tr class="odd">
+<th>2026-12-15</th>
+<th>v0.9 보완</th>
+<th>(서다영) 녹화본 시간축 검증(WBS 5.1) 결과 반영: 1.2 녹화본 검증을 A안 + 고정 보정값 −540ms(방식1)로 기록, 1.2 기준 시계에 cam1 배포 경로 확인값 추가, 6.2 \#1 완료 표시. cam2는 6.2 \#9로 남김. 토픽 · QoS · 필드는 변경 없음. (윤수연) 6장 도입부·6.1 D4의 GPU 메모리 확인을 12/15 팀 GPU 서버 실측(엔진 508MiB, VLM 별도 GPU)으로 갱신</th>
 </tr>
 </thead>
 <tbody>
