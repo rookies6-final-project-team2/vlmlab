@@ -236,3 +236,10 @@
 - `meta.json` 주의: 러너가 자동으로 채우지 않는 값(`git_rev`, `gpu`, `precision`, `vram_peak`, `dataset_version`, `prompt_version` mock-v0.2 등)은 이전 run과 같은 상태다. `not_measured`의 "엔진(YOLO) 동시 가동"은 러너 고정 문구이고 오늘은 엔진이 실제로 같이 돌았다(엔진 값은 위 별도 측정). GPU는 `meta.json`의 `server_notes`(run09) 또는 `serving_image_tag_options`(run10·run11)에 사람이 적은 글이다(러너가 확인하지 않음).
 - 미측정: B·C 중 엔진 status, 캐시 끔 조건의 split, 4060 Ti와 5080의 서버 설정을 같게 맞춘 비교, 카메라마다 다른 장면, repeat 20~30, 엔진 메모리의 정확한 사용량(VRAM 미측정), 4대보다 많은 카메라.
 - 정리: 제가 띄운 컨테이너 `vlm-e4-quick4060`, `vlm-e4-clip5080` 삭제, GPU 메모리 5080 15MiB, 4060 Ti 857MiB(엔진만) 확인, `team2-gst-engine`·`team2-mediamtx`는 건드리지 않음. 서버에 남은 파일: `~/vlmlab/experiments/E4/results/` 세 폴더, `~/gpu_run09.csv`, `~/docker_run09_split.log`, `~/docker_run10_4060_concurrent.log`, `~/docker_run11_5080_concurrent.log`, `~/docker_quick4060_try1_util090.log`, `~/engine_run09_all.log`. 서버 `~/vlmlab/experiments/E4/e4_1_latency.py`는 최신 러너로 바꿨고 옛 파일은 `.bak_1217`로 남겼다. 서버 IP는 12/17 오전에 바뀌었다(레포에는 적지 않음).
+
+## 2026-12-17 split 해석 보충: 엔진 영향 B 값 없음, A는 참고 상한 후보  experiments/E4/results/20261217_111549_run09-split-4060-5080, 20261217_115248_run10-4060-concurrent
+- 위 항목의 엔진 영향 서술에 대한 보충이다(측정 추가 없음, 기존 GPU 기록과 엔진 담당 값의 해석).
+- B(run09)의 4060 Ti는 quick만 처리해 A(run10)보다 부하가 낮았다. GPU 기록 구간 평균(사용률/전력): 엔진만 28%·56W, B 53%·80W, A 100%·119W. 따라서 A에서 본 엔진 `infer_ms_avg` 상승(시작 전 평균 15.1ms → 시작 후 2.5분 평균 44.9ms)이 B의 상한에 가까운 참고값이 될 수 있다고 추정한다.
+- 단정하지 못하는 이유: A에서 본 엔진 값은 A 시작 직후 2.5분뿐이고(clip이 몰리는 후반은 엔진 값 없음), B는 quick이 짧게 몰리는 형태라 평균 사용률이 낮아도 순간적 영향은 확인하지 못했다. 엔진 허용 범위는 정해진 것이 없다.
+- B와 C 동안의 엔진 값은 여전히 없다(미확인). "엔진 영향 없음"으로 읽지 않는다.
+- 해석(사용자와 정리한 방향, 판정 아님): B의 quick 경로는 4060 Ti 한 장뿐이고, 동시 전송은 모델 한 개로 quick과 clip을 모두 받아 메모리 때문에 split이 필요한 것이 아니다. 이번 측정에서 split의 이점은 격리뿐이며 이번에 재지 못했다. 엔진 확인이 목적이면 다음에는 엔진 담당과 시간을 맞춰 B만 먼저 짧게 잰다.
