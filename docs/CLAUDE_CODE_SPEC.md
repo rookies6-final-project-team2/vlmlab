@@ -18,7 +18,7 @@ AIVIS는 카메라 영상에서 사람을 찾아 침입·배회·이탈·쓰러�
 
 흐름:
 
-1. 영상 입력(MediaMTX): cam1 = 공개 데이터셋 반복 송출(가상), cam2 = 멘토 제공 IP 카메라(실습실 내부만). 경로 이름 = `camera_id`.
+1. 영상 입력(MediaMTX): 가상 카메라 cam1(주간 배회·침입)·cam2(야간 쓰러짐, 60초 판: 사람 없는 배경 45초 + 야간 IR 클립 15초)는 공개 데이터셋 반복 송출, 실제 카메라 cam3(교육장 출입구)·cam4(교육장 실내)는 멘토 제공 IPC-DM5A1-W(12/16~, 교육장 내부만, 기존 cam2 실물 카메라 대체). 경로 이름 = `camera_id`.
 2. AI 엔진(YOLO, gst-engine): 사람 탐지·추적(ByteTrack), ROI RULE로 침입·배회·이탈·쓰러짐 판정 → 이벤트 생성.
 3. MQTT(Mosquitto): 엔진이 이벤트 발행 → 백엔드 수신.
 4. 백엔드: 이벤트 단위 저장, 첫 탐지 즉시 관제 웹에 카드(SSE). 같은 카메라에서 일정 시간 안에 겹친 이벤트는 **브라우저**가 묶어 표시하고 서버는 묶음을 저장하지 않는다.
@@ -32,8 +32,8 @@ AIVIS는 카메라 영상에서 사람을 찾아 침입·배회·이탈·쓰러�
 |---|---|
 | AWS app-server (t3.large) | web(Nginx), 송출 MediaMTX(WebRTC 전용), Mosquitto, Backend, WireGuard(VPN 서버) |
 | AWS RDS | PostgreSQL, 단일 AZ + 자동 백업 7일 (Multi-AZ는 운영 시 적용 방안으로만 문서화, 12/08 확정) |
-| AWS S3 | 이벤트 클립 7일, 근거 프레임(cam1 7일·cam2 30일) |
-| 팀 GPU 서버 (RTX 5080 16GB + RTX 4060 Ti 16GB, 매일 18시 전원 차단) | 수집 MediaMTX(수신·녹화·Playback), gst-engine(cam1·cam2, **4060 Ti 사용**), **VLM(5080 사용)**, snapshot-uploader, WireGuard, 학습·평가. 4060 Ti는 12/14 장착(원문 인프라 구성도·클라우드 사용계획서는 5080 1장 기준이라 아직 반영 전, 팀 서버 가이드 12/15). 엔진과 VLM은 GPU를 나눠 쓰지 않는다. VLM 서버는 `nvidia.com/gpu=all`이 아니라 5080만 지정(7장 GPU 지정, `experiments/README.md`) |
+| AWS S3 | 이벤트 클립 7일, 근거 프레임(cam1·cam2 7일, cam3·cam4 30일) |
+| 팀 GPU 서버 (RTX 5080 16GB + RTX 4060 Ti 16GB, 매일 18시 전원 차단) | 수집 MediaMTX(수신·녹화·Playback), gst-engine(컨테이너 1개가 cam1~cam4 처리, **4060 Ti 사용**. 12/16 4대 fps_infer 14.8~15.2·엔진 VRAM 768MiB는 VLM 없이 잰 값), **VLM(5080 사용)**, snapshot-uploader, WireGuard, 학습·평가. 4060 Ti는 12/14 장착(원문 인프라 구성도·클라우드 사용계획서에는 12/15~12/17 반영됨, 팀 서버 가이드 12/15). 엔진과 VLM은 GPU를 나눠 쓰지 않는다. VLM 서버는 `nvidia.com/gpu=all`이 아니라 5080만 지정(7장 GPU 지정, `experiments/README.md`) |
 | AWS gpu-server (g6.xlarge, L4 24GB) | 평소 중지. 넘치는 작업, 발표 리허설, 시연 예비 (총 58시간 이내) |
 
 - 두 서버는 WireGuard 터널로 연결된다. MQTT, Playback, backend→VLM 호출이 모두 터널 안으로 지난다.
@@ -194,7 +194,7 @@ quick 요청 예(명세 원문 예시, 2026-11-23 23:43:37.123 KST 야간 침입
   - 예: 쓰러짐이 21:00:00 KST 진입, 21:00:20 충족 → 20:59:50 ~ 21:00:23(33초). 배회가 21:00:00 진입, 60초 체류로 21:01:00 충족 → 상한 적용돼 21:00:30 ~ 21:01:03.
   - 위 공식은 `started_at − min(dwell+10, 30)초`와 같다(dwell = entered_at~started_at, mock 구현이 쓰는 형태. 명세 원문은 max 공식).
 - **재생용 구간**(백엔드가 만든다, VLM용과 구분): `entered_at − 10초 ~ (ended_at 또는 started_at) + 10초`.
-- **프레임 출처 [확정 12/07]**: clip·appearance 프레임은 VLM이 같은 서버의 수집 MediaMTX 녹화본에서 Playback API로 직접 받는다. 요청 예: `GET /get?path=cam2&start=<RFC3339>&duration=33&format=mp4`. 녹화 파일을 직접 열지 않는다. VLM은 `http://mediamtx:9996`(전용 읽기 계정, .env). 백엔드는 `/list`로 녹화 반영만 확인하고 카메라·구간 시각·대상 정보·프레임 시각별 bbox만 보낸다(이미지 안 보냄). 구간이 녹화 파일 여러 개에 걸쳐도 이어서 받는다.
+- **프레임 출처 [확정 12/07]**: clip·appearance 프레임은 VLM이 같은 서버의 수집 MediaMTX 녹화본에서 Playback API로 직접 받는다. 요청 예: `GET /get?path=cam2&start=<RFC3339>&duration=33&format=mp4`. 녹화 파일을 직접 열지 않는다. VLM은 `http://mediamtx:9996`(전용 읽기 계정, .env). 백엔드는 `/list`로 녹화 반영만 확인하고 카메라·구간 시각·대상 정보·프레임 시각별 bbox만 보낸다(이미지 안 보냄). 구간이 녹화 파일 여러 개에 걸쳐도 이어서 받는다. [12/16 결정, 필드 미정] 백엔드가 카메라별 시간축 보정값(cam1 +540ms)을 더한 `/get` 시각을 구간 시각과 함께 VLM에 보낸다(API 설계서 10.3, "VLM 입출력 명세 반영 필요"). 보정값을 담는 필드 이름은 정해지지 않아 `vlm/contract.py`에는 넣지 않았다.
 - 녹화: `stream_path`별 순환 녹화(`recordDeleteAfter` 1일), 위치는 팀 GPU 서버 SSD 2TB. 11/29 가상 입력 시험(MediaMTX v1.21.4, fMP4, part 1초, segment 1시간)에서 녹화 반영 지연 약 1초 이내. 테스트 카메라 메인 스트림과 AWS 경로에서 다시 측정 예정. 팀 GPU 서버가 18시에 꺼지면 Playback도 멈추므로 이벤트가 끝나면 백엔드가 재생 구간을 S3 `clips/`에 올려 7일 보관.
 - **녹화본 시간축 검증**(12/01, 결과 미기록): 차이가 1프레임 이내이고 일정하면 A안(녹화 시각과 DB의 검출 ts를 맞춰 bbox 표시), 일정한 오차면 고정 보정 후 A안, 일정치 않으면 B안(이벤트 종료 후 녹화본 재추론). B안이면 프레임별 bbox 출처가 달라진다.
 
