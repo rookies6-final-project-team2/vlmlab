@@ -40,7 +40,7 @@ from vlm import contract, core, dataset, judge  # noqa: E402
 BASE_TS_MS = 1_700_000_000_000  # 영상 0초에 대응하는 가짜 epoch ms (시각 계산용 기준, 의미 없음)
 SUMMARY_COLS = ["event_id", "rep", "source", "type", "truth", "clip_called", "quick_http", "clip_http",
                 "quick_is_person", "quick_confidence", "clip_is_false_positive", "clip_dispatch_needed",
-                "clip_needs_more_frames", "clip_confidence", "vlm_says_fp", "decided_by", "note"]
+                "clip_needs_more_frames", "clip_confidence", "vlm_says_fp", "decided_by", "error", "note"]
 
 
 # --------------------------------------------------------------------------- 이벤트 목록
@@ -50,6 +50,14 @@ def git_rev():
                               text=True, check=True).stdout.strip()
     except Exception:
         return None
+
+
+def dataset_fingerprint(root):
+    """8.6 의 '데이터셋 버전': Sample2 라벨·영상 파일의 (상대 경로, 크기) 목록 해시. 파일은 읽지 않고 stat 만 한다."""
+    import hashlib
+    base = Path(root) / "Sample2"
+    items = sorted((str(p.relative_to(base)), p.stat().st_size) for p in base.rglob("*") if p.is_file())
+    return {"dataset": "Sample2", "files": len(items), "sha1": hashlib.sha1(json.dumps(items).encode()).hexdigest()[:12]}
 
 
 def sample2_events(root, label_fps):
@@ -109,22 +117,27 @@ def judge_event(ev, a, cfg):
 
     if ev["type"] in contract.CLIP_TYPES_EN:
         etype_ko = contract.TYPE_EN_TO_KO[ev["type"]]
-        pre = core.clip_pre_sec(core.DEFAULT_DWELL_SEC[etype_ko])
+        # 명세 구간 시작 = max(entered_at-10초, started_at-30초), entered_at = started_at - 체류. 체류는 라벨에 없어
+        # --dwell-sec 로 받고, 없으면 core 의 유형별 기본 체류(규칙 값 아님)를 쓴다. 요청 entered_at 도 같은 값으로 맞춘다.
+        dwell = a.dwell_sec if a.dwell_sec is not None else core.DEFAULT_DWELL_SEC[etype_ko]
+        pre = core.clip_pre_sec(dwell)
         start = max(t0 - pre, 0.0)
         end = t0 + a.window_sec
         boxes = ev["boxes"]
         if ev.get("static_bbox"):  # 정적 박스: 모든 프레임에 같은 값이 붙게 시각을 덮는다
             boxes = [{"t_sec": start + i * 0.25, "bbox": ev["boxes"][0]["bbox"]}
                      for i in range(int((end - start) / 0.25) + 1)]
-        src = dataset.make_frame_source(ev["video"], boxes, base_ts_ms=BASE_TS_MS, fps=a.fps,
-                                        max_side=a.max_side, tol_sec=a.tol_sec)
-        req_c = dict(base_req, stage="clip", entered_at=started_ts, camera_id=ev["camera_id"],
+        src_all = dataset.make_frame_source(ev["video"], boxes, base_ts_ms=BASE_TS_MS, fps=a.fps,
+                                            max_side=a.max_side, tol_sec=a.tol_sec)
+        # 서버의 이미지 수 한도(E4 스모크 값 16장)를 넘지 않게 균등 샘플링한다. 프레임 수는 명세 미정(7장)이라 러너 설정.
+        src = lambda req: core.uniform_sample(src_all(req), a.clip_frames)  # noqa: E731
+        req_c = dict(base_req, stage="clip", entered_at=started_ts - round(dwell * 1000), camera_id=ev["camera_id"],
                      clip={"start_ts": BASE_TS_MS + round(start * 1000), "end_ts": BASE_TS_MS + round(end * 1000)},
                      frames=[{"ts": started_ts, "objects": [{"track_id": ev["track_id"], "bbox": box}]}])
         code, body = judge.judge(req_c, cfg, load_image=lambda f: b"", frame_source=src, timeout=a.timeout,
                                  quick_max_tokens=a.quick_max_tokens, clip_max_tokens=a.clip_max_tokens)
         out.append({"stage": "clip", "http": code, "response": body,
-                    "window_sec": [round(start, 3), round(end, 3)]})
+                    "window_sec": [round(start, 3), round(end, 3)], "dwell_sec": dwell})
     return out
 
 
@@ -191,6 +204,10 @@ def summarize(rows, skipped, mock):
         P.append(f"| {contract.TYPE_EN_TO_KO[t]} | {sum(r['truth'] == '진짜' for r in g)} | "
                  f"{sum(r['truth'] == '오탐' for r in g)} | {sum(r['decided_by'] == 'clip' for r in g)} | "
                  f"{sum(r['decided_by'] == 'quick' for r in g)} |")
+    failed = [r for r in rows if r["vlm_says_fp"] == ""]
+    if failed:
+        P.append("")
+        P.append("판정 실패: " + "; ".join(f"{r['event_id']} ({str(r['error'])[:80]})" for r in failed))
     if skipped:
         P.append("")
         P.append("제외한 이벤트: " + "; ".join(f"{s['event_id']} ({s['reason']})" for s in skipped))
@@ -211,6 +228,13 @@ def main():
     ap.add_argument("--window-sec", type=float, required=True, help="clip 구간 길이 N초 (E7 에서 정함, 미정)")
     ap.add_argument("--fps", type=float, default=1.0, help="clip 프레임 추출 fps (러너 설정, 명세 값 아님)")
     ap.add_argument("--max-side", type=int, default=640, help="이미지 긴 변 (러너 설정, E5 에서 정함)")
+    ap.add_argument("--clip-frames", type=int, default=8,
+                    help="clip 에 보낼 프레임 수(균등 샘플링). 명세 미정, 러너 설정(E4 러너 기본과 같음)")
+    ap.add_argument("--dwell-sec", type=float, default=None,
+                    help="대상 체류 시간(초) = started_at - entered_at. 라벨에 없다. 없으면 core 의 유형별 기본값 사용(규칙 값 아님)")
+    ap.add_argument("--model-revision", default=None, help="모델 리비전 해시(8.6 기록 항목)")
+    ap.add_argument("--precision", default=None, help="연산 정밀도(예: BF16, 8.6 기록 항목)")
+    ap.add_argument("--serving-image", default=None, help="서빙 이미지 태그·옵션(8.6 기록 항목)")
     ap.add_argument("--tol-sec", type=float, default=1.0, help="근거 bbox 를 프레임에 붙일 허용 시각 차")
     ap.add_argument("--quick-max-tokens", type=int, default=120)
     ap.add_argument("--clip-max-tokens", type=int, default=900)
@@ -260,7 +284,10 @@ def main():
                              "clip_dispatch_needed": nz(cr.get("dispatch_needed")),
                              "clip_needs_more_frames": nz(cr.get("needs_more_frames")),
                              "clip_confidence": nz(cr.get("confidence")),
-                             "vlm_says_fp": nz(v), "decided_by": by or "", "note": ev["note"]})
+                             "vlm_says_fp": nz(v), "decided_by": by or "",
+                             "error": "; ".join(f"{c['stage']}: {c.get('error') or c['response'].get('error', c['response'])}"
+                                                for c in calls if c.get("http") != 200),
+                             "note": ev["note"]})
                 print(f"[rep {rep}] {ev['event_id']}: quick={g('quick')} clip={g('clip')} -> vlm_says_fp={rows[-1]['vlm_says_fp']}")
 
     with open(out / "summary.csv", "w", newline="", encoding="utf-8-sig") as f:
@@ -277,6 +304,13 @@ def main():
             "label_fps": a.label_fps,
             "label_fps_note": "근거 frame_id 의 fps 는 미확정, 시점별로 다를 수 있음. 15fps 는 lo_e1281 c1 영상 1개로 한 추정이고 "
                               "반례 3건(lo_e1281 c2, bl_e0272 c1·c2: frame_id/15 가 영상 길이 초과)이 있다. 입력 구간 위치에만 사용, 정답 시각 아님",
+            "dataset_version": dataset_fingerprint(a.datasets_root),
+            "model_revision": a.model_revision, "precision": a.precision, "serving_image": a.serving_image,
+            "clip_frames": a.clip_frames, "dwell_sec": a.dwell_sec,
+            "assumptions": {"is_ir": False, "rule": "{} (엔진 규칙 값 없음, 공용 코드가 프롬프트에 쓰지 않음)",
+                            "dwell": "--dwell-sec 또는 core.DEFAULT_DWELL_SEC(규칙 값 아님)",
+                            "quick_frame": "started_sec 시점 프레임 1장, 가장 가까운 근거 bbox(보간 안 함)",
+                            "prompt": "core.PROMPT_VERSION 은 mock 단계 프롬프트(튜닝 전)"},
             "judgement_basis": BASIS,
             "judgement_basis_note": "배회·쓰러짐은 8.4 그대로(clip is_false_positive, clip 결과 우선). 침입·이탈의 quick is_person=false "
                                     "는 8.4 가 직접 정의하지 않는 E0-1 의 해석이라 유형별로 따로 집계하고 한 비율로 합치지 않는다. 최종 확인은 사용자",

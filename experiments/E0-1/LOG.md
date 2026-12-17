@@ -26,3 +26,12 @@
 - 서버 실행은 하지 않았다(GPU 점유, 사용자 승인 필요). 켠 서버와 끈 서버는 각각 5080(호스트 0번)만 지정해 사람이 띄워야 한다. 켜는 옵션은 E4 run12 항목의 `--speculative-config` 값을 그대로 쓰고 튜닝하지 않는다.
 - 한계(실행 전에 알아야 함): 지금 입력에서 프레임을 읽을 수 있는 이벤트는 4건이고 clip 대상(배회)은 `lo_e1281` c1 하나뿐이라 clip 판정 필드 비교 표본이 사실상 1개다(`frame_id/15` 반례로 2건 제외, label_fps 미확정). 반복 횟수·튜닝/평가 분리는 미정.
 - 다음: 사용자 승인과 서버 준비 후 켠/끈 서버에 같은 인자로 러너를 돌리고(`--repeat` 값은 사용자와 정함) `compare_runs.py`로 비교.
+
+## 2026-12-17 러너를 명세와 대조해 수정 (clip 프레임 수·entered_at·meta 기록 항목)  (mock 배관 점검만, 실측 없음, results 폴더 없음)
+- 대조 기준: `vlm_io_spec_v0.8.md` 요청 필드·구간 공식(`max(entered_at-10초, started_at-30초)`), `vlm_design_experiment_plan_v0.9.md` 8.4 지표와 8.6 기록 항목. 사용자 요청으로 코드를 고쳤다. 범위는 `experiments/E0-1/`뿐, 공용 `vlm/`은 그대로.
+- 변경 1: clip 요청의 `entered_at`을 `started_at - 체류`로 맞추고 구간 시작도 같은 체류로 계산한다. 이전에는 `entered_at=started_at`(체류 0)으로 보내면서 구간은 기본 체류 20초로 잡아 한 요청 안에서 값이 어긋났다. 체류는 라벨에 없어 `--dwell-sec`로 받고 없으면 core 의 유형별 기본값(규칙 값 아님)을 쓴다. 호출 기록에 `dwell_sec`을 남긴다.
+- 변경 2: clip 에 보내는 프레임을 `--clip-frames`(기본 8, 러너 설정)로 균등 샘플링한다. 이전에는 1fps 로 뽑은 전부를 보내 `lo_e1281` c1 이 18장이었다. E4 서버 스모크 설정은 `--limit-mm-per-prompt {"image":16}`이라 실서버에서 거절될 수 있었다(이 한도는 채택값이 아님). mock 으로 clip 이 18장에서 8장으로 줄어든 것을 확인했다.
+- 변경 3: meta.json 에 8.6 기록 항목을 채울 자리를 넣었다: `--model-revision`, `--precision`, `--serving-image`, `dataset_version`(Sample2 파일 (경로, 크기) 해시, 파일 내용은 읽지 않음), `clip_frames`, `dwell_sec`, 그리고 `assumptions`(is_ir=False, rule={}, 체류 기본값, quick 프레임 선택, mock 단계 프롬프트).
+- 변경 4: summary.csv 에 `error` 열을 넣고 summary.txt 에 판정 실패 목록과 사유를 적는다.
+- 확인: `py_compile` 통과, `--mock` 실행으로 판정 실패 2건의 사유(프레임을 읽지 못함), clip 8장, meta 항목 확인. 모델 응답은 가짜다.
+- 하지 않은 것: 결과 폴더 이름 형식(E4 는 `YYYYMMDD_HHMMSS`, 여기는 `YYYY-MM-DD_HHMM`)은 건드리지 않았다. 튜닝/평가 분리, 오탐 라벨, label_fps 확정은 미정이라 그대로다. 수치 없음.
