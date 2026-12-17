@@ -38,8 +38,9 @@ sys.path.insert(0, str(ROOT))
 from vlm import contract, core, dataset, judge  # noqa: E402
 
 BASE_TS_MS = 1_700_000_000_000  # 영상 0초에 대응하는 가짜 epoch ms (시각 계산용 기준, 의미 없음)
-SUMMARY_COLS = ["event_id", "source", "type", "truth", "clip_called", "quick_http", "clip_http",
-                "quick_is_person", "clip_is_false_positive", "vlm_says_fp", "decided_by", "note"]
+SUMMARY_COLS = ["event_id", "rep", "source", "type", "truth", "clip_called", "quick_http", "clip_http",
+                "quick_is_person", "quick_confidence", "clip_is_false_positive", "clip_dispatch_needed",
+                "clip_needs_more_frames", "clip_confidence", "vlm_says_fp", "decided_by", "note"]
 
 
 # --------------------------------------------------------------------------- 이벤트 목록
@@ -214,6 +215,11 @@ def main():
     ap.add_argument("--quick-max-tokens", type=int, default=120)
     ap.add_argument("--clip-max-tokens", type=int, default=900)
     ap.add_argument("--timeout", type=float, default=180.0)
+    ap.add_argument("--repeat", type=int, default=1,
+                    help="같은 입력을 몇 번 부를지(서버 비결정성 기준선용, 미정이라 기본 1). 집계 표는 1회차만 쓴다")
+    ap.add_argument("--gpu", default=None, help="서버가 쓴 GPU(번호나 UUID). 서버를 띄운 실행부터 적는다(GPU 지정 규칙)")
+    ap.add_argument("--serving-note", default=None,
+                    help="서버 조건 메모(예: 추측 디코딩 옵션 유무, 컨테이너 이름). meta.json 에 그대로 기록")
     ap.add_argument("--results-root", default=str(ROOT / "experiments" / "E0-1" / "results"))
     a = ap.parse_args()
     if not a.mock and not a.model:
@@ -234,27 +240,36 @@ def main():
 
     rows, t_start = [], time.time()
     with open(out / "calls.jsonl", "w", encoding="utf-8") as f:
-        for ev in evs:
-            try:
-                calls = judge_event(ev, a, cfg)
-            except Exception as e:  # 한 이벤트의 실패가 전체를 멈추지 않게
-                calls = [{"stage": "quick", "http": None, "error": f"{type(e).__name__}: {e}"}]
-            for c in calls:
-                f.write(json.dumps({"event_id": ev["event_id"], **c}, ensure_ascii=False) + "\n")
-            v, by, qp, cf = verdict(calls)
-            g = lambda s: next((c.get("http") for c in calls if c["stage"] == s), "")  # noqa: E731
-            rows.append({"event_id": ev["event_id"], "source": ev["source"], "type": ev["type"], "truth": ev["truth"],
-                         "clip_called": any(c["stage"] == "clip" for c in calls), "quick_http": g("quick"),
-                         "clip_http": g("clip"), "quick_is_person": "" if qp is None else qp,
-                         "clip_is_false_positive": "" if cf is None else cf,
-                         "vlm_says_fp": "" if v is None else v, "decided_by": by or "", "note": ev["note"]})
-            print(f"{ev['event_id']}: quick={g('quick')} clip={g('clip')} -> vlm_says_fp={rows[-1]['vlm_says_fp']}")
+        for rep in range(1, a.repeat + 1):
+            for ev in evs:
+                try:
+                    calls = judge_event(ev, a, cfg)
+                except Exception as e:  # 한 이벤트의 실패가 전체를 멈추지 않게
+                    calls = [{"stage": "quick", "http": None, "error": f"{type(e).__name__}: {e}"}]
+                for c in calls:
+                    f.write(json.dumps({"event_id": ev["event_id"], "rep": rep, **c}, ensure_ascii=False) + "\n")
+                v, by, qp, cf = verdict(calls)
+                g = lambda s: next((c.get("http") for c in calls if c["stage"] == s), "")  # noqa: E731
+                qr = next((c["response"] for c in calls if c["stage"] == "quick" and c.get("http") == 200), {})
+                cr = next((c["response"] for c in calls if c["stage"] == "clip" and c.get("http") == 200), {})
+                nz = lambda x: "" if x is None else x  # noqa: E731
+                rows.append({"event_id": ev["event_id"], "rep": rep, "source": ev["source"], "type": ev["type"],
+                             "truth": ev["truth"], "clip_called": any(c["stage"] == "clip" for c in calls),
+                             "quick_http": g("quick"), "clip_http": g("clip"), "quick_is_person": nz(qp),
+                             "quick_confidence": nz(qr.get("confidence")), "clip_is_false_positive": nz(cf),
+                             "clip_dispatch_needed": nz(cr.get("dispatch_needed")),
+                             "clip_needs_more_frames": nz(cr.get("needs_more_frames")),
+                             "clip_confidence": nz(cr.get("confidence")),
+                             "vlm_says_fp": nz(v), "decided_by": by or "", "note": ev["note"]})
+                print(f"[rep {rep}] {ev['event_id']}: quick={g('quick')} clip={g('clip')} -> vlm_says_fp={rows[-1]['vlm_says_fp']}")
 
     with open(out / "summary.csv", "w", newline="", encoding="utf-8-sig") as f:
         w = csv.DictWriter(f, fieldnames=SUMMARY_COLS)
         w.writeheader()
         w.writerows(rows)
-    text = summarize(rows, skipped, a.mock)
+    text = summarize([r for r in rows if r["rep"] == 1], skipped, a.mock)
+    if a.repeat > 1:
+        text += f"\n(반복 {a.repeat}회: 위 집계는 1회차만. 반복 간 비교는 compare_runs.py)"
     (out / "summary.txt").write_text(text + "\n", encoding="utf-8")
     meta = {"experiment": "E0-1", "run_id": a.run_id, "mock": a.mock, "git_rev": git_rev(),
             "input_kind": "라벨 bbox 입력 기준(이상적 입력)", "model": cfg["model"], "base": a.base,
@@ -267,8 +282,9 @@ def main():
                                     "는 8.4 가 직접 정의하지 않는 E0-1 의 해석이라 유형별로 따로 집계하고 한 비율로 합치지 않는다. 최종 확인은 사용자",
             "window_sec": a.window_sec, "window_sec_note": "임시. 명세에 확정값 없음, E7 에서 3/5/10초 비교 후 확정(adopted.yaml 제안 3)", "fps": a.fps, "max_side": a.max_side, "tol_sec": a.tol_sec,
             "max_tokens": {"quick": a.quick_max_tokens, "clip": a.clip_max_tokens}, "timeout": a.timeout,
-            "n_events": len(rows), "skipped": skipped, "elapsed_sec": round(time.time() - t_start, 1),
-            "note": "합격선 미정이라 판정하지 않음. serving 설정·GPU 는 사용자가 서버에서 확인해 추가 기록"}
+            "n_events": len(evs), "repeat": a.repeat, "gpu": a.gpu, "serving_note": a.serving_note,
+            "n_rows(이벤트 x 반복)": len(rows), "skipped": skipped, "elapsed_sec": round(time.time() - t_start, 1),
+            "note": "합격선 미정이라 판정하지 않음. GPU 는 5080(호스트 0번)만 지정(gpu=all 금지), 서버 설정은 --serving-note·사용자가 확인해 기록"}
     (out / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print("\n" + text + f"\n\n저장: {out}")
 

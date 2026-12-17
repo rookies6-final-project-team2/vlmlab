@@ -18,3 +18,11 @@
 - 확인: `py_compile` 통과, `--mock` 재실행으로 표 형식 확인(진짜 6건: 침입 4·배회 2, 오탐 0건, 판정 실패 2건은 label_fps 반례).
 - 수치: 없음. mock 값은 가짜다.
 - 사용자 확인 대기: 침입 판정 해석, window_sec 임시 3, 튜닝/평가 분리, 반복 횟수, 정답 라벨 담당. 정해지기 전에는 실서버 실측을 시작하지 않는다.
+
+## 2026-12-17 추측 디코딩 판정 필드 비교 준비: 러너 --repeat·--gpu·--serving-note, compare_runs.py 추가  (mock 배관 점검만, 실측 없음, results 폴더 없음)
+- 배경: E4 run12에서 n-gram 추측 디코딩이 clip 지연을 줄였지만 출력이 같은지는 확인하지 못했다(clip 텍스트가 기준 서버끼리도 달라 원인 분리 불가, 판정 필드 미확인). 총괄 세션이 이 확인을 E0-1에 묶었다(사용자 결정 12/17).
+- 변경: `e0_1_runner.py`에 `--repeat`(같은 입력 반복, 서버 비결정성 기준선용. 기본 1, 집계 표는 1회차만), `--gpu`·`--serving-note`(meta.json 기록, GPU 지정 규칙)를 넣고 summary.csv에 `rep`·`quick_confidence`·`clip_dispatch_needed`·`clip_needs_more_frames`·`clip_confidence`를 추가했다. `compare_runs.py`를 새로 추가했다: 두 실행의 summary.csv에서 같은 이벤트·회차의 판정 필드(`quick_is_person`, `clip_is_false_positive`, `clip_dispatch_needed`, `clip_needs_more_frames`, `vlm_says_fp`) 일치 개수와 confidence 차이를 내고, 각 실행 안의 반복 일치(기준선)를 같이 낸다. 입력 폴더는 읽기만 하고 결과는 새 폴더에 쓴다.
+- 확인(`--mock`): `--repeat 2` 실행 둘을 비교해 표가 나오는 것과, 한쪽 summary.csv 한 칸을 바꾼 복사본으로 교차 불일치가 목록에 잡히는 것을 확인했다. mock 응답은 가짜라 일치 수치는 결과가 아니다. py_compile 통과.
+- 서버 실행은 하지 않았다(GPU 점유, 사용자 승인 필요). 켠 서버와 끈 서버는 각각 5080(호스트 0번)만 지정해 사람이 띄워야 한다. 켜는 옵션은 E4 run12 항목의 `--speculative-config` 값을 그대로 쓰고 튜닝하지 않는다.
+- 한계(실행 전에 알아야 함): 지금 입력에서 프레임을 읽을 수 있는 이벤트는 4건이고 clip 대상(배회)은 `lo_e1281` c1 하나뿐이라 clip 판정 필드 비교 표본이 사실상 1개다(`frame_id/15` 반례로 2건 제외, label_fps 미확정). 반복 횟수·튜닝/평가 분리는 미정.
+- 다음: 사용자 승인과 서버 준비 후 켠/끈 서버에 같은 인자로 러너를 돌리고(`--repeat` 값은 사용자와 정함) `compare_runs.py`로 비교.
