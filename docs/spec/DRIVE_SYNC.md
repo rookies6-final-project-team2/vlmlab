@@ -19,7 +19,7 @@
 | 0 | 6. 데일리 스크럼 | `1Mwn0k_EDXnsyIMBDFQpbJqCAAEGiSYQS` | xlsx | daily_scrum.md | (없음) | 2026-12-10T04:21:56Z |
 | 1 | [2조] MQTT 메시지 규격서 | `1IC5NPZc2t74nnrA2kH7XhERFyG2w68dWjfR_NBA9ugA` | Docs | mqtt_message_v0.9.md | MQTT 메시지 규격서 v0.9 | 2026-12-09T07:06:34Z |
 | 1 | [2조] 시스템 구성도 | `1tJJgIXr75mCxp07mEADXG632T33a8BFJDld9gSB7jLM` | Docs | system_architecture_v0.9.md | 시스템 구성도 v0.9 | 2026-12-09T00:21:19Z |
-| 2 | [2조] API 설계서 | `1ZdEd1qQpPxYBZ21JE0b4eYpRaWI70soh7Z_xQDmAwcM` | Docs | api_v0.7.md | API 설계서 v0.7 | 2026-12-14T04:16:50Z |
+| 2 | [2조] API 설계서 | `1ZdEd1qQpPxYBZ21JE0b4eYpRaWI70soh7Z_xQDmAwcM` | Docs | api_v0.7.md | API 설계서 v0.7 | 2026-12-16T07:54:09Z |
 | 2 | [2조] 데이터베이스 설계서 | `1R-oqP8MymziAk1PY3bsvz74Sq7DC9USO8xCNoKDvta0` | Docs | database_v0.7.md | 데이터베이스 설계서 v0.7 | 2026-12-10T05:17:53Z |
 | 2 | [2조] 화면 설계서 | `1PA7rgwm9jmhPEr4Z1inunO_M1QLhC3tVIq2MVhkxC6w` | Docs | screen_design_v0.6.md | (없음, 본문 버전표만) | 2026-12-10T04:00:29Z |
 | 2 | [2조] 이벤트 판정 정의서 | `1xRv6bvW_SWjGZI0UA5veMNllE2_FP5BWSbw4TIAuEVE` | Docs | event_judgment_v0.9.md | 이벤트 판정 정의서 v0.9 | 2026-12-14T06:25:13Z |
