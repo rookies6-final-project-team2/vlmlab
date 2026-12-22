@@ -58,6 +58,7 @@ def near_evaluation(labels, eval_labels, gap=GAP_SEC):
 
 
 UNDECIDED = "frame_id 의 fps 를 판정할 수 없음"
+SLACK = 1  # "프레임 범위" 양 끝에서 허용하는 프레임 수(반올림 오차)
 
 
 def view_fps(label, view, video_fps, label_fps):
@@ -65,7 +66,8 @@ def view_fps(label, view, video_fps, label_fps):
 
     판정(명세에 없는 방법, 2026-12-22 채택): 근거 문장의 "프레임 범위 a~b" 는 영상 프레임 번호로 본다(범위 길이 ÷
     캡션의 초가 약 30). frame_id 가 모두 범위 안이면 영상 fps, 모두 2배 해야 범위 안이면 그 절반.
-    둘 다 맞거나, 섞였거나, 어느 쪽도 아니거나, 범위가 없으면 None(그 시점은 제외). 여유 폭은 두지 않는다.
+    둘 다 맞거나, 섞였거나, 어느 쪽도 아니거나, 범위가 없으면 None(그 시점은 제외). 범위 양 끝에 SLACK 프레임을 허용한다.
+    프레임마다 따로 고르지 않는다(섞인 시점에서 빗나간 박스가 나온 사례가 있음).
     """
     if label_fps != "auto":
         return label_fps
@@ -74,7 +76,7 @@ def view_fps(label, view, video_fps, label_fps):
     ids = ev.get("frame_id") or []
     if not m or not ids or not video_fps:
         return None
-    a, b = int(m[1]), int(m[2])
+    a, b = int(m[1]) - SLACK, int(m[2]) + SLACK
     full = all(a <= f <= b for f in ids)
     half = all(a <= 2 * f <= b for f in ids)
     if full == half:
@@ -135,7 +137,12 @@ def events(root, split, label_fps, cache, limit=None, forbidden=()):
         raise SystemExit(f"라벨 zip 이 없습니다: {Path(root) / split / '02.라벨링데이터'}")
     if cache:
         check_cache(cache, [root, *forbidden])
-    near = near_evaluation(labels, read_labels(root, "Validation")) if split == "Training" else set()
+    near = set()
+    if split == "Training":
+        eval_labels = read_labels(root, "Validation")
+        if not eval_labels:  # 평가용을 모르면 가까운 촬영을 못 빼서 튜닝용에 평가용 장면이 섞일 수 있다
+            raise SystemExit(f"Validation 라벨 zip 이 없어 평가용과 가까운 촬영을 뺄 수 없습니다: {Path(root) / 'Validation' / '02.라벨링데이터'}")
+        near = near_evaluation(labels, eval_labels)
     videos = Videos(root, split, cache)
     evs, skipped, used = [], [], defaultdict(int)
     for etype, sid, label in labels:

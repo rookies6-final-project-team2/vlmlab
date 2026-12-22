@@ -504,7 +504,7 @@ def run_one(a, on_start=None):
             "datasets": ["Sample2" if a.dataset == "sample2" else f"cctv-{a.cctv_split}"] + (["extra-csv"] if a.extra_csv else []),
             "limit": a.limit,
             "label_fps": a.label_fps,
-            "label_fps_note": ("auto: 시점마다 근거 문장의 프레임 범위로 영상 fps 또는 그 절반을 판정, 못 하는 시점은 제외(명세에 없는 방법). "
+            "label_fps_note": ("auto: 시점마다 근거 문장의 프레임 범위(양 끝 ±1 프레임)로 영상 fps 또는 그 절반을 판정, 못 하는 시점은 제외(명세에 없는 방법). "
                                if a.label_fps == "auto" else "모든 시점에 같은 값을 씀(시점마다 기준이 섞여 있어 일부 bbox 시각이 틀릴 수 있음). ")
                               + "frame_id 의 fps 는 제공처 문서로 확인하지 못함. 입력 구간 위치에만 사용, 정답 시각 아님. "
                               + ("Sample2 영상 6개의 메타는 30fps" if a.dataset == "sample2" else "받은 영상의 fps 메타와 대조 필요"),
