@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import zipfile
 from collections import defaultdict
@@ -54,6 +55,31 @@ def near_evaluation(labels, eval_labels, gap=GAP_SEC):
         for k, t in _captures(lb):
             idx[k].append(t)
     return {sid for _, sid, lb in labels if any(abs(t - u) <= gap for k, t in _captures(lb) for u in idx.get(k, []))}
+
+
+UNDECIDED = "frame_id 의 fps 를 판정할 수 없음"
+
+
+def view_fps(label, view, video_fps, label_fps):
+    """이 시점의 frame_id 에 쓸 fps. label_fps 가 숫자면 그 값, "auto" 면 시점마다 판정하고 못 하면 None.
+
+    판정(명세에 없는 방법, 2026-12-22 채택): 근거 문장의 "프레임 범위 a~b" 는 영상 프레임 번호로 본다(범위 길이 ÷
+    캡션의 초가 약 30). frame_id 가 모두 범위 안이면 영상 fps, 모두 2배 해야 범위 안이면 그 절반.
+    둘 다 맞거나, 섞였거나, 어느 쪽도 아니거나, 범위가 없으면 None(그 시점은 제외). 여유 폭은 두지 않는다.
+    """
+    if label_fps != "auto":
+        return label_fps
+    ev = label["annotations"]["evidence"].get(view) or {}
+    m = re.search(r"프레임 범위\s*(\d+)\s*~\s*(\d+)", ev.get("evidence_text", ""))
+    ids = ev.get("frame_id") or []
+    if not m or not ids or not video_fps:
+        return None
+    a, b = int(m[1]), int(m[2])
+    full = all(a <= f <= b for f in ids)
+    half = all(a <= 2 * f <= b for f in ids)
+    if full == half:
+        return None
+    return video_fps if full else video_fps / 2
 
 
 def check_cache(cache, forbidden):
@@ -121,7 +147,7 @@ def events(root, split, label_fps, cache, limit=None, forbidden=()):
         added = False
         for view, name in sorted(names.items()):
             eid = f"CCTV:{split}:{sid}:{view}"
-            rows = dataset.evidence_boxes(label, view, label_fps=label_fps)
+            rows = dataset.evidence_boxes(label, view, label_fps=1.0)  # obj_id 확인용. 시각은 아래에서 다시 계산
             tids = {str(r["obj_id"]) for r in rows}
             if len(tids) != 1 or "," in next(iter(tids)):
                 skipped.append({"event_id": eid, "reason": f"obj_id 가 하나가 아님: {sorted(tids)}"})
@@ -131,12 +157,17 @@ def events(root, split, label_fps, cache, limit=None, forbidden=()):
                 continue
             path = videos.path(name)
             info = dataset.video_info(path)
+            fps = view_fps(label, view, info["fps"], label_fps)
+            if fps is None:
+                skipped.append({"event_id": eid, "reason": UNDECIDED})
+                continue
+            rows = dataset.evidence_boxes(label, view, label_fps=fps)
             boxes = [{"t_sec": r["t_sec"], "bbox": dataset.bbox_norm(r["bbox_px"], info["width"], info["height"])}
                      for r in rows]
             evs.append({"event_id": eid, "source": f"cctv-{split}", "type": etype, "truth": "진짜",
                         "person_truth": True, "video": path, "boxes": boxes, "started_sec": boxes[0]["t_sec"],
                         "track_id": int(next(iter(tids))), "camera_id": view,
-                        "note": "started_sec=첫 근거 frame_id/label_fps (입력 위치, 정답 시각 아님)"})
+                        "note": f"started_sec=첫 근거 frame_id/{fps:g} (입력 위치, 정답 시각 아님)"})
             added = True
         used[etype] += added
     return evs, skipped
