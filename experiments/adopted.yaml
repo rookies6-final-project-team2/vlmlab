@@ -12,4 +12,4 @@ E5_serving:
   frame_resolution: null
   max_model_len: null
   frame_count: null
-E4_queue_split: queue          # queue | model-serving. 5080 한 서버에 동시 전송. 근거: experiments/E4/LOG.md, results run01·run09~11 (2026-12-22 VLM 파트 채택, 합격선 미정이라 합격 판정은 아님)
+E4_queue_split: queue          # queue | model-serving. 5080 한 서버에 동시 전송. 근거: experiments/E4-1/LOG.md, results run01·run09~11 (2026-12-22 VLM 파트 채택, 합격선 미정이라 합격 판정은 아님)
