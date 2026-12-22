@@ -1,4 +1,4 @@
-# AIVIS VLM 파트 통합 명세 (Claude Code 전용, 12/10 명세 기준 + 12/11~12/15 반영)
+# AIVIS VLM 파트 통합 명세 (Claude Code 전용, 12/10 명세 기준 + 12/11~12/21 반영)
 
 이 파일 하나로 VLM 파트 작업에 필요한 명세를 모았다. 계획서(VLM 설계·실험 계획)와 입출력 명세를 중심으로 이벤트 판정, MQTT, 영상 스트림, API, 인프라 중 VLM과 맞닿은 부분을 합쳤다.
 
@@ -54,7 +54,7 @@ AIVIS는 카메라 영상에서 사람을 찾아 침입·배회·이탈·쓰러�
 | 정의 | 출입 통제 시간에 통제 구역에 진입 | 지정 구역에 기준 시간 이상 체류 | 침입한 사람이 출입구 등으로 공간을 벗어남 | 넘어지거나 쓰러져 누운 자세가 일정 시간 지속 |
 | start | schedule 시간대 안에서 기준점이 ROI 안에 `min_ms` 이상 | 같은 track의 기준점이 ROI 안에 `dwell_ms` 이상 | 확정(12/09): 침입 이력자의 기준점이 출입구 ROI 안에서 마지막으로 보인 뒤 `track_lost_ms` 동안 안 보임(가상선 방식은 안 씀) | bbox 가로/세로 비율이 `aspect_ratio_min` 이상인 상태가 `hold_ms` 이상 |
 | end | ROI를 벗어나고 `clear_ms` 경과 | 같음. `clear_ms` 안에 돌아오면 체류 시간을 이어서 셈(12/07) | 순간 이벤트(`instant`) | 비율 미만이 `clear_ms` 이상 지속 |
-| 예시값 | min_ms 1000, clear_ms 2000, 매일 22:00~07:00 Asia/Seoul | dwell_ms 30000(허용 10초~10분), clear_ms 3000 | lookback_ms 600000 | aspect_ratio_min·hold_ms·clear_ms 실험 후 확정 |
+| 예시값 | min_ms 1000, clear_ms 2000, 매일 22:00~07:00 Asia/Seoul | dwell_ms 30000(허용 10초~10분), clear_ms 3000 | lookback_ms 600000 | aspect_ratio_min·hold_ms·clear_ms 실험 후 확정(그 전까지 임시 기본값 1.2·2000·3000, 12/17) |
 
 - 쓰러짐은 1차로 사전학습 YOLO의 bbox 비율 규칙, 이후 쓰러짐 클래스 학습과 같은 영상(TC-20·21)으로 비교(최종 발표). 12/12 영상 시험(AI Hub 쓰러짐 5개)은 쓰러진 사람 검출 0/5, 12/14 시연 모델 v4(쓰러짐 데이터 추가)는 야간 IR 시연 영상에서 start 확인(판정 정의서 6.4·TC-21). 엔진 구현의 임시 기준값은 비율 1.2·hold 2000ms·clear 3000ms(확정 아님), 화면 가장자리에 닿은 bbox는 조건에서 빠진다. 앉기·웅크림, 카메라 각도로 가로로 긴 bbox, 침대·벤치는 오탐 원인이라 **VLM 구간 판정으로 실제 쓰러짐인지 검증**한다.
 - 이탈은 룰 구현이 3.19(12/21~)라 샘플·엔진 출력에 아직 없다. 출입구 근처에서 가려진 경우와의 구분은 TC-10으로 확인하고, 안 되면 조건은 두고 `lookback_ms`·`track_lost_ms` 값만 조정한다.
@@ -91,7 +91,7 @@ AIVIS는 카메라 영상에서 사람을 찾아 침입·배회·이탈·쓰러�
 4. 관제 요원이 출동(D-01) 또는 출동 안 함(D-02)을 결정. 출동 알림을 먼저 보낸다.
 5. 출동에 침입·이탈 이벤트가 있으면 appearance를 한 번 호출하고 결과는 SSE `dispatch.appearance_updated`로 갱신.
 6. 출동 요원이 완료(D-04) → 대기 상태로 복귀.
-7. 관제 요원은 상세에서 라벨(실제 사람/오탐 종류)을 남길 수 있다(선택, L-01).
+7. 관제 요원은 상세에서 라벨(실제 사람/오탐 종류)을 남길 수 있다(선택, L-01). 이 라벨(경로 A)은 VLM 오탐 판정 평가와 규칙 단계 오탐 통계에 쓰고, 저장하면 근거 프레임을 S3 `training/`에 복사해 자동 삭제에서 제외한다. 탐지 모델 재학습용 오탐은 따로 모은다(경로 B, `docs/spec/false_positive_collection_v0.1.md`, 멘토 검토용 초안).
 
 우선순위(이벤트별): 생성 시 `NORMAL`. quick `NOT_PERSON` → `LOW`. clip 결과가 있으면 `is_false_positive`=true → `LOW`, false → `NORMAL`. LOW도 목록에 남고 우선순위만 낮다. VLM 판정 중·실패 이벤트도 NORMAL이라 확인 필요 그룹에 들어가고 화면에 "VLM 판정 실패 · 직접 확인 필요"로 표시된다(화면 설계서 v0.6). `dispatch_needed`는 **권고**이고 출동 결정은 관제 요원이다.
 
@@ -195,7 +195,7 @@ quick 요청 예(명세 원문 예시, 2026-11-23 23:43:37.123 KST 야간 침입
   - 위 공식은 `started_at − min(dwell+10, 30)초`와 같다(dwell = entered_at~started_at, mock 구현이 쓰는 형태. 명세 원문은 max 공식).
 - **재생용 구간**(백엔드가 만든다, VLM용과 구분): `entered_at − 10초 ~ (ended_at 또는 started_at) + 10초`.
 - **프레임 출처 [확정 12/07]**: clip·appearance 프레임은 VLM이 같은 서버의 수집 MediaMTX 녹화본에서 Playback API로 직접 받는다. 요청 예: `GET /get?path=cam2&start=<RFC3339>&duration=33&format=mp4`. 녹화 파일을 직접 열지 않는다. VLM은 `http://mediamtx:9996`(전용 읽기 계정, .env). 백엔드는 `/list`로 녹화 반영만 확인하고 카메라·구간 시각·대상 정보·프레임 시각별 bbox만 보낸다(이미지 안 보냄). 구간이 녹화 파일 여러 개에 걸쳐도 이어서 받는다. [12/16 결정, 필드 미정] 백엔드가 카메라별 시간축 보정값(cam1 +540ms)을 더한 `/get` 시각을 구간 시각과 함께 VLM에 보낸다(API 설계서 10.3, "VLM 입출력 명세 반영 필요"). 보정값을 담는 필드 이름은 정해지지 않아 `vlm/contract.py`에는 넣지 않았다.
-- 녹화: `stream_path`별 순환 녹화(`recordDeleteAfter` 1일), 위치는 팀 GPU 서버 SSD 2TB. 11/29 가상 입력 시험(MediaMTX v1.21.4, fMP4, part 1초, segment 1시간)에서 녹화 반영 지연 약 1초 이내. 테스트 카메라 메인 스트림과 AWS 경로에서 다시 측정 예정. 팀 GPU 서버가 18시에 꺼지면 Playback도 멈추므로 이벤트가 끝나면 백엔드가 재생 구간을 S3 `clips/`에 올려 7일 보관.
+- 녹화: `stream_path`별 순환 녹화(영상 조회 기간 5일. 12/17 결정, 기존 1일. API·DB 설계서와 오탐 데이터 수집 방안 기준이고, 영상 스트림 명세 6장·인프라 구성도 3.4 원문은 아직 1일), 위치는 팀 GPU 서버 SSD 2TB. 11/29 가상 입력 시험(MediaMTX v1.21.4, fMP4, part 1초, segment 1시간)에서 녹화 반영 지연 약 1초 이내. 테스트 카메라 메인 스트림과 AWS 경로에서 다시 측정 예정. 팀 GPU 서버가 18시에 꺼지면 Playback도 멈추므로 이벤트가 끝나면 백엔드가 재생 구간을 S3 `clips/`에 올려 7일 보관.
 - **녹화본 시간축 검증**(12/01, 결과 미기록): 차이가 1프레임 이내이고 일정하면 A안(녹화 시각과 DB의 검출 ts를 맞춰 bbox 표시), 일정한 오차면 고정 보정 후 A안, 일정치 않으면 B안(이벤트 종료 후 녹화본 재추론). B안이면 프레임별 bbox 출처가 달라진다.
 
 ---
@@ -281,7 +281,7 @@ Docker 요건: 공식 이미지(vllm/vllm-openai), 태그 고정(latest 금지),
 
 ### 8.2 DB (v0.7, 테이블 5개)
 
-PostgreSQL 17(RDS 17.12, 로컬은 `postgres:17` 컨테이너, 12/10). `cameras`(ROI·엔진 상태·`is_ir`, cam1·cam2와 `roi-full`은 백엔드 시드 스크립트가 만들고 미등록 `camera_id`의 MQTT는 저장하지 않음), `detection_frames`(6시간 보관, `recv_ts` 기준 삭제), `operators`, `dispatches`(출동 단위, 배치·발송·완료·인상착의 상태), `events`. VLM 결과 저장 위치 [확정 12/06]: quick = `events.quick_result`, clip = `events.clip_result`(이벤트별, 재판단을 켜면 시도별), 인상착의 = `events.appearance`, 근거 프레임 참조·대상 박스 = `events.vlm_input`(선별 값 없음), 우선순위 = `events.priority`(NORMAL·LOW, 바뀔 때마다 SSE).
+PostgreSQL 17(RDS 17.12, 로컬은 `postgres:17` 컨테이너, 12/10). `cameras`(ROI·엔진 상태·`is_ir`, cam1·cam2와 `roi-full`은 백엔드 시드 스크립트가 만들고 미등록 `camera_id`의 MQTT는 저장하지 않음), `detection_frames`(5일 보관(12/17, 기존 6시간), `recv_ts` 기준 삭제), `operators`, `dispatches`(출동 단위, 배치·발송·완료·인상착의 상태), `events`. VLM 결과 저장 위치 [확정 12/06]: quick = `events.quick_result`, clip = `events.clip_result`(이벤트별, 재판단을 켜면 시도별), 인상착의 = `events.appearance`, 근거 프레임 참조·대상 박스 = `events.vlm_input`(선별 값 없음), 우선순위 = `events.priority`(NORMAL·LOW, 바뀔 때마다 SSE).
 
 ### 8.3 API / SSE 중 VLM 관련
 
@@ -466,7 +466,7 @@ PostgreSQL 17(RDS 17.12, 로컬은 `postgres:17` 컨테이너, 12/10). `cameras`
 
 ### 14.3 녹화·Playback 설정과 점검 (팀 레포 `infra/`)
 
-- `mediamtx.yml`: `playback: yes`, `playbackAddress: :9996`, 모든 경로 `record: true`, `recordFormat: fmp4`, `recordPartDuration: 1s`, `recordSegmentDuration: 1h`, `recordDeleteAfter: 1d`. cam2는 카메라 직접 수신(pull), `webcam`은 녹화 끔.
+- `mediamtx.yml`: `playback: yes`, `playbackAddress: :9996`, 모든 경로 `record: true`, `recordFormat: fmp4`, `recordPartDuration: 1s`, `recordSegmentDuration: 1h`, `recordDeleteAfter: 1d`(12/17 5일로 바꾸기로 결정, 팀 레포 이슈 #198). cam2는 카메라 직접 수신(pull), `webcam`은 녹화 끔.
 - **`playback`은 기본값이 `no`다.** 설정에서 빠지면 9996이 열려 있어도 응답하지 않는다. `/list`가 빈 목록이면 녹화가 아직 안 쌓였거나 Playback이 꺼진 것이다.
 - 녹화 구간 목록: `curl "http://localhost:9996/list?path=cam1"`.
 - `infra/scripts/check_playback_lag.py`: `/list`를 반복 조회해 녹화 반영 지연을 재고 `/get`으로 최근 구간(`--back`, `--dur`)을 받아 길이를 확인한다. 예: `--host http://mediamtx:9996 --path cam1 --rounds 30 --interval 1`. 서버 시계가 NTP로 맞아 있어야 의미가 있고, 받은 영상은 `infra/scripts/out/`(커밋 제외)에 쌓인다.
