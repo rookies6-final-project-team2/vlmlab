@@ -49,6 +49,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import cctv_loader  # noqa: E402
 import prompts  # noqa: E402
 
+REAL_CALL_VLM = core.call_vlm  # --mock 이 바꾼 것을 다음 실행(큐 항목) 전에 되돌리기 위한 원본
+
 BASE_TS_MS = 1_700_000_000_000  # 영상 0초에 대응하는 가짜 epoch ms (시각 계산용 기준, 의미 없음)
 SUMMARY_COLS = ["event_id", "rep", "source", "type", "truth", "clip_called", "quick_http", "clip_http",
                 "quick_is_person", "quick_confidence", "clip_is_false_positive", "clip_dispatch_needed",
@@ -416,15 +418,15 @@ def run_one(a, on_start=None):
     """설정 1개를 실행한다. 반환 (상태, 폴더): 상태는 done | interrupted(연결 실패 연속) | stopped(Ctrl-C). 끝나야만 summary.csv·meta.json 을 쓴다."""
     prompts.apply(a.prompt_version)
     if a.dataset == "cctv":
-        evs, skipped = cctv_loader.events(a.cctv_root, a.cctv_split, a.label_fps, a.video_cache, a.limit)
+        evs, skipped = cctv_loader.events(a.cctv_root, a.cctv_split, a.label_fps, a.video_cache, a.limit,
+                                          forbidden=[ROOT / "datasets", a.datasets_root, a.cctv_root])
     else:
         evs, skipped = sample2_events(a.datasets_root, a.label_fps)
     if a.extra_csv:
         evs += extra_events(a.extra_csv, a.datasets_root)
     if not evs:
         sys.exit("이벤트가 없습니다")
-    if a.mock:
-        core.call_vlm = mock_call_vlm
+    core.call_vlm = mock_call_vlm if a.mock else REAL_CALL_VLM  # 큐에서 앞 항목의 mock 이 남지 않게 매번 정한다
     cfg = {"base": a.base, "key": a.key, "model": a.model or "mock"}
     saved = {k: v for k, v in vars(a).items() if k not in NO_SAVE}
     saved["event_ids"] = [e["event_id"] for e in evs]
@@ -440,6 +442,7 @@ def run_one(a, on_start=None):
         out = Path(a.results_root) / f"{stamp}_{a.run_id}"
         out.mkdir(parents=True, exist_ok=False)  # 기존 폴더는 수정하지 않는다
         (out / "run_args.json").write_text(json.dumps(saved, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        (out / "calls.jsonl").touch()
     if on_start:
         on_start(out)
 
@@ -494,13 +497,14 @@ def run_one(a, on_start=None):
             "datasets": ["Sample2" if a.dataset == "sample2" else f"cctv-{a.cctv_split}"] + (["extra-csv"] if a.extra_csv else []),
             "limit": a.limit,
             "label_fps": a.label_fps,
-            "label_fps_note": "근거 frame_id 의 fps 는 제공처 문서로 확인하지 못함. 영상 메타는 30fps(Sample2 6개 확인)이고 다각도 라벨에 frame_id/15 가 "
-                              "영상 길이를 넘는 시점이 많아 15fps 는 맞지 않는다. 입력 구간 위치에만 사용, 정답 시각 아님",
+            "label_fps_note": "근거 frame_id 의 fps 는 미확정(제공처 문서로 확인하지 못함). 입력 구간 위치에만 사용, 정답 시각 아님. "
+                              + ("Sample2 영상 6개의 메타는 30fps" if a.dataset == "sample2" else "받은 영상의 fps 메타와 대조 필요"),
             "dataset_version": (dataset_fingerprint(a.datasets_root) if a.dataset == "sample2"
                                 else cctv_loader.fingerprint(a.cctv_root, a.cctv_split)),
             "model_revision": a.model_revision, "precision": a.precision, "serving_image": a.serving_image,
             "clip_frames": a.clip_frames, "dwell_sec": a.dwell_sec,
-            "assumptions": {"is_ir": False, "rule": "{} (엔진 규칙 값 없음, 공용 코드가 프롬프트에 쓰지 않음)",
+            "assumptions": {"clip_sampling": "균등 샘플링이 아님: 처음·끝과 bbox 붙은 프레임을 먼저 남기고 나머지를 균등하게 채움",
+                            "is_ir": False, "rule": "{} (엔진 규칙 값 없음, 공용 코드가 프롬프트에 쓰지 않음)",
                             "dwell": "--dwell-sec 또는 core.DEFAULT_DWELL_SEC(규칙 값 아님)",
                             "quick_frame": "started_sec 시점 프레임 1장, 가장 가까운 근거 bbox(보간 안 함)",
                             "prompt": "core.PROMPT_VERSION 은 mock 단계 프롬프트(튜닝 전)"},
@@ -581,12 +585,15 @@ def run_queue(a, ap):
             continue
         ns = argparse.Namespace(**{**vars(a), **e})
         ns.queue, ns.resume = None, None
-        miss = check_args(ns)
+        try:
+            miss = check_args(ns)
+        except TypeError as ex:  # 항목 값의 형식이 틀림(예: repeat 를 문자열로)
+            miss = [f"값 형식 오류: {ex}"]
         if miss:
             st.update(status="failed", note="필수 인자 없음: " + ", ".join(miss))
             save()
             continue
-        if st["status"] in ("running", "interrupted", "stopped") and st.get("run_dir"):
+        if st.get("run_dir"):  # 한 번이라도 폴더를 만든 항목은 상태(skipped·failed 포함)와 관계없이 그 폴더를 이어 쓴다
             rd = Path(st["run_dir"])
             if (rd / "meta.json").exists():  # 사실은 끝난 run
                 st.update(status="done", note="폴더에 meta.json 있음")
@@ -606,7 +613,13 @@ def run_queue(a, ap):
             save()
 
         print(f"[queue {i + 1}/{len(entries)}] {ns.run_id}: 실행")
-        status, out = run_one(ns, on_start=on_start)
+        try:
+            status, out = run_one(ns, on_start=on_start)
+        except (Exception, SystemExit) as ex:  # 다음 항목은 계속 처리한다
+            st.update(status="failed", note=f"{type(ex).__name__}: {ex}"[:300])
+            save()
+            print(f"[queue {i + 1}/{len(entries)}] {ns.run_id}: 실패 -> {st['note']}")
+            continue
         st.update(status=status, run_dir=str(out))
         save()
         if status == "stopped":  # Ctrl-C: 큐 전체를 멈춘다(연결 실패 중단은 다음 항목으로 넘어감)

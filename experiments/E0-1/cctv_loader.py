@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import zipfile
 from collections import defaultdict
@@ -55,6 +56,16 @@ def near_evaluation(labels, eval_labels, gap=GAP_SEC):
     return {sid for _, sid, lb in labels if any(abs(t - u) <= gap for k, t in _captures(lb) for u in idx.get(k, []))}
 
 
+def check_cache(cache, forbidden):
+    """영상을 푸는 폴더가 원본 데이터 폴더(그 자체나 안쪽)면 거부한다. 원본은 읽기만 한다."""
+    norm = lambda p: os.path.normcase(os.path.realpath(p))  # noqa: E731
+    c = norm(cache)
+    for f in forbidden:
+        f = norm(f)
+        if c == f or c.startswith(f.rstrip(os.sep) + os.sep):
+            raise SystemExit(f"--video-cache 는 원본 데이터 폴더 안에 둘 수 없습니다(읽기 전용): {cache}")
+
+
 class Videos:
     """파일 이름으로 영상을 찾는다. 낱개 mp4 는 그대로, zip 안의 것은 cache 폴더에 그 파일만 푼다."""
 
@@ -91,11 +102,13 @@ class Videos:
         return out
 
 
-def events(root, split, label_fps, cache, limit=None):
+def events(root, split, label_fps, cache, limit=None, forbidden=()):
     """(이벤트, 제외 목록). limit 는 유형별로 앞(장면 ID 순)에서 쓸 장면 수."""
     labels = read_labels(root, split)
     if not labels:
         raise SystemExit(f"라벨 zip 이 없습니다: {Path(root) / split / '02.라벨링데이터'}")
+    if cache:
+        check_cache(cache, [root, *forbidden])
     near = near_evaluation(labels, read_labels(root, "Validation")) if split == "Training" else set()
     videos = Videos(root, split, cache)
     evs, skipped, used = [], [], defaultdict(int)

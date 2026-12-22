@@ -63,3 +63,10 @@
 - 로더: cctv_loader.py, --dataset cctv --cctv-root --cctv-split --video-cache --limit. 라벨 zip 은 메모리에서 읽고 영상은 필요한 파일만 임시 폴더에 푼다. Training 은 VL 과 10분 이내 촬영 327장면을 빼 769장면(실제 라벨로 확인).
 - 확인: py_compile, --mock 으로 sample2·cctv 실행, compare 경고·빠진 키 출력, --resume 점검 재실행.
 - 확인하지 못한 것: 다각도 원천 영상은 아직 받지 않아, 영상은 1920×1080 검은 가짜 영상을 zip 에 넣어 점검했다. 실제 zip 안의 폴더 구조·분할 압축 여부는 받은 뒤 확인해야 한다. 실서버 미확인.
+
+## 2026-12-22 PR #61 2차 리뷰 수정  (mock·가짜 서버 점검만, 실측 없음)
+- 1(심각): 큐에서 mock 항목 뒤의 실제 항목이 mock 응답을 썼다(`core.call_vlm`을 바꾸고 되돌리지 않음). 실행마다 원본 또는 mock 을 다시 정하게 고쳤다. 실서버를 돌린 적이 없어 오염된 결과는 없다. 가짜 서버로 [mock, 실패 항목, 실제] 큐를 돌려 셋째 항목의 POST 5건·가짜 서버 응답·meta.mock=False 를 확인.
+- 2: 중단 뒤 서버 없이 재개(skipped)하면 다음 재개가 새 폴더에서 처음부터 돌았다. run_dir 가 있으면 상태와 관계없이 이어 쓴다(폴더 1개 확인). 폴더를 만들 때 빈 calls.jsonl 도 만든다.
+- 3: `--video-cache`가 원본 데이터 폴더(datasets/, --cctv-root) 안이면 거부한다.
+- 그 밖: label_fps_note 를 미확정으로 고치고 데이터셋별 설명 분리, meta assumptions 에 clip 샘플링 방식(균등 아님) 기록, 큐 항목 하나의 예외·sys.exit 는 failed 로 남기고 다음 항목 계속.
+- 확인: py_compile, unittest 83개, resume 점검 재실행.
