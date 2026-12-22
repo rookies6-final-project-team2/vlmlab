@@ -22,7 +22,7 @@ AIVIS VLM 파트 공용 코드(`vlm/`)와 실험·지연 측정 도구 (12/09 �
 
 | 실험 | 폴더 | 상태 | 기록 |
 |---|---|---|---|
-| E4 1차 | `experiments/E4/` | 5080 서버에서 Docker(rootless)로 run01~run08 완료(serial·concurrent, 우선순위, 캐시 끔). 합격선 미정이라 판정 없음. split는 보류(4060 Ti는 12/14 장착되었으나 엔진이 사용 중이라 VLM split에 쓸지 팀 결정 전, 수치 없음) | `experiments/E4/LOG.md`, 결과 `experiments/E4/results/` |
+| E4 1차 | `experiments/E4/` | 5080 서버에서 Docker(rootless)로 run01~run12 완료(한 줄·동시 전송, 우선순위, 캐시 끔, 12/17 split·추측 디코딩). 처리 분리 방식은 큐 분리(5080 한 서버 동시 전송) 채택(`experiments/adopted.yaml`). 합격선 미정이라 합격 판정 없음 | `experiments/E4/LOG.md`, 결과 `experiments/E4/results/` |
 | E0-1 | (폴더 없음) | 시작 전. `exp/E0-1` 브랜치 미생성 | - |
 | E0-2 | (폴더 없음) | 시작 전(엔진 연계) | - |
 | E0-1 | `experiments/E0-1/` | 러너만 있고 mock 배관 점검까지(실측 없음, mock 값은 결과로 쓰면 안 됨). 옛 E0 드라이런이 여기로 옮겨짐 | `experiments/E0-1/LOG.md` |
@@ -63,17 +63,17 @@ AIVIS VLM 파트 공용 코드(`vlm/`)와 실험·지연 측정 도구 (12/09 �
 - [x] SSH 터널 점검: 12/09 primary test를 터널(8000번) 경유로 실행
 
 **12/14~12/18** (원래 12/19)
-- [ ] **E4 1차**: VLM 단독 지연, 워스트 케이스, 카메라 1·2·4대 가정 부하
+- [x] **E4 1차**: VLM 단독 지연, 워스트 케이스, 카메라 1·2·4대 가정 부하
   - [x] primary test (예비 측정, serial·concurrent, 12/09, 결과 폴더 `20261209_170845_run01`은 12/14에 레포에서 제거함(내용은 커밋 `2dab931`의 `results/E4/past/`에 있다). 폴더 이름의 run01은 옛 이름이다)
   - [x] Docker(rootless) 정식 재측정 run01·run02-prio-off·run03-prio-on (12/11, `experiments/E4/results/`, `exp/E4` 브랜치. 12/15에 루트 `results/E4/`에서 옮김). 12/10 podman 측정도 같이 12/14에 레포에서 제거함(내용은 커밋 `2dab931`의 `results/E4/past/`에 있다)
-  - [ ] split 측정 (quick·clip 서버 분리). 보류: 4060 Ti는 엔진이 쓰고 있어 쓰려면 먼저 팀과 정하고 수동(서버를 직접 띄워 주소를 넘김)으로만. VLM 서버 GPU 지정은 `experiments/README.md`
+  - [x] split 측정 (12/17, run09~run11): 4대 최악 조건 p50 quick 1.46초·clip 5.89초(quick 4060 Ti + clip 5080), 5080 한 서버는 quick 0.42초·clip 5.90초. 엔진 영향은 split·5080 단독 구성에서 미확인. 4060 Ti를 다시 쓰려면 팀과 먼저 정함(`experiments/README.md`)
 - [ ] **E0-1** 시작 (라벨 bbox 입력, 오탐 제거율·VLM 미탐률)
   - [x] 러너 작성(`experiments/E0-1/e0_1_runner.py`)과 mock 배관 점검(12/15, 실측 없음)
   - [ ] 실서버 실측: 침입 판정 해석, window_sec(임시 3), 튜닝/평가 분리, 반복 횟수, 정답 라벨 담당 확인 대기. 오탐 라벨 영상 확보(`--extra-csv`)와 `label_fps` 확정도 필요
 
 **12/19**
 - [ ] 3차 멘토링 브리핑에 E4 1차 결과
-- [ ] 처리 분리 방식 결정 (결정 #11)
+- [x] 처리 분리 방식 결정 (결정 #11): 큐 분리. 5080 한 서버에 quick·clip 동시 전송(2026-12-22 VLM 파트 채택, 근거 `experiments/E4/LOG.md`)
 
 **12/22~12/24** (원래 1/9)
 - [ ] **E1** 모델 비교
@@ -124,12 +124,12 @@ AIVIS VLM 파트 공용 코드(`vlm/`)와 실험·지연 측정 도구 (12/09 �
   - [x] 카메라 1·2·4대 가정 동시 요청과 clip 처리 중 quick 몰림(워스트 케이스): `experiments/E4/e4_1_latency.py` (run01은 serial·concurrent)
   - [ ] `nvidia-smi` 피크 VRAM 로깅
   - [ ] 엔진(YOLO26s)과 동시 가동 (C, 연계 확인)
-  - [ ] split(quick·clip 서버 분리) 실측
+  - [x] split(quick·clip 서버 분리) 실측 (12/17)
 - [ ] 8. 모델 비교 프리셋(E1): Qwen3-VL-4B-Instruct 기준, Qwen3.5-4B(thinking off) 비교. 같은 GPU·영상·해상도·정밀도에서만 비교한다.
 - [ ] 9. 재판단을 켤 때만 쓰는 옵션(confidence 기준값, 최대 횟수 제안 2회, 1회당 +10초). 기본은 끔.
 
 ### 명세에서 확인할 것 (미정, 임의로 정하지 않는다)
-- [ ] 프레임 ts와 bbox 해석 모호성, "서버 분리"(회의록)와 큐 분리 기본안의 관계.
+- [ ] 프레임 ts와 bbox 해석 모호성, "서버 분리"(회의록)는 E4-1에서 큐 분리를 채택해 정리(회의록 표현의 뜻은 팀 확인 필요).
 - [ ] 프레임 수 상한, 이미지 해상도, 요청 크기 한도(413), timeout(504). E5 결과로 근거를 만든 뒤 제안한다.
 - [ ] 인상착의 형식(자유 문장 / 항목별)과 개인정보 범위(결정 #9, 1/9). 위반 0건이 합격선.
 - [ ] time zone 기준(결정 #3), 기준 GPU 5080 확정(결정 #7).
