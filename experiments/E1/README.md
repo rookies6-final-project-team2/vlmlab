@@ -20,7 +20,7 @@
 서버는 사람이 5080만 지정해 모델 하나씩 띄운다(`gpu=all` 금지, 추측 디코딩 끔). `--served-model-name`은 프로필의 `served` 값.
 
 ```
-python experiments/E1/e1_runner.py --profile qwen3-vl-4b --run-id e1-run01 --mock --label-fps 15 --window-sec 3 --datasets-root D:/vlmlab/datasets
+python experiments/E1/e1_runner.py --profile qwen3-vl-4b --run-id e1-run01 --mock --label-fps auto --window-sec 3 --datasets-root D:/vlmlab/datasets
 ```
 `--label-fps`, `--window-sec`은 E0-1과 같이 미정 값이라 인자로 받는다(위 값은 예시이며 확정값이 아니다).
 실서버는 `--mock`을 빼고 `--base`, `--gpu`, `--serving-note`, `--model-revision`, `--precision`, `--serving-image`를 함께 준다.

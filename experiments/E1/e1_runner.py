@@ -10,8 +10,8 @@ E1 이 더하는 것:
 모델은 16GB 한 장에 하나씩 띄우므로 실행 1번 = 모델 1개다(--queue 는 지원하지 않음).
 
 사용 예 (worktree 에는 datasets/ 가 없으므로 --datasets-root 로 원본 위치를 준다)
-  python experiments/E1/e1_runner.py --profile qwen3-vl-4b --run-id e1-run01 --mock --label-fps 15 --window-sec 3 --datasets-root D:/vlmlab/datasets
-  python experiments/E1/e1_runner.py --profile qwen3.5-4b --run-id e1-run02 --base http://127.0.0.1:8000/v1 --label-fps 15 --window-sec 3 --datasets-root D:/vlmlab/datasets
+  python experiments/E1/e1_runner.py --profile qwen3-vl-4b --run-id e1-run01 --mock --label-fps auto --window-sec 3 --datasets-root D:/vlmlab/datasets
+  python experiments/E1/e1_runner.py --profile qwen3.5-4b --run-id e1-run02 --base http://127.0.0.1:8000/v1 --label-fps auto --window-sec 3 --datasets-root D:/vlmlab/datasets
 """
 from __future__ import annotations
 
