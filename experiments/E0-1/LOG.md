@@ -70,3 +70,9 @@
 - 3: `--video-cache`가 원본 데이터 폴더(datasets/, --cctv-root) 안이면 거부한다.
 - 그 밖: label_fps_note 를 미확정으로 고치고 데이터셋별 설명 분리, meta assumptions 에 clip 샘플링 방식(균등 아님) 기록, 큐 항목 하나의 예외·sys.exit 는 failed 로 남기고 다음 항목 계속.
 - 확인: py_compile, unittest 83개, resume 점검 재실행.
+
+## 2026-12-22 영상 고르기 스크립트 pick_videos.py  (가짜 영상 점검만, 실측 없음)
+- 배경: 원천 영상이 커서 다른 컴퓨터에서 받아 필요한 장면만 옮긴다.
+- 내용: 평가용(VL)은 받은 영상이 있는 장면 전부, 튜닝용(TL)은 VL 과 가까운 촬영을 뺀 뒤 유형별 N 장면을 장면 ID 의 sha1 순서로 고른다. 두 시점이 모두 있는 장면만. 원본은 읽기만 하고 --out 이 원본 안이면 거부. N 은 미정(--tuning-per-type 필수).
+- 확인: 검은 가짜 영상 zip 으로 --dry-run, 복사, 원본 안 --out 거부, 고른 폴더로 러너 --mock(Training 4건, Validation 8건, 판정 실패 0).
+- 확인하지 못한 것: 실제 AI Hub 원천 zip 구조, 분할 압축.
