@@ -31,9 +31,8 @@ import cctv_loader  # noqa: E402
 import e0_1_runner as e01  # noqa: E402
 from vlm import contract, core, dataset, judge  # noqa: E402
 
-PROMPT_VERSION = "e3-v0.1"
+PROMPT_VERSION = "e3-v0.1"  # frame_id 해석은 E0-1 과 같게(view_fps). 프롬프트 문구는 그대로
 NOTATIONS = ("T0", "T1", "T2", "T3")
-LABEL_FPS = 30.0  # '프레임 범위'의 fps. 범위 길이/캡션의 초에서 30 으로 확인(제공처 문서로는 확인 못 함, README)
 RANGE_RE = re.compile(r"프레임 범위\s*(\d+)\s*~\s*(\d+)")
 STEP_HINT = ("- timeline 에는 대상의 행동 단계를 시간 순서대로 쓰세요. 첫 항목의 t_sec 는 대상의 행동이 시작된 시점, "
              "마지막 항목의 t_sec 는 그 행동이 끝난 시점입니다.\n")
@@ -44,17 +43,10 @@ SUMMARY_COLS = ["event_id", "notation", "rep", "http", "clip_start_sec", "clip_e
 
 
 # --------------------------------------------------------------------------- 라벨
-def hint_times(hints, lo, hi):
-    """근거 frame_id -> 영상 초(못 정하면 None). 라벨에 30fps 번호와 절반(15fps) 번호가 섞여 있어 '프레임 범위' 안에 드는 쪽을 고른다."""
-    inside = lambda f: lo - 1 <= f <= hi + 1  # noqa: E731
-    for k in (1, 2):  # 근거 전체가 한 기준으로 맞으면 그 기준
-        if all(inside(h * k) for h in hints):
-            return [h * k / LABEL_FPS for h in hints]
-    return [h / LABEL_FPS if inside(h) else h * 2 / LABEL_FPS if inside(h * 2) else None for h in hints]
+def label_event(label, view, video_fps):
+    """라벨 1개 시점 -> {start, end, steps, hints:[(t, bbox_px)], clock_sec, label_fps} 또는 (None, 사유).
 
-
-def label_event(label, view):
-    """라벨 1개 시점 -> {start, end, steps, hints:[(t, bbox_px)], clock_sec} 또는 (None, 사유)."""
+    frame_id 의 기준은 E0-1 과 같이 cctv_loader.view_fps 로 시점마다 판정하고, 못 하면 제외한다."""
     ann = label["annotations"]
     ev = ann["evidence"].get(view)
     cap = ann["caption"].get(view)
@@ -67,12 +59,13 @@ def label_event(label, view):
     if len(tids) != 1 or "," in next(iter(tids)):
         return None, f"obj_id 가 하나가 아님: {sorted(tids)}"
     lo, hi = int(m[1]), int(m[2])
-    hints = [(t, b) for t, b in zip(hint_times(ev["frame_id"], lo, hi), ev["obj_bbox"]) if t is not None]
-    if not hints:
-        return None, "범위 안에 드는 근거 frame_id 가 없음"
+    fps = cctv_loader.view_fps(label, view, video_fps, "auto")
+    if fps is None:
+        return None, cctv_loader.UNDECIDED
+    hints = [(f / fps, b) for f, b in zip(ev["frame_id"], ev["obj_bbox"])]
     video = next(v for v in label["videos"] if v["view"] == view)
     h, mi, s = map(int, video["time"].split(":"))
-    return {"start": lo / LABEL_FPS, "end": hi / LABEL_FPS, "steps": [cap["cot"][k] for k in sorted(cap["cot"])],
+    return {"start": lo / video_fps, "end": hi / video_fps, "label_fps": fps, "steps": [cap["cot"][k] for k in sorted(cap["cot"])],
             "hints": hints, "track_id": int(next(iter(tids))), "clock_sec": h * 3600 + mi * 60 + s}, None
 
 
@@ -114,13 +107,15 @@ def candidates(a):
 def events(a):
     evs, skipped = [], []
     for eid, view, label, video in candidates(a):
-        lab, why = label_event(label, view)
-        if lab and video is None:
-            lab, why = None, "영상 없음"
+        if video is None:
+            skipped.append({"event_id": eid, "reason": "영상 없음"})
+            continue
+        path = video()
+        lab, why = label_event(label, view, dataset.video_info(path)["fps"])
         if not lab:
             skipped.append({"event_id": eid, "reason": why})
             continue
-        evs.append(dict(lab, event_id=eid, camera_id=view, video=video()))
+        evs.append(dict(lab, event_id=eid, camera_id=view, video=path))
     return evs, skipped
 
 
@@ -335,8 +330,9 @@ def run(a, notations):
                                 else cctv_loader.fingerprint(a.cctv_root, a.cctv_split)),
             "pad_sec": a.pad_sec, "clip_frames": a.clip_frames, "max_side": a.max_side, "tol_sec": a.tol_sec,
             "clip_max_tokens": a.clip_max_tokens, "timeout": a.timeout, "repeat": a.repeat, "limit": a.limit,
-            "label_fps": LABEL_FPS,
-            "assumptions": {"label_time": "evidence_text 의 '프레임 범위' / 30 (제공처 문서 미확인)",
+            "label_fps": "auto (E0-1 의 cctv_loader.view_fps)",
+            "event_label_fps": {e["event_id"]: e["label_fps"] for e in evs},
+            "assumptions": {"label_time": "evidence_text 의 '프레임 범위' / 영상 fps (제공처 문서 미확인)",
                             "window": "라벨 시작-pad ~ 라벨 끝+pad (명세의 clip 구간 공식이 아님)",
                             "rule_time": "규칙 충족 시각은 프롬프트에 넣지 않음",
                             "model_time": "timeline 첫 항목 = 시작, 마지막 항목 = 끝",
