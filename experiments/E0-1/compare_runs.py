@@ -82,9 +82,13 @@ def main():
         P.append("※ 입력 중 --mock 실행이 있다. 응답이 가짜라 이 표는 배관 확인용이며 결과가 아니다.")
     P.append(f"입력 종류: A={ma.get('input_kind')}, B={mb.get('input_kind')}  /  repeat: A={ma.get('repeat')}, B={mb.get('repeat')}")
     P.append(f"서버 메모: A={ma.get('serving_note')} (gpu {ma.get('gpu')}), B={mb.get('serving_note')} (gpu {mb.get('gpu')})")
-    for k in ("label_fps", "window_sec", "fps", "max_side", "model"):
+    for k in ("label_fps", "window_sec", "fps", "max_side", "model", "clip_frames", "dwell_sec", "tol_sec", "max_tokens",
+              "dataset_version", "datasets", "limit", "prompt_version"):
         if ma.get(k) != mb.get(k):
             P.append(f"! 두 실행의 {k} 가 다르다: A={ma.get(k)}, B={mb.get(k)} (같은 입력이 아니면 비교가 성립하지 않는다)")
+    for name, only in ((a.label_a, sorted(set(ra) - set(rb))), (a.label_b, sorted(set(rb) - set(ra)))):
+        if only:
+            P.append(f"! {name} 에만 있는 (event_id, rep) {len(only)}건(비교에서 빠짐): " + "; ".join(f"{e} rep{r}" for e, r in only))
     P.append(f"비교 쌍: 교차 {len(cross)}, 반복(A 안) {len(wa)}, 반복(B 안) {len(wb)}. 합격선 없음, 판정하지 않음.")
     P.append("")
     P.append(f"| 필드 | 교차 일치 ({a.label_a} vs {a.label_b}) | 반복 일치 ({a.label_a} 안) | 반복 일치 ({a.label_b} 안) |")

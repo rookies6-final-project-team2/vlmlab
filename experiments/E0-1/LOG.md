@@ -53,3 +53,13 @@
 ## 2026-12-22 프롬프트 튜닝 예정에 따른 튜닝용 범위  (결정 기록, 실측 없음)
 - 사용자: E0-1 에서 프롬프트를 고칠 예정. 모델 가중치는 학습시키지 않는다.
 - 따라서 튜닝용은 TL 중 VL 과 같은 날짜·CCTV 배치에서 10분 이내에 찍힌 장면을 뺀 769장면, 평가용은 VL. 카메라는 두 쪽이 같으므로 결과에 함께 적는다.
+
+## 2026-12-22 PR #61 리뷰 지적 수정, is_person 정확도·프롬프트 선택·다각도 로더 추가  (mock 배관 점검만, 실측 없음)
+- 리뷰 1: clip 프레임 샘플링이 bbox 붙은 프레임을 버릴 수 있었다(lo_e1281 c1 18장 중 bbox 2장, 4장 샘플이면 0장). 처음·끝과 bbox 프레임을 먼저 남기게 바꿨고, 4장으로도 bbox 2장이 남아 200 인 것을 확인. 호출·summary.csv 에 보낸 장수와 bbox 장수를 남긴다. clip 실패로 quick 판정이 쓰인 건은 summary.txt 에 따로 적는다.
+- 리뷰 2·3: compare_runs.py 가 clip_frames·dwell_sec·tol_sec·max_tokens·dataset_version·datasets·limit·prompt_version 차이를 경고하고, 한쪽에만 있는 (event_id, rep)를 출력한다.
+- 작은 것: --repeat 1 미만 거부, 데이터셋 해시의 경로를 as_posix 로 통일(이전 run 의 sha1 과는 달라진다).
+- 지표: 유형별 is_person 정확도(8.1). 배회·쓰러짐 오탐은 사람일 수 있어 extra-csv 의 is_person 열이 없으면 '모름'으로 뺀다.
+- 프롬프트: prompts.py 에 변형을 두고 --prompt-version 으로 고른다. 지금은 공용 기본(mock-v0.2) 하나뿐이고 변형은 아직 없다.
+- 로더: cctv_loader.py, --dataset cctv --cctv-root --cctv-split --video-cache --limit. 라벨 zip 은 메모리에서 읽고 영상은 필요한 파일만 임시 폴더에 푼다. Training 은 VL 과 10분 이내 촬영 327장면을 빼 769장면(실제 라벨로 확인).
+- 확인: py_compile, --mock 으로 sample2·cctv 실행, compare 경고·빠진 키 출력, --resume 점검 재실행.
+- 확인하지 못한 것: 다각도 원천 영상은 아직 받지 않아, 영상은 1920×1080 검은 가짜 영상을 zip 에 넣어 점검했다. 실제 zip 안의 폴더 구조·분할 압축 여부는 받은 뒤 확인해야 한다. 실서버 미확인.

@@ -45,11 +45,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from vlm import contract, core, dataset, judge  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import cctv_loader  # noqa: E402
+import prompts  # noqa: E402
 
 BASE_TS_MS = 1_700_000_000_000  # 영상 0초에 대응하는 가짜 epoch ms (시각 계산용 기준, 의미 없음)
 SUMMARY_COLS = ["event_id", "rep", "source", "type", "truth", "clip_called", "quick_http", "clip_http",
                 "quick_is_person", "quick_confidence", "clip_is_false_positive", "clip_dispatch_needed",
-                "clip_needs_more_frames", "clip_confidence", "vlm_says_fp", "decided_by", "error", "note"]
+                "clip_needs_more_frames", "clip_confidence", "vlm_says_fp", "decided_by", "clip_fallback", "clip_frames_sent", "clip_bbox_frames", "person_truth", "error", "note"]
 
 
 # --------------------------------------------------------------------------- 이벤트 목록
@@ -65,7 +68,7 @@ def dataset_fingerprint(root):
     """8.6 의 '데이터셋 버전': Sample2 라벨·영상 파일의 (상대 경로, 크기) 목록 해시. 파일은 읽지 않고 stat 만 한다."""
     import hashlib
     base = Path(root) / "Sample2"
-    items = sorted((str(p.relative_to(base)), p.stat().st_size) for p in base.rglob("*") if p.is_file())
+    items = sorted((p.relative_to(base).as_posix(), p.stat().st_size) for p in base.rglob("*") if p.is_file())
     return {"dataset": "Sample2", "files": len(items), "sha1": hashlib.sha1(json.dumps(items).encode()).hexdigest()[:12]}
 
 
@@ -86,10 +89,34 @@ def sample2_events(root, label_fps):
             info = dataset.video_info(video)
             boxes = [{"t_sec": r["t_sec"], "bbox": dataset.bbox_norm(r["bbox_px"], info["width"], info["height"])}
                      for r in rows]
-            evs.append({"event_id": eid, "source": "Sample2", "type": s["type"], "truth": "진짜", "video": video,
+            evs.append({"event_id": eid, "source": "Sample2", "type": s["type"], "truth": "진짜", "person_truth": True,
+                        "video": video,
                         "boxes": boxes, "started_sec": boxes[0]["t_sec"], "track_id": int(next(iter(tids))),
                         "camera_id": view, "note": "started_sec=첫 근거 frame_id/label_fps (입력 위치, 정답 시각 아님)"})
     return evs, skipped
+
+
+def person_truth(truth, etype, given=None):
+    """대상이 실제 사람인지의 정답. 진짜 이벤트는 사람, 침입·이탈 오탐은 사람 아님. 배회·쓰러짐 오탐은 사람이 앉는 등일 수 있어
+    extra-csv 의 is_person 열(true/false)이 없으면 모름(None)."""
+    if given:
+        return given.strip().lower() == "true"
+    if truth == "진짜":
+        return True
+    return False if etype in ("intrusion", "leaving") else None
+
+
+def sample_keep_bbox(frames, n):
+    """[(ts, jpg, bbox|None)] 에서 n장: 처음·끝과 bbox 가 붙은 프레임을 먼저 남기고 나머지를 균등하게 채운다."""
+    if len(frames) <= n:
+        return frames
+    idx = list(range(len(frames)))
+    with_box = [i for i in idx if frames[i][2] is not None]
+    keep = set(core.uniform_sample(with_box, max(n - 2, 1))) | {0, len(frames) - 1}
+    rest = [i for i in idx if i not in keep]
+    if n > len(keep):
+        keep |= set(core.uniform_sample(rest, n - len(keep)) if n - len(keep) > 1 else [rest[len(rest) // 2]])
+    return [frames[i] for i in sorted(keep)[:n]]
 
 
 def extra_events(csv_path, root):
@@ -100,7 +127,8 @@ def extra_events(csv_path, root):
             evs.append({"event_id": r["event_id"], "source": "extra", "type": r["type"], "truth": r["truth"],
                         "video": Path(root) / r["video"], "boxes": [{"t_sec": 0.0, "bbox": bb}],
                         "started_sec": float(r["started_sec"]), "track_id": 1, "camera_id": "c1",
-                        "note": r.get("note", ""), "static_bbox": True})
+                        "note": r.get("note", ""), "static_bbox": True,
+                        "person_truth": person_truth(r["truth"], r["type"], r.get("is_person"))})
     return evs
 
 
@@ -139,14 +167,20 @@ def judge_event(ev, a, cfg):
         src_all = dataset.make_frame_source(ev["video"], boxes, base_ts_ms=BASE_TS_MS, fps=a.fps,
                                             max_side=a.max_side, tol_sec=a.tol_sec)
         # 서버의 이미지 수 한도(E4 스모크 값 16장)를 넘지 않게 균등 샘플링한다. 프레임 수는 명세 미정(7장)이라 러너 설정.
-        src = lambda req: core.uniform_sample(src_all(req), a.clip_frames)  # noqa: E731
+        sent = {}
+
+        def src(req):
+            got = sample_keep_bbox(src_all(req), a.clip_frames)
+            sent.update(n=len(got), box=sum(f[2] is not None for f in got))
+            return got
         req_c = dict(base_req, stage="clip", entered_at=started_ts - round(dwell * 1000), camera_id=ev["camera_id"],
                      clip={"start_ts": BASE_TS_MS + round(start * 1000), "end_ts": BASE_TS_MS + round(end * 1000)},
                      frames=[{"ts": started_ts, "objects": [{"track_id": ev["track_id"], "bbox": box}]}])
         code, body = judge.judge(req_c, cfg, load_image=lambda f: b"", frame_source=src, timeout=a.timeout,
                                  quick_max_tokens=a.quick_max_tokens, clip_max_tokens=a.clip_max_tokens)
         out.append({"stage": "clip", "http": code, "response": body,
-                    "window_sec": [round(start, 3), round(end, 3)], "dwell_sec": dwell})
+                    "window_sec": [round(start, 3), round(end, 3)], "dwell_sec": dwell,
+                    "frames_sent": sent.get("n"), "bbox_frames": sent.get("box")})
     return out
 
 
@@ -217,7 +251,28 @@ def summarize(rows, skipped, mock):
     if failed:
         P.append("")
         P.append("판정 실패: " + "; ".join(f"{r['event_id']} ({str(r['error'])[:80]})" for r in failed))
-    if skipped:
+    fallback = [r for r in rows if r["clip_fallback"]]
+    if fallback:
+        P.append("")
+        P.append(f"clip 실패 -> quick 판정으로 대체 {len(fallback)}건(위 배회·쓰러짐 지표에 quick 기준이 섞임): "
+                 + "; ".join(f"{r['event_id']} ({str(r['error'])[:80]})" for r in fallback))
+    P.append("")
+    P.append("| 유형 | is_person 정확도 (quick, 분자/분모) | 사람 정답 모름(제외) |")
+    P.append("|---|---|---|")
+    for t in contract.TYPE_EN_TO_KO:
+        g = [r for r in rows if r["type"] == t]
+        if not g:
+            continue
+        known = [r for r in g if r["person_truth"] != ""]
+        P.append(f"| {contract.TYPE_EN_TO_KO[t]} | {rate(sum(r['quick_is_person'] == r['person_truth'] for r in known), len(known))} "
+                 f"| {len(g) - len(known)} |")
+    if len(skipped) > 20:
+        reasons = {}
+        for s in skipped:
+            reasons[s["reason"].split(":")[0]] = reasons.get(s["reason"].split(":")[0], 0) + 1
+        P.append("")
+        P.append("제외한 이벤트(사유별 건수, 목록은 meta.json): " + ", ".join(f"{k} {v}" for k, v in reasons.items()))
+    elif skipped:
         P.append("")
         P.append("제외한 이벤트: " + "; ".join(f"{s['event_id']} ({s['reason']})" for s in skipped))
     return "\n".join(P)
@@ -254,6 +309,13 @@ def build_parser():
     ap.add_argument("--serving-note", default=None,
                     help="서버 조건 메모(예: 추측 디코딩 옵션 유무, 컨테이너 이름). meta.json 에 그대로 기록")
     ap.add_argument("--results-root", default=str(ROOT / "experiments" / "E0-1" / "results"))
+    ap.add_argument("--dataset", choices=["sample2", "cctv"], default="sample2", help="입력 데이터. cctv = 다각도 CCTV 생활안전(AI Hub)")
+    ap.add_argument("--cctv-root", default=None, help="다각도 데이터의 '2.데이터(NIA)' 폴더(읽기만 함)")
+    ap.add_argument("--cctv-split", choices=["Training", "Validation"], default="Training",
+                    help="Training = 프롬프트 튜닝용(평가용과 10분 이내 촬영 제외), Validation = 평가용(프롬프트 확정 뒤에)")
+    ap.add_argument("--video-cache", default=None, help="zip 안의 영상을 풀어 둘 임시 폴더(datasets/ 밖)")
+    ap.add_argument("--limit", type=int, default=None, help="cctv: 유형별로 앞(장면 ID 순)에서 쓸 장면 수")
+    ap.add_argument("--prompt-version", default=None, help="prompts.py 의 프롬프트 이름(없으면 공용 기본)")
     ap.add_argument("--resume", default=None, metavar="RUN_DIR",
                     help="끝나지 않은 run 폴더(summary.csv·meta.json 없음)를 이어서 실행. 처음과 같은 인자를 다시 줘야 하고 다르면 거부. "
                          "끝난 (이벤트, 회차) 묶음은 건너뛰고, 연결 실패(503·504)나 덜 쓰인 묶음은 다시 부름. --queue 와 함께면 큐 폴더")
@@ -291,6 +353,10 @@ def make_row(ev, rep, calls):
             "clip_needs_more_frames": nz(cr.get("needs_more_frames")),
             "clip_confidence": nz(cr.get("confidence")),
             "vlm_says_fp": nz(v), "decided_by": by or "",
+            "clip_fallback": by == "quick" and any(c["stage"] == "clip" for c in calls),
+            "clip_frames_sent": nz(next((c.get("frames_sent") for c in calls if c["stage"] == "clip"), None)),
+            "clip_bbox_frames": nz(next((c.get("bbox_frames") for c in calls if c["stage"] == "clip"), None)),
+            "person_truth": nz(ev.get("person_truth")),
             "error": "; ".join(f"{c['stage']}: {c.get('error') or c['response'].get('error', c['response'])}"
                                for c in calls if c.get("http") != 200),
             "note": ev["note"]}
@@ -348,7 +414,11 @@ def prepare_resume(out, saved):
 
 def run_one(a, on_start=None):
     """설정 1개를 실행한다. 반환 (상태, 폴더): 상태는 done | interrupted(연결 실패 연속) | stopped(Ctrl-C). 끝나야만 summary.csv·meta.json 을 쓴다."""
-    evs, skipped = sample2_events(a.datasets_root, a.label_fps)
+    prompts.apply(a.prompt_version)
+    if a.dataset == "cctv":
+        evs, skipped = cctv_loader.events(a.cctv_root, a.cctv_split, a.label_fps, a.video_cache, a.limit)
+    else:
+        evs, skipped = sample2_events(a.datasets_root, a.label_fps)
     if a.extra_csv:
         evs += extra_events(a.extra_csv, a.datasets_root)
     if not evs:
@@ -420,11 +490,14 @@ def run_one(a, on_start=None):
                            "elapsed_sec 은 마지막 실행분만의 시간"}
     meta = {"experiment": "E0-1", "run_id": a.run_id, "mock": a.mock, "git_rev": git_rev(),
             "input_kind": "라벨 bbox 입력 기준(이상적 입력)", "model": cfg["model"], "base": a.base,
-            "prompt_version": core.PROMPT_VERSION, "datasets": ["Sample2"] + (["extra-csv"] if a.extra_csv else []),
+            "prompt_version": core.PROMPT_VERSION,
+            "datasets": ["Sample2" if a.dataset == "sample2" else f"cctv-{a.cctv_split}"] + (["extra-csv"] if a.extra_csv else []),
+            "limit": a.limit,
             "label_fps": a.label_fps,
-            "label_fps_note": "근거 frame_id 의 fps 는 미확정, 시점별로 다를 수 있음. 15fps 는 lo_e1281 c1 영상 1개로 한 추정이고 "
-                              "반례 3건(lo_e1281 c2, bl_e0272 c1·c2: frame_id/15 가 영상 길이 초과)이 있다. 입력 구간 위치에만 사용, 정답 시각 아님",
-            "dataset_version": dataset_fingerprint(a.datasets_root),
+            "label_fps_note": "근거 frame_id 의 fps 는 제공처 문서로 확인하지 못함. 영상 메타는 30fps(Sample2 6개 확인)이고 다각도 라벨에 frame_id/15 가 "
+                              "영상 길이를 넘는 시점이 많아 15fps 는 맞지 않는다. 입력 구간 위치에만 사용, 정답 시각 아님",
+            "dataset_version": (dataset_fingerprint(a.datasets_root) if a.dataset == "sample2"
+                                else cctv_loader.fingerprint(a.cctv_root, a.cctv_split)),
             "model_revision": a.model_revision, "precision": a.precision, "serving_image": a.serving_image,
             "clip_frames": a.clip_frames, "dwell_sec": a.dwell_sec,
             "assumptions": {"is_ir": False, "rule": "{} (엔진 규칙 값 없음, 공용 코드가 프롬프트에 쓰지 않음)",
@@ -459,6 +532,10 @@ def check_args(a):
             if v is None]
     if not a.mock and not a.model:
         miss.append("--model (--mock 이면 생략 가능)")
+    if a.dataset == "cctv" and not a.cctv_root:
+        miss.append("--cctv-root")
+    if a.repeat < 1:
+        miss.append("--repeat 는 1 이상")
     return miss
 
 
