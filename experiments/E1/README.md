@@ -11,8 +11,10 @@
 |---|---|---|---|---|
 | `qwen3-vl-4b` (기준선) | Qwen3-VL | 4.44B | 해당 없음 | E4-1에서 확인 |
 | `qwen3.5-4b` | Qwen3.5 | 4.66B | 요청에 `enable_thinking=false` | 미확인 |
-| `qwen2.5-vl-3b` | Qwen2.5-VL | 3.75B | 해당 없음 | 미확인 |
-| `gemma-4-e4b` | Gemma 4 | 8.00B | 요청에 `enable_thinking=false` | 미확인, BF16은 16GB에 안 들어갈 것으로 추정 |
+| `qwen2.5-vl-3b` | Qwen2.5-VL | 3.75B | 해당 없음 | 미확인. 연구용 라이선스(상업 이용 제한) |
+| `gemma-4-e2b` | Gemma 4 | 5.12B | 요청에 `enable_thinking=false` | 미확인 |
+
+비교 모델과 크기는 2026-12-22 결정. Qwen2.5-VL 7B와 Gemma 4 E4B는 5080 16GB에 원본 정밀도로 안 올라갈 것으로 추정해 뺐다(파일 크기로 계산, 서버에서 띄워 본 것은 아님).
 
 ## 실행
 서버는 사람이 5080만 지정해 모델 하나씩 띄운다(`gpu=all` 금지, 추측 디코딩 끔). `--served-model-name`은 프로필의 `served` 값.
@@ -30,5 +32,5 @@ python experiments/E1/e1_runner.py --profile qwen3-vl-4b --run-id e1-run01 --moc
 - `label_fps`, `window_sec`, 침입·이탈 판정 기준
 
 ## 정해야 할 것
-- 비교 모델 목록과 크기(특히 Qwen2.5-VL, Gemma 4)
+- Qwen2.5-VL 3B 라이선스로 채택까지 가능한지
 - bbox 좌표 표기: 지금은 모든 모델에 0~1000 상대 좌표를 같게 준다("같은 입력"). 계열마다 원래 쓰는 표기가 다를 수 있어 결과에 함께 적는다.
