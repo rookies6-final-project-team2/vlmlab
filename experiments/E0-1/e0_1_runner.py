@@ -10,7 +10,8 @@
 입력: Sample2 근거 bbox(라벨), 선택적으로 --extra-csv(오탐 등 라벨을 따로 붙인 영상). 이 결과는 "라벨 bbox 입력 기준
 (이상적 입력)"이다. 엔진 입력(E0-2)과 한 표에 섞지 않는다. datasets/ 는 읽기만 한다.
 
-정하지 않은 것(명세 미정, 인자로 받는다): --label-fps(근거 frame_id 의 fps, 15fps 추정은 미확정), --window-sec(clip 길이 N).
+정하지 않은 것(명세 미정, 인자로 받는다): --window-sec(clip 길이 N).
+--label-fps auto: 근거 frame_id 의 기준이 시점마다 30fps·15fps 로 섞여 있어 시점별로 판정한다(cctv_loader.view_fps).
   label-fps 로 만든 시각은 정답 이벤트 시각이 아니라 입력 구간을 잡는 위치일 뿐이다.
 
 --mock 은 모델 호출만 가짜 응답으로 바꿔 배관(영상 읽기·요청 조립·판정·집계·저장)이 도는지 본다. mock 결과는 결과가 아니다.
@@ -19,8 +20,8 @@
   video 는 --datasets-root 기준 상대 경로. bbox 는 영상 내내 같은 값으로 쓴다.
 
 사용 예
-  python experiments/E0-1/e0_1_runner.py --run-id e0-1-run01 --mock --label-fps 15 --window-sec 3
-  python experiments/E0-1/e0_1_runner.py --run-id e0-1-run02 --base http://127.0.0.1:8000/v1 --model qwen3-vl-4b --label-fps 15 --window-sec 3
+  python experiments/E0-1/e0_1_runner.py --run-id e0-1-run01 --mock --label-fps auto --window-sec 3
+  python experiments/E0-1/e0_1_runner.py --run-id e0-1-run02 --base http://127.0.0.1:8000/v1 --model qwen3-vl-4b --label-fps auto --window-sec 3
 
 끊긴 run 이어하기: 서버·터널이 끊겨 중단되면(연결 실패 503·504 가 --max-consecutive-fail 번 연속이거나 Ctrl-C) 폴더에 calls.jsonl 과
   run_args.json 만 남는다(summary.csv·meta.json 은 끝에서 한 번만 씀). 서버를 다시 연 뒤 처음과 같은 인자에 --resume <그 폴더> 를 붙인다.
@@ -83,18 +84,23 @@ def sample2_events(root, label_fps):
         label = dataset.load_json(s["label"])
         for view, video in s["videos"].items():
             eid = f"Sample2:{s['id']}:{view}"
-            rows = dataset.evidence_boxes(label, view, label_fps=label_fps)
+            rows = dataset.evidence_boxes(label, view, label_fps=1.0)  # obj_id 확인용. 시각은 아래에서 다시 계산
             tids = {str(r["obj_id"]) for r in rows}
             if len(tids) != 1 or "," in next(iter(tids)):
                 skipped.append({"event_id": eid, "reason": f"obj_id 가 하나가 아님: {sorted(tids)}"})
                 continue
             info = dataset.video_info(video)
+            fps = cctv_loader.view_fps(label, view, info["fps"], label_fps)
+            if fps is None:
+                skipped.append({"event_id": eid, "reason": cctv_loader.UNDECIDED})
+                continue
+            rows = dataset.evidence_boxes(label, view, label_fps=fps)
             boxes = [{"t_sec": r["t_sec"], "bbox": dataset.bbox_norm(r["bbox_px"], info["width"], info["height"])}
                      for r in rows]
             evs.append({"event_id": eid, "source": "Sample2", "type": s["type"], "truth": "진짜", "person_truth": True,
                         "video": video,
                         "boxes": boxes, "started_sec": boxes[0]["t_sec"], "track_id": int(next(iter(tids))),
-                        "camera_id": view, "note": "started_sec=첫 근거 frame_id/label_fps (입력 위치, 정답 시각 아님)"})
+                        "camera_id": view, "note": f"started_sec=첫 근거 frame_id/{fps:g} (입력 위치, 정답 시각 아님)"})
     return evs, skipped
 
 
@@ -290,7 +296,8 @@ def build_parser():
     ap.add_argument("--key", default=None)
     ap.add_argument("--datasets-root", default=str(ROOT / "datasets"), help="datasets/ 위치 (읽기만 함)")
     ap.add_argument("--extra-csv", default=None, help="오탐 등 라벨을 따로 붙인 영상 목록 (열은 위 설명)")
-    ap.add_argument("--label-fps", type=float, default=None, help="Sample2 근거 frame_id 의 fps (미정, 추정값을 넘기면 meta 에 기록)")
+    ap.add_argument("--label-fps", type=lambda v: v if v == "auto" else float(v), default=None,
+                    help="근거 frame_id 의 fps. auto = 시점마다 판정하고 판정 못 하는 시점은 제외(권장). 숫자면 모든 시점에 같은 값")
     ap.add_argument("--window-sec", type=float, default=None, help="clip 구간 길이 N초 (E7 에서 정함, 미정)")
     ap.add_argument("--fps", type=float, default=1.0, help="clip 프레임 추출 fps (러너 설정, 명세 값 아님)")
     ap.add_argument("--max-side", type=int, default=640, help="이미지 긴 변 (러너 설정, E5 에서 정함)")
@@ -497,7 +504,9 @@ def run_one(a, on_start=None):
             "datasets": ["Sample2" if a.dataset == "sample2" else f"cctv-{a.cctv_split}"] + (["extra-csv"] if a.extra_csv else []),
             "limit": a.limit,
             "label_fps": a.label_fps,
-            "label_fps_note": "근거 frame_id 의 fps 는 미확정(제공처 문서로 확인하지 못함). 입력 구간 위치에만 사용, 정답 시각 아님. "
+            "label_fps_note": ("auto: 시점마다 근거 문장의 프레임 범위로 영상 fps 또는 그 절반을 판정, 못 하는 시점은 제외(명세에 없는 방법). "
+                               if a.label_fps == "auto" else "모든 시점에 같은 값을 씀(시점마다 기준이 섞여 있어 일부 bbox 시각이 틀릴 수 있음). ")
+                              + "frame_id 의 fps 는 제공처 문서로 확인하지 못함. 입력 구간 위치에만 사용, 정답 시각 아님. "
                               + ("Sample2 영상 6개의 메타는 30fps" if a.dataset == "sample2" else "받은 영상의 fps 메타와 대조 필요"),
             "dataset_version": (dataset_fingerprint(a.datasets_root) if a.dataset == "sample2"
                                 else cctv_loader.fingerprint(a.cctv_root, a.cctv_split)),
