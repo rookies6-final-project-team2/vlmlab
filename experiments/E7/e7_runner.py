@@ -16,11 +16,12 @@ truncated=True 로 적고, 조합 비교 표는 모든 조합에서 잘리지 �
 E0-1 러너의 인자를 그대로 쓰되 --window-sec 대신 --n-list 를 쓰고, --queue·--resume 은 지원하지 않는다.
   --plan 은 모델을 부르지 않고 조합별 구간(잘림·서로 다른 입력 수)만 출력한다.
   --mock 은 모델 호출만 가짜로 바꿔 배관을 본다. mock 결과는 결과가 아니다.
+  --label-fps auto 를 쓴다: 근거 frame_id 의 기준이 시점마다 30fps·15fps 로 섞여 있어 시점별로 판정하고, 못 하는 시점은 제외한다.
 
 사용 예
-  python experiments/E7/e7_runner.py --plan --label-fps 15
-  python experiments/E7/e7_runner.py --run-id e7-mock01 --mock --label-fps 15
-  python experiments/E7/e7_runner.py --run-id e7-run01 --model qwen3-vl-4b --label-fps <확정값> --dwell-sec <값> --gpu 0
+  python experiments/E7/e7_runner.py --plan --label-fps auto
+  python experiments/E7/e7_runner.py --run-id e7-mock01 --mock --label-fps auto
+  python experiments/E7/e7_runner.py --run-id e7-run01 --model qwen3-vl-4b --label-fps auto --dwell-sec <값> --gpu 0
 """
 from __future__ import annotations
 
@@ -285,7 +286,10 @@ def run(a):
                         + (["extra-csv"] if a.extra_csv else []),
             "dataset_version": (e01.dataset_fingerprint(a.datasets_root) if a.dataset == "sample2"
                                 else cctv_loader.fingerprint(a.cctv_root, a.cctv_split)),
-            "label_fps": a.label_fps, "label_fps_note": "근거 frame_id 의 fps 는 미확정. started_at 위치에만 사용",
+            "label_fps": a.label_fps,
+            "label_fps_note": ("auto: 시점마다 근거 문장의 프레임 범위로 영상 fps 또는 그 절반을 판정, 못 하는 시점은 제외(명세에 없는 방법). "
+                               if a.label_fps == "auto" else "모든 시점에 같은 값을 씀(시점마다 기준이 섞여 있어 일부 시각이 틀릴 수 있음). ")
+                              + "frame_id 의 fps 는 제공처 문서로 확인하지 못함. started_at 위치에만 사용, 정답 시각 아님",
             "n_list": a.n_list, "pre_cap_list": a.cap_list, "dwell_sec": a.dwell_sec,
             "dwell_note": "라벨에 체류 시간이 없다. 없으면 core 의 유형별 기본값(규칙 값 아님)",
             "rejudge": "끔(구현하지 않음, attempt=1)", "clip_frames": a.clip_frames, "fps": a.fps,
