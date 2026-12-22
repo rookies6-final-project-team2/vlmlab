@@ -22,7 +22,7 @@ AIVIS VLM 파트 공용 코드(`vlm/`)와 실험·지연 측정 도구 (12/09 �
 
 | 실험 | 폴더 | 상태 | 기록 |
 |---|---|---|---|
-| E4 1차 | `experiments/E4/` | 5080 서버에서 Docker(rootless)로 run01~run12 완료(한 줄·동시 전송, 우선순위, 캐시 끔, 12/17 split·추측 디코딩). 처리 분리 방식은 큐 분리(5080 한 서버 동시 전송) 채택(`experiments/adopted.yaml`). 합격선 미정이라 합격 판정 없음 | `experiments/E4/LOG.md`, 결과 `experiments/E4/results/` |
+| E4-1 | `experiments/E4-1/` | 5080 서버에서 Docker(rootless)로 run01~run12 완료(한 줄·동시 전송, 우선순위, 캐시 끔, 12/17 split·추측 디코딩). 처리 분리 방식은 큐 분리(5080 한 서버 동시 전송) 채택(`experiments/adopted.yaml`). 합격선 미정이라 합격 판정 없음 | `experiments/E4-1/LOG.md`, 결과 `experiments/E4-1/results/` |
 | E0-2 | (폴더 없음) | 시작 전(엔진 연계) | - |
 | E0-1 | `experiments/E0-1/` | 러너(Sample2·다각도 CCTV 입력, 영상 고르기)는 `main`에 있고 mock 점검까지(실측 없음, mock 값은 결과로 쓰면 안 됨). 본 측정 목표 12/30까지 | `experiments/E0-1/LOG.md` |
 | E1·E3·E7 | (`main`에 없음) | 러너만 준비, 실측 없음. draft PR(E1 #66, E3 #69, E7 #68)로 머지 보류, 앞 실험 결정 뒤 하나씩 반영. E1은 12/30까지, E3·E7은 1/4~1/8 목표 | 각 `exp/*` 브랜치 |
@@ -47,7 +47,7 @@ AIVIS VLM 파트 공용 코드(`vlm/`)와 실험·지연 측정 도구 (12/09 �
 | E5 | 전부(VLM 서버 설정) | 없음 | 없음 |
 | E6 | 조건부(합격선 미달일 때만) | 없음 | 없음 |
 
-브랜치도 단계마다 하나씩 둔다: E0는 `exp/E0-1`, `exp/E0-2`(기존 `exp/E0`는 지우지 않는다). 나머지 실험은 실험당 하나다. `LOG.md` 항목 제목과 결과 폴더의 run-id에도 단계를 쓴다(`experiments/README.md`).
+브랜치도 단계마다 하나씩 둔다: E0는 `exp/E0-1`, `exp/E0-2`(옛 `exp/E0`는 태그 `exp-E0-done`). 나머지 실험은 실험당 하나다. `LOG.md` 항목 제목과 결과 폴더의 run-id에도 단계를 쓴다(`experiments/README.md`).
 
 ### 일정 (원래 계획 -> 당기기)
 `[x]`는 끝난 것, `[ ]`는 남은 것이다. 괄호 안 날짜는 원래 계획.
@@ -65,7 +65,7 @@ AIVIS VLM 파트 공용 코드(`vlm/`)와 실험·지연 측정 도구 (12/09 �
 **12/14~12/18** (원래 12/19)
 - [x] **E4 1차**: VLM 단독 지연, 워스트 케이스, 카메라 1·2·4대 가정 부하
   - [x] primary test (예비 측정, serial·concurrent, 12/09, 결과 폴더 `20261209_170845_run01`은 12/14에 레포에서 제거함(내용은 커밋 `2dab931`의 `results/E4/past/`에 있다). 폴더 이름의 run01은 옛 이름이다)
-  - [x] Docker(rootless) 정식 재측정 run01·run02-prio-off·run03-prio-on (12/11, `experiments/E4/results/`, `exp/E4` 브랜치. 12/15에 루트 `results/E4/`에서 옮김). 12/10 podman 측정도 같이 12/14에 레포에서 제거함(내용은 커밋 `2dab931`의 `results/E4/past/`에 있다)
+  - [x] Docker(rootless) 정식 재측정 run01·run02-prio-off·run03-prio-on (12/11, `experiments/E4-1/results/`, `exp/E4-1` 브랜치. 12/15에 루트 `results/E4/`에서 옮김). 12/10 podman 측정도 같이 12/14에 레포에서 제거함(내용은 커밋 `2dab931`의 `results/E4/past/`에 있다)
   - [x] split 측정 (12/17, run09~run11): 4대 최악 조건 p50 quick 1.46초·clip 5.89초(quick 4060 Ti + clip 5080), 5080 한 서버는 quick 0.42초·clip 5.90초. 엔진 영향은 split·5080 단독 구성에서 미확인. 4060 Ti를 다시 쓰려면 팀과 먼저 정함(`experiments/README.md`)
 - [ ] **E0-1** 시작 (라벨 bbox 입력, 오탐 제거율·VLM 미탐률)
   - [x] 러너 작성(`experiments/E0-1/e0_1_runner.py`)과 mock 배관 점검(12/15, 실측 없음)
@@ -73,7 +73,7 @@ AIVIS VLM 파트 공용 코드(`vlm/`)와 실험·지연 측정 도구 (12/09 �
 
 **12/19**
 - [ ] 3차 멘토링 브리핑에 E4 1차 결과
-- [x] 처리 분리 방식 결정 (결정 #11): 큐 분리. 5080 한 서버에 quick·clip 동시 전송(2026-12-22 VLM 파트 채택, 근거 `experiments/E4/LOG.md`)
+- [x] 처리 분리 방식 결정 (결정 #11): 큐 분리. 5080 한 서버에 quick·clip 동시 전송(2026-12-22 VLM 파트 채택, 근거 `experiments/E4-1/LOG.md`)
 
 **12/22~12/24** (원래 1/9)
 - [ ] **E1** 모델 비교
@@ -111,7 +111,7 @@ AIVIS VLM 파트 공용 코드(`vlm/`)와 실험·지연 측정 도구 (12/09 �
 **완료**
 - [x] `mock/` -> `vlm/` 패키지 정리, API 계약 모듈(`vlm/contract.py`)과 요청 1건 판정(`vlm/judge.py`, quick·clip) 추가
 - [x] 공통 코드 단위 테스트 `tests/` (`python -m unittest discover -s tests -t .`)
-- [x] E0 드라이런을 `experiments/E0/`로, E4 러너를 `experiments/E4/`로 분리 (12/15 E0는 `experiments/E0-1/`로 이동)
+- [x] E0 드라이런을 `experiments/E0/`로, E4 러너를 `experiments/E4-1/`로 분리 (12/15 E0는 `experiments/E0-1/`로 이동)
 
 **남은 것**
 - [ ] 1. 이벤트 시각 지정 옵션 추가(`--started-at-sec`, `--entered-at-sec`). 지금은 영상 끝쪽을 잘라 쓰므로 이벤트가 영상 중간이면 clip 구간이 어긋난다.
@@ -121,7 +121,7 @@ AIVIS VLM 파트 공용 코드(`vlm/`)와 실험·지연 측정 도구 (12/09 �
 - [ ] 5. 실험 기록 메타데이터를 결과 JSON에 자동 기록(모델 이름·리비전 해시, 정밀도, 서빙 이미지 태그·옵션, 프롬프트 버전, 입력 구성, 데이터셋 버전, GPU, 로그 위치. 명세 8.6). 결과는 `experiments/<실험>/results/<날짜>_<run-id>/`에 실행 한 번당 폴더 하나로 추가만 하고(E4는 이행 전이라 `results/E4/`)(`experiments/README.md`), 영상·대용량 파일은 `.gitignore`. 지금은 E4 러너가 `meta.json`에 일부만 기록하고 모델 리비전·정밀도·서빙 태그는 비워 둔다.
 - [ ] 6. 시간 표기 T0~T3 프롬프트 변형(E3), 입력 형태 변형(E2: 원본+좌표 / bbox 합성 / 크롭 / 전체+크롭), 프레임 수·해상도 옵션(E5).
 - [ ] 7. 부하 모드(E4)
-  - [x] 카메라 1·2·4대 가정 동시 요청과 clip 처리 중 quick 몰림(워스트 케이스): `experiments/E4/e4_1_latency.py` (run01은 serial·concurrent)
+  - [x] 카메라 1·2·4대 가정 동시 요청과 clip 처리 중 quick 몰림(워스트 케이스): `experiments/E4-1/e4_1_latency.py` (run01은 serial·concurrent)
   - [ ] `nvidia-smi` 피크 VRAM 로깅
   - [ ] 엔진(YOLO26s)과 동시 가동 (C, 연계 확인)
   - [x] split(quick·clip 서버 분리) 실측 (12/17)

@@ -255,7 +255,7 @@ GPU 지정(12/15, 모든 실험 공통): 서버 GPU는 2장이다(5080 = 호스�
 
 **서빙 구성(제안, 팀 합의 전)**: 두 컨테이너. `vlm-judge`(판정 API, quick·clip 큐 분리(quick 우선), 프레임 샘플링·크롭·시간 표기, 프롬프트 조립, JSON 검증·재시도, 오류 매핑)와 `vlm-model`(vLLM 또는 SGLang, OpenAI 호환 API, `vlm-judge`만 접근). 모델을 바꿔도 백엔드 계약이 유지되는 것이 이유.
 
-**quick·clip 처리 분리 [큐 분리 채택, 2026-12-22]**: 12/05 추정은 한 줄 처리면 quick 대기 약 3.3초, 나누면 약 0.33초. E4 1차 실측(5080 한 장, BF16, 카메라 4대 최악 조건, quick wall p50)은 한 줄 22.11초, 같은 서버에 동시 전송 0.42초, split(quick 4060 Ti + clip 5080) 1.46초. clip은 동시 전송 5.81~5.90초, split 5.89초(N=3초 제외). `vlm-model` 하나에 동시 전송(큐 분리)하고 4060 Ti는 엔진이 쓴다. 합격선 미정이라 합격 판정은 아니고, 엔진 동시 가동 영향은 E4 2차에서 잰다(근거 `experiments/E4/LOG.md`).
+**quick·clip 처리 분리 [큐 분리 채택, 2026-12-22]**: 12/05 추정은 한 줄 처리면 quick 대기 약 3.3초, 나누면 약 0.33초. E4 1차 실측(5080 한 장, BF16, 카메라 4대 최악 조건, quick wall p50)은 한 줄 22.11초, 같은 서버에 동시 전송 0.42초, split(quick 4060 Ti + clip 5080) 1.46초. clip은 동시 전송 5.81~5.90초, split 5.89초(N=3초 제외). `vlm-model` 하나에 동시 전송(큐 분리)하고 4060 Ti는 엔진이 쓴다. 합격선 미정이라 합격 판정은 아니고, 엔진 동시 가동 영향은 E4 2차에서 잰다(근거 `experiments/E4-1/LOG.md`).
 - 기본안: 큐 분리. `vlm-model` 하나, 5080 16GB에서 원본 정밀도 유지. vLLM 우선순위 스케줄링·긴 입력 분할 설정 가능 여부는 확인 필요.
 - 비교안: 모델 서빙 분리. quick 전용 `vlm-model`을 따로 띄움. 4B BF16을 두 번 올리면 가중치만 약 17.8GB라 16GB에 안 들어가므로 quick에 더 작은 모델 또는 예비 L4. 기본안이 목표에 못 미칠 때만.
 - 12/09 회의록은 "서버를 분리하니 지연이 길지 않아 모든 이벤트에 적용"이라고 했으나 설계 기본안은 큐 분리다. E4 1차 결과로 큐 분리를 채택했다(2026-12-22).
@@ -419,11 +419,11 @@ PostgreSQL 17(RDS 17.12, 로컬은 `postgres:17` 컨테이너, 12/10). `cameras`
 - `vlm/bench.py`(구 `mock/qwen3mock_v2.py`): 영상 여러 개 일괄, `--vary-frames`, full/slim 스키마 비교.
 - `vlm/contract.py`: 4.2~4.4 계약의 순수 함수(요청 검증 400, 오류 본문·HTTP 매핑, 응답 조립). 엔드포인트 이름·한도·timeout·이미지 형식·appearance 형식은 미정이라 넣지 않았다.
 - `vlm/judge.py`: 요청 1건 → (HTTP 상태, 응답). quick·clip 연결, appearance는 형식 미정이라 미연결(`NotImplementedError`). 이미지·프레임 출처·timeout·max_tokens는 호출하는 쪽이 넘긴다.
-- `experiments/E4/e4_1_latency.py`: E4 1차 러너(serial·concurrent·split × 카메라 1·2·4대 워스트 케이스). `20261209_170845_run01`은(12/14에 레포에서 제거함(내용은 커밋 `2dab931`의 `results/E4/past/`에 있다)) 5080 서버 vLLM(BF16)으로 serial·concurrent를 예비 측정한 결과(primary test, 폴더 이름의 run01은 옛 이름)이고 split은 12/17에 실행했다(run09).
+- `experiments/E4-1/e4_1_latency.py`: E4 1차 러너(serial·concurrent·split × 카메라 1·2·4대 워스트 케이스). `20261209_170845_run01`은(12/14에 레포에서 제거함(내용은 커밋 `2dab931`의 `results/E4/past/`에 있다)) 5080 서버 vLLM(BF16)으로 serial·concurrent를 예비 측정한 결과(primary test, 폴더 이름의 run01은 옛 이름)이고 split은 12/17에 실행했다(run09).
 - `tests/`: 공통 코드 단위 테스트(네트워크·모델 없음).
-- 서빙 환경 차이: 명세(architecture_definition_v2.0, cloud_plan)는 팀 GPU 서버를 Docker + NVIDIA Container Toolkit, 배포를 `docker compose`로 적었다. 12/09에 서버에서 확인한 런타임은 podman 5.7.0(GPU는 CDI `--device nvidia.com/gpu=all`, `--security-opt label=disable`)이었다. 12/14 4060 Ti 장착 뒤에는 `all`을 쓰지 않고 5080만 지정한다. 12/11에 서버에 Docker(rootless 29.10.1) 데몬을 띄워 같은 조건으로 재측정했고 이것이 정식 기준이다(`experiments/E4/results/`). podman 측정은 선행 측정이며 12/14에 레포에서 제거함(내용은 커밋 `2dab931`의 `results/E4/past/`에 있다). 두 런타임의 이미지가 같은 태그(`vllm/vllm-openai:v0.35.0`)인데 이미지 ID·레이어 해시가 달라서, 측정값 차이에는 런타임과 이미지 차이가 섞여 있고 둘을 가르지 못했다(`experiments/E4/LOG.md`). 서버를 Docker로 맞출지는 서버 담당자와 정할 일이고, 최종 배포는 Docker로 다시 확인해야 한다.
-- `experiments/E0-1/e0_1_runner.py`(옛 `experiments/E0/e0_dryrun.py`, 구 `mock/e0_mock.py`. 옛 파일은 exp/E0 브랜치에 남음): E0-1 러너. 지금은 mock 배관 점검만 했고 값은 가짜이며 결과로 쓰지 않는다. 점수 선별 집계는 폐지되어 유형별 호출 대상 표로 바뀌었다.
-- 알려진 한계(README "코드 조정"): 이벤트 시각 지정 옵션 없음(영상 끝쪽을 잘라 씀), 시작점 상한 30초 고정, 평가 지표 계산 없음, 메타데이터는 E4 러너가 일부만 기록(모델 리비전·정밀도·서빙 태그는 비워 둠), 부하 모드는 E4 러너에만 있고 VRAM 로깅·엔진 동시 가동 측정은 없음, 쓰러짐 영상으로 프롬프트 검증 안 함, E4 1차 실서버(vLLM BF16) 측정은 run01~run12까지 함(장면 4개 반복, `experiments/E4/LOG.md`).
+- 서빙 환경 차이: 명세(architecture_definition_v2.0, cloud_plan)는 팀 GPU 서버를 Docker + NVIDIA Container Toolkit, 배포를 `docker compose`로 적었다. 12/09에 서버에서 확인한 런타임은 podman 5.7.0(GPU는 CDI `--device nvidia.com/gpu=all`, `--security-opt label=disable`)이었다. 12/14 4060 Ti 장착 뒤에는 `all`을 쓰지 않고 5080만 지정한다. 12/11에 서버에 Docker(rootless 29.10.1) 데몬을 띄워 같은 조건으로 재측정했고 이것이 정식 기준이다(`experiments/E4-1/results/`). podman 측정은 선행 측정이며 12/14에 레포에서 제거함(내용은 커밋 `2dab931`의 `results/E4/past/`에 있다). 두 런타임의 이미지가 같은 태그(`vllm/vllm-openai:v0.35.0`)인데 이미지 ID·레이어 해시가 달라서, 측정값 차이에는 런타임과 이미지 차이가 섞여 있고 둘을 가르지 못했다(`experiments/E4-1/LOG.md`). 서버를 Docker로 맞출지는 서버 담당자와 정할 일이고, 최종 배포는 Docker로 다시 확인해야 한다.
+- `experiments/E0-1/e0_1_runner.py`(옛 `experiments/E0/e0_dryrun.py`, 구 `mock/e0_mock.py`. 옛 파일은 태그 `exp-E0-done`에 남음): E0-1 러너. 지금은 mock 배관 점검만 했고 값은 가짜이며 결과로 쓰지 않는다. 점수 선별 집계는 폐지되어 유형별 호출 대상 표로 바뀌었다.
+- 알려진 한계(README "코드 조정"): 이벤트 시각 지정 옵션 없음(영상 끝쪽을 잘라 씀), 시작점 상한 30초 고정, 평가 지표 계산 없음, 메타데이터는 E4 러너가 일부만 기록(모델 리비전·정밀도·서빙 태그는 비워 둠), 부하 모드는 E4 러너에만 있고 VRAM 로깅·엔진 동시 가동 측정은 없음, 쓰러짐 영상으로 프롬프트 검증 안 함, E4 1차 실서버(vLLM BF16) 측정은 run01~run12까지 함(장면 4개 반복, `experiments/E4-1/LOG.md`).
 - 측정하지 않은 값은 문서·커밋에 쓰지 않는다. 위 7장 예비 측정값은 12/05 Ollama 기본 양자화 조건의 참고치다.
 
 ---
@@ -476,7 +476,7 @@ PostgreSQL 17(RDS 17.12, 로컬은 `postgres:17` 컨테이너, 12/10). `cameras`
 
 - 커밋 범위 `vlm`(VLM 서버, 프롬프트, 입출력). 예: `[exp(vlm)] 사람 영역 크롭 판정 비교`. `exp`·`perf`는 변경 전후 수치 필수(성능 테스트 결과서에 그대로 사용).
 - **VLM 입출력 인터페이스를 바꾸는 PR**은 사용하는 파트 담당자를 리뷰어로 넣고 팀장에게 공유하며, 구현 코드와 분리해 `[docs(interface)]` 커밋으로 올린다.
-- 팀 레포의 실험 브랜치 예(`exp/31-vlm-person-crop`, 채택 시에만 머지)는 **이 레포의 규칙(실험당 `exp/E0`~`exp/E7` 하나, 나눈 실험은 단계마다 하나 예: `exp/E0-1`, 지우지 않고 태그)과 다르다.** 이 레포(개인 실험 레포)에서는 `CLAUDE.md`·`CONTRIBUTING.md`를 따른다.
+- 팀 레포의 실험 브랜치 예(`exp/31-vlm-person-crop`, 채택 시에만 머지)는 **이 레포의 규칙(실험당 `exp/E1`~`exp/E7` 하나, 나눈 실험은 단계마다 하나 예: `exp/E0-1`·`exp/E4-1`, 지우지 않고 태그)과 다르다.** 이 레포(개인 실험 레포)에서는 `CLAUDE.md`·`CONTRIBUTING.md`를 따른다.
 - 릴리스: v0.1.0 기능 동결 12/16, main 태그 12/19 점검 전.
 
 ### 14.5 팀 레포에 아직 없는 것

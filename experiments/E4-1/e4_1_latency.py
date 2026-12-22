@@ -15,12 +15,12 @@
   worst      워스트 케이스: 카메라 K대가 동시에 clip 을 시작하고, quick-offset 초 뒤 카메라마다 quick 1건씩 도착
 
 vlm/core.py 의 프롬프트·검증·호출 함수를 import 해서 쓴다 (공용 도구는 수정하지 않음).
-실행 한 번 = experiments/E4/results/<날짜_시각>_<run-id>/ 폴더 하나 (meta.json, raw/*.json, summary.csv). 기존 폴더는 건드리지 않는다.
+실행 한 번 = experiments/E4-1/results/<날짜_시각>_<run-id>/ 폴더 하나 (meta.json, raw/*.json, summary.csv). 기존 폴더는 건드리지 않는다.
 
 사용 예 (SSH 터널을 연 뒤)
-  python experiments/E4/e4_1_latency.py --run-id run01 --video clip.mp4 --type 배회 \\
+  python experiments/E4-1/e4_1_latency.py --run-id run01 --video clip.mp4 --type 배회 \\
       --modes serial,concurrent --base http://127.0.0.1:8000/v1 --model qwen3-vl-4b
-  python experiments/E4/e4_1_latency.py --run-id run02 --video clip.mp4 --type 배회 \\
+  python experiments/E4-1/e4_1_latency.py --run-id run02 --video clip.mp4 --type 배회 \\
       --modes split --quick-base <quick 서버 주소>/v1 --clip-base <clip 서버 주소>/v1
   (정식 서버는 vLLM 8000번이고 터널은 -L 8000:127.0.0.1:8000. split 의 두 서버 주소는 사람이 직접 넘긴다.
    서버의 RTX 4060 Ti 는 AI 엔진 전용이라 팀과 정하기 전에는 쓰지 않는다: experiments/README.md "GPU 지정")
@@ -291,7 +291,7 @@ def stats(vals):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--run-id", required=True, help="experiments/E4/results/<날짜_시각>_<run-id>/ 폴더 이름에 쓰임 (예: run01)")
+    ap.add_argument("--run-id", required=True, help="experiments/E4-1/results/<날짜_시각>_<run-id>/ 폴더 이름에 쓰임 (예: run01)")
     ap.add_argument("--modes", default="serial,concurrent", help=f"{','.join(MODES)} 중 쉼표로")
     ap.add_argument("--cameras", default="1,2,4", help="카메라 대수 (명세 1·2·4)")
     ap.add_argument("--base", default="http://127.0.0.1:8000/v1", help="serial·concurrent 용 서버 (OpenAI 호환 /v1)")
@@ -338,7 +338,7 @@ def main():
     ap.add_argument("--quick-max-tokens", type=int, default=120)
     ap.add_argument("--clip-max-tokens", type=int, default=900)
     ap.add_argument("--timeout", type=float, default=180.0)
-    ap.add_argument("--results-root", default=str(ROOT / "experiments" / "E4" / "results"))
+    ap.add_argument("--results-root", default=str(ROOT / "experiments" / "E4-1" / "results"))
     a = ap.parse_args()
 
     if a.dump_scenes:  # 측정하지 않고 장면만 저장 (결과 폴더를 만들지 않는다)
