@@ -6,7 +6,7 @@ E1 이 더하는 것:
   1. --profile <이름> (models.py): 서빙 모델 이름과 요청에 더할 값(사고 끄기)
   2. raw_calls.jsonl: 호출마다 총 시간·첫 토큰 시간·토큰 수·원문·규격 통과 여부·사고 출력 여부
   3. summary.txt 끝의 호출 지연 p50/p95·스키마 준수율, meta.json 의 experiment=E1·model_profile
-지연은 이 러너가 한 건씩 보낸 값이다. 카메라 N대 worst 지연은 experiments/E4/e4_1_latency.py 로 따로 잰다.
+지연은 이 러너가 한 건씩 보낸 값이다. 카메라 N대 worst 지연은 experiments/E4-1/e4_1_latency.py 로 따로 잰다.
 모델은 16GB 한 장에 하나씩 띄우므로 실행 1번 = 모델 1개다(--queue 는 지원하지 않음).
 
 사용 예 (worktree 에는 datasets/ 가 없으므로 --datasets-root 로 원본 위치를 준다)
