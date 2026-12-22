@@ -17,7 +17,7 @@ AIVIS(VLM 기반 무인 영상 관제) 중 VLM 파트의 실험·지연 측정�
 - `vlm/bench.py`: 영상 여러 개 일괄, `--vary-frames`, full/slim 스키마 비교 (core를 import, `python -m vlm.bench`)
 - `experiments/E4/e4_1_latency.py`: E4 1차 러너(serial·concurrent·split, 카메라 1·2·4대 워스트 케이스). 결과는 `experiments/E4/results/`, 기록은 `experiments/E4/LOG.md`, 서버·러너 사용법은 `experiments/E4/README.md`
 - `tests/`: 공통 코드 단위 테스트(네트워크·모델 없음). `python -m unittest discover -s tests -t .`
-- `experiments/E0-1/e0_1_runner.py`(exp/E0-1 브랜치): E0-1 러너(Sample2 근거 bbox 입력, quick·clip 호출, 오탐 제거율·미탐률 집계). 지금은 mock 배관 점검만 했고 실측 없음(mock 값은 가짜, 결과로 쓰면 안 됨). 옛 `experiments/E0/e0_dryrun.py`는 `exp/E0` 브랜치에 남아 있고 `main`에서는 E0-1로 옮겨졌다
+- `experiments/E0-1/e0_1_runner.py`: E0-1 러너(Sample2·다각도 CCTV 근거 bbox 입력, quick·clip 호출, 오탐 제거율·미탐률 집계). 지금은 mock 배관 점검만 했고 실측 없음(mock 값은 가짜, 결과로 쓰면 안 됨). 옛 `experiments/E0/e0_dryrun.py`는 `exp/E0` 브랜치에 남아 있고 `main`에서는 E0-1로 옮겨졌다
 - 백엔드는 OpenAI 호환 `/chat/completions`. `vlm/core.py`의 `DEFAULT_MODEL`(`qwen3-vl:4b-instruct`)은 옛 Ollama 태그라서 vLLM 서버에 붙일 때는 `--model qwen3-vl-4b`를 반드시 명시한다(기본값을 바꾸면 Ollama `setup`·`run`이 깨져 그대로 둠). 5080 서버는 vLLM(`qwen3-vl-4b`, BF16)을 8000번으로 띄우고(정식 측정 기준은 Docker(rootless)+CDI. 12/09·12/10 podman 선행 측정은 12/14에 레포에서 제거했고 커밋 `2dab931`의 `results/E4/past/`에 있다), 이 PC에서는 SSH 터널 `-L 8000:127.0.0.1:8000`로 쓴다. 서버 기동·러너 사용법·컨테이너 이름 규칙은 `experiments/E4/README.md`, 서버 설정값(`--max-model-len`, `--gpu-memory-utilization` 등)은 스모크 값이며 채택값이 아니다(`experiments/E4/LOG.md`).
 - 예전 Ollama 데모(포트 11435·11437, `--quick-host`·`--clip-host`)는 서버에서 내려 있다. 12/05 Ollama 수치는 다른 조건이라 최종값으로 쓰지 않는다.
 
