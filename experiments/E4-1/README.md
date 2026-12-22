@@ -1,6 +1,6 @@
-# E4 (VLM 단독 지연 · 처리 분리 방식)
+# E4-1 (VLM 단독 지연 · 처리 분리 방식)
 
-E4-1(1차) 실험 전용 안내다. 결과·판단은 `LOG.md`가 기준이고, 이 문서는 서버를 띄우고 러너를 돌리는 방법만 적는다. 수치는 `LOG.md`에 있는 것만 인용하고 여기서 새로 만들지 않는다. 실험의 목적·합격선·명세 근거는 `docs/spec/vlm_design_experiment_plan_v0.9.md` 8.3 E4와 `docs/CLAUDE_CODE_SPEC.md`를 본다.
+E4-1 실험 전용 안내다. 결과·판단은 `LOG.md`가 기준이고, 이 문서는 서버를 띄우고 러너를 돌리는 방법만 적는다. 수치는 `LOG.md`에 있는 것만 인용하고 여기서 새로 만들지 않는다. 실험의 목적·합격선·명세 근거는 `docs/spec/vlm_design_experiment_plan_v0.9.md` 8.3 E4와 `docs/CLAUDE_CODE_SPEC.md`를 본다.
 
 ## 무엇을 재나
 - 최악의 경우(카메라 N대가 동시에 clip을 시작하고 `--quick-offset-sec`초 뒤 quick이 도착)에서 quick이 얼마나 기다리는가. 카메라 1·2·4대. quick 도착 간격 0.3초는 명세에 값이 없는 가정이다.
