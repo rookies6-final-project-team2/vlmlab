@@ -23,16 +23,34 @@ _FALL_P1 = (
 )
 
 
-def _clip_p1(frames, bbox, is_ir, ev, etype, *args, **kw):
-    msgs = _BASE["clip"](frames, bbox, is_ir, ev, etype, *args, **kw)
-    if etype == "쓰러짐":
-        head = msgs[1]["content"][0]
-        assert core.TYPE_GUIDE[etype] in head["text"], "core 의 쓰러짐 안내 문구가 바뀌었다"
-        head["text"] = head["text"].replace(core.TYPE_GUIDE[etype], _FALL_P1)
-    return msgs
+# e0-1-p2: p1 은 낙상 25건 중 17건을 오탐이라 했다. 기본값을 "실제 쓰러짐"으로 두고, 오탐은 장면이 분명할 때만.
+_FALL_P2 = (
+    "- 쓰러짐: 누운 자세가 2초 이상 이어져 규칙이 이 이벤트를 만들었습니다. 실제 쓰러짐인지 프레임 흐름으로 확인하세요.\n"
+    "  · 기본 판단은 실제 쓰러짐(is_false_positive=false)입니다. 서 있거나 걷거나 앉아 있던 사람이 바닥에 눕게 되었고 "
+    "아래의 오탐 장면이 분명히 보이지 않으면 실제 쓰러짐입니다. 누운 뒤 가만히 있는 것도 실제 쓰러짐입니다.\n"
+    "  · 오탐(is_false_positive=true): 무릎을 꿇거나 손과 무릎으로 몸을 받치고 있는 것, 앉기, "
+    "허리를 숙였다가 다시 일어나기, 스스로 눕기.\n"
+    "  · dispatch_needed: 실제 쓰러짐이면 true, 오탐이면 false."
+)
 
 
-VARIANTS: dict[str, dict] = {"e0-1-p1": {"clip": _clip_p1}}
+def _clip_with(guide):
+    def build(frames, bbox, is_ir, ev, etype, *args, **kw):
+        msgs = _BASE["clip"](frames, bbox, is_ir, ev, etype, *args, **kw)
+        if etype == "쓰러짐":
+            head = msgs[1]["content"][0]
+            assert core.TYPE_GUIDE[etype] in head["text"], "core 의 쓰러짐 안내 문구가 바뀌었다"
+            head["text"] = head["text"].replace(core.TYPE_GUIDE[etype], guide)
+        return msgs
+    return build
+
+
+# e0-1-p3: 판정 안내는 공용 그대로, 출동 권고 기준 한 줄만 더한다(기준은 명세에 없는 초안).
+_FALL_P3 = core.TYPE_GUIDE["쓰러짐"] + "\n  · dispatch_needed: 실제 쓰러짐(is_false_positive=false)이면 true, 오탐이면 false."
+
+
+VARIANTS: dict[str, dict] = {"e0-1-p1": {"clip": _clip_with(_FALL_P1)}, "e0-1-p2": {"clip": _clip_with(_FALL_P2)},
+                             "e0-1-p3": {"clip": _clip_with(_FALL_P3)}}
 
 
 def names():
