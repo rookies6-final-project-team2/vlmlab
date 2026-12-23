@@ -216,3 +216,14 @@
 - **Subject.8 Fall forward·Subject.10 Fall backwards(평가용)는 수정 전 실패 사례를 이미 열어 봤다.** 이 둘을 겨냥해 프롬프트를 고치지 않으며, 나중에 통과해도 개선으로 세지 않는다.
 - CAVIAR 침입: 판정 시점 장면을 눈으로 확인, 상자는 대상에 맞다. Walk2·Walk3 은 사람인데 is_person=false(작게 보임, Walk3 은 화면 위 가장자리), LeftBag 은 가방 상자인데 true(근처에 사람이 있음, 원인은 추정).
 - MEVA 배회 미탐 4건: G336 2건(상자 높이 28·31px, is_person=false), G421 2건.
+
+## 2026-12-23 재측정 오류 분석 (응답 이유 확인, 코드 변경 없음)
+- clip 의 dispatch_needed 가 진짜 낙상 50/50, MEVA 배회 61/61 모두 false. 후처리는 오탐일 때만 false 로 바꾸므로 모델 출력이다. 프롬프트(mock-v0.2)에 true 로 할 기준이 없다(원인 추정).
+- confidence 는 CAUCAFall clip 80건 중 72건이 0.95, needs_more_frames 는 한 번도 true 가 아니다.
+- **평가용 Subject.9 Fall forward 의 응답을 이번에 봤다**(Subject.8·10 에 더해). 이 셋은 프롬프트 수정의 근거로 쓰지 않고, 통과해도 개선으로 세지 않는다.
+
+## 2026-12-23 프롬프트 변형 e0-1-p1 준비 (실서버 호출 없음)
+- 쓰러짐 clip 안내만 바꿈(규칙 2초 임시값, 넘어짐과 스스로 낮추기의 구분, 넘어진 뒤 정지는 오탐 근거 아님, dispatch_needed 초안). 근거는 튜닝용 실패 4건. quick·배회는 그대로.
+- `--split tune|eval` 추가(CAUCAFall 튜닝 피험자 1·2·3·4·6). 튜닝용 기준선: 오탐 제거 12/15, 미탐 1/25.
+- 설계 계획 4.3 은 프롬프트에 규칙 내용·기준값을 넣으라고 하는데 `mock-v0.2` 에는 없었다. 앞서 "rule 을 {} 로 보내도 영향 없다"고 한 것은 이 점에서 부족했다.
+- 진행 순서는 `README.md`.

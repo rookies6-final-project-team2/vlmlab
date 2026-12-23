@@ -373,6 +373,8 @@ def build_parser():
                     help="Training = 프롬프트 튜닝용(평가용과 10분 이내 촬영 제외), Validation = 평가용(프롬프트 확정 뒤에)")
     ap.add_argument("--video-cache", default=None, help="zip 안의 영상을 풀거나 CAVIAR 영상을 다시 저장할 임시 폴더(원본 밖)")
     ap.add_argument("--limit", type=int, default=None, help="cctv: 유형별로 앞(장면 ID 순)에서 쓸 장면 수. caucafall: 동작별 피험자 수. caviar: 유형·정답별 장면 수")
+    ap.add_argument("--split", choices=["tune", "eval"], default=None,
+                    help="tune(프롬프트 조정용) 또는 eval(최종 1회)만 실행. 분할이 있는 데이터(caucafall·charades)만")
     ap.add_argument("--prompt-version", default=None, help="prompts.py 의 프롬프트 이름(없으면 공용 기본)")
     ap.add_argument("--resume", default=None, metavar="RUN_DIR",
                     help="끝나지 않은 run 폴더(summary.csv·meta.json 없음)를 이어서 실행. 처음과 같은 인자를 다시 줘야 하고 다르면 거부. "
@@ -501,6 +503,9 @@ def run_one(a, on_start=None):
         evs, skipped = sample2_events(a.datasets_root, a.label_fps)
     if a.extra_csv:
         evs += extra_events(a.extra_csv, a.datasets_root)
+    if a.split:
+        evs = [e for e in evs if e.get("split") == a.split]
+        skipped = [s for s in skipped if s.get("split", a.split) == a.split]
     if not evs:
         sys.exit("이벤트가 없습니다")
     core.call_vlm = mock_call_vlm if a.mock else REAL_CALL_VLM  # 큐에서 앞 항목의 mock 이 남지 않게 매번 정한다
@@ -573,7 +578,7 @@ def run_one(a, on_start=None):
             "fp_kind": "구성한 오탐(엔진이 실제로 틀린 사례가 아님)" if a.dataset in ("caucafall", "caviar", "caviar-leaving", "gmncsa", "charades", "meva", "meva-door", "meva-loiter") else None, "model": cfg["model"], "base": a.base,
             "prompt_version": core.PROMPT_VERSION,
             "datasets": [{"sample2": "Sample2", "cctv": f"cctv-{a.cctv_split}", "caucafall": "CAUCAFall", "caviar": "CAVIAR", "caviar-leaving": "CAVIARDATA2-leaving", "gmncsa": "GMNCSA24-FO", "charades": "Charades", "meva": "MEVA", "meva-door": "MEVA-door", "meva-loiter": "MEVA-loiter"}[a.dataset]] + (["extra-csv"] if a.extra_csv else []),
-            "limit": a.limit,
+            "limit": a.limit, "split": a.split,
             "label_fps": a.label_fps,
             "label_fps_note": None if a.dataset in ("caucafall", "caviar", "caviar-leaving", "gmncsa", "charades", "meva", "meva-door", "meva-loiter") else ("auto: 시점마다 근거 문장의 프레임 범위(양 끝 ±1 프레임)로 영상 fps 또는 그 절반을 판정, 못 하는 시점은 제외(명세에 없는 방법). "
                                if a.label_fps == "auto" else "모든 시점에 같은 값을 씀(시점마다 기준이 섞여 있어 일부 bbox 시각이 틀릴 수 있음). ")
