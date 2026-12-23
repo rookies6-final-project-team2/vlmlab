@@ -93,3 +93,18 @@
 ## 2026-12-22 튜닝용에서 Validation 라벨이 없으면 중단  (mock 점검만, 실측 없음)
 - 문제(총괄 리뷰): Validation 라벨 zip 이 없으면 --cctv-split Training 에서 평가용과 가까운 촬영이 경고 없이 안 빠져 튜닝용에 평가용 장면이 섞일 수 있었다. 실측을 돌린 적이 없어 영향받은 결과는 없다.
 - 수정: 라벨이 없으면 오류로 멈춘다. 확인: Validation 폴더를 뺀 가짜 데이터에서 중단, 있는 데이터에서는 Training·Validation mock 실행. pick_videos.py 는 Validation 을 먼저 읽어 원래 멈춘다.
+
+## 2026-12-23 공개 데이터 읽기 추가 (CAUCAFall·CAVIAR, mock 점검만, 실측 없음)
+- 총괄 세션 요청(사용자 승인 전달). 본 측정 전 준비용이며 `public_loader.py` 추가, 러너에 `--dataset caucafall|caviar`, `--cauca-root`, `--caviar-root`. 공용 코드(`vlm/`·`tests/`)는 안 바꿈.
+- 결과 표시: 데이터별로 따로 실행하고 summary·meta 에 "구성한 오탐(엔진이 실제로 틀린 사례가 아님)"을 적는다. 다른 데이터와 한 표에 섞지 않는다.
+- CAVIAR(CAVIARDATA1, 16장면): 진짜 11(배회 6·침입 3·쓰러짐 2), 오탐 5(쓰러짐 1·물건 4). `LeftBag_BehindChair`는 XML 에 'leaving object' 객체가 없어 목록에서 뺌. `Rest_SlumpOnFloor`는 영상 확인 전이라 뺌.
+  - `.mpg`는 OpenCV 프레임 탐색이 순차 읽기보다 5~6프레임 어긋남(6개 확인) → `--video-cache`에 MJPG avi 로 다시 저장해 읽음(원본 안 폴더는 거부).
+  - 쓰러짐 판정 프레임은 영상을 보고 지정(780·412·450). 상자 가로/세로 비 규칙은 걷는 장면·가장자리 조각을 골라 버림(위에서 내려다보는 화면).
+  - 배회 대상은 'browser' 태그가 가장 많은 객체, 침입은 'walking' 최다 객체. 침입 구역은 지정하지 않음(침입은 quick 만이라 입력에 구역이 없음).
+  - 배회 Browse1·Browse4 대상은 창가 빛 번짐 속이라 눈으로도 잘 안 보임. BWW1 은 'browser' 태그가 21프레임뿐이라 대상 선택 근거가 약함.
+- CAUCAFall: 낙상 5종=진짜, 앉기·줍기·무릎=쓰러짐 오탐, 걷기·뛰기 제외. 판정 시각은 낙상=첫 class 1 프레임, 오탐=상자 가로/세로 비 최대 프레임.
+  - 실제 형식: 라벨 `class cx cy w h`(0~1), 영상 720×480 20fps(공개 설명의 1080×960·23fps 와 다름). 라벨 순번과 영상 프레임은 0~2프레임 차(Subject.1 낙상·무릎·앉기 3개 대조).
+  - **받은 zip 이 온전하지 않음**(8.3GB 중 약 3.1GB 뒤가 0, zipfile 로 열리지 않음). Subject.1 의 3개 동작만 앞부분에서 꺼내 점검. 전체(80건)는 다시 받은 뒤 확인 필요.
+- 점검(mock): CAVIAR 16건·CAUCAFall 3건·Sample2 6건 실패 0, 판정 프레임의 상자를 그려 눈으로 확인, unittest 83 통과, 원본 폴더에 쓰기 없음. 실제 서버 호출 없음.
+- (같은 날 추가) CAUCAFall zip 은 깨진 것이 아니라 받는 중이었다(총괄 확인). 다 받은 뒤 80건(진짜 50·오탐 30) mock 실패 0.
+- IR: Subject.6·8(16건)은 흑백 IR 영상(눈으로 확인). 첫 프레임 평균 채도 25 미만이면 `is_ir`=true 로 보낸다(IR 10~14, 컬러 41~58). summary.csv 에 `is_ir` 열, summary.txt 에 컬러/IR 나눈 표. mock 만, 실서버 호출 없음.
