@@ -13,21 +13,21 @@ NO_THINK = {"chat_template_kwargs": {"enable_thinking": False}}
 
 PROFILES = {
     "qwen3-vl-4b": {
-        "family": "qwen3-vl", "hf_id": "Qwen/Qwen3-VL-4B-Instruct", "served": "qwen3-vl-4b", "params_b": 4.44,
+        "family": "qwen3-vl", "hf_id": "Qwen/Qwen3-VL-4B-Instruct", "revision": "ebb281ec70b05090aa6165b016eac8ec08e71b17", "served": "qwen3-vl-4b", "params_b": 4.44,
         "extra_body": {}, "checked": True, "note": "기준선. E4-1 에서 서버 동작 확인",
     },
     "qwen3.5-4b": {
-        "family": "qwen3.5", "hf_id": "Qwen/Qwen3.5-4B", "served": "qwen3.5-4b", "params_b": 4.66,
+        "family": "qwen3.5", "hf_id": "Qwen/Qwen3.5-4B", "revision": "851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a", "served": "qwen3.5-4b", "params_b": 4.66,
         "extra_body": NO_THINK, "checked": False, "note": "명세: 사고 끈 상태. vLLM 지원·bbox 좌표 해석 미확인",
     },
     "qwen2.5-vl-3b": {
-        "family": "qwen2.5-vl", "hf_id": "Qwen/Qwen2.5-VL-3B-Instruct", "served": "qwen2.5-vl-3b", "params_b": 3.75,
+        "family": "qwen2.5-vl", "hf_id": "Qwen/Qwen2.5-VL-3B-Instruct", "revision": "66285546d2b821cf421d4f5eb2576359d3770cd3", "served": "qwen2.5-vl-3b", "params_b": 3.75,
         "extra_body": {}, "checked": False,
         "note": "7B(가중치 약 15.4GiB)는 16GB 에 안 들어갈 것으로 추정해 3B. "
                 "Qwen2.5-VL 은 원래 픽셀 좌표를 쓰므로 0~1000 표기에서 불리할 수 있음(추정). 라이선스가 Qwen Research(상업 이용 제한)라 채택 후보로는 따로 확인 필요",
     },
     "gemma-4-e2b": {
-        "family": "gemma4", "hf_id": "google/gemma-4-E2B-it", "served": "gemma-4-e2b", "params_b": 5.12,
+        "family": "gemma4", "hf_id": "google/gemma-4-E2B-it", "revision": "4adf15748de9e1a0097b6274cee9c15836c41c37", "served": "gemma-4-e2b", "params_b": 5.12,
         "extra_body": NO_THINK, "checked": False,
         "note": "가중치 약 9.5GiB. E4B(약 14.9GiB)는 5080 16GB 에 BF16 으로 안 올라갈 것으로 추정해 뺌",
     },

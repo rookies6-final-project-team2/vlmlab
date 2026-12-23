@@ -5,7 +5,9 @@
 E1 이 더하는 것:
   1. --profile <이름> (models.py): 서빙 모델 이름과 요청에 더할 값(사고 끄기)
   2. raw_calls.jsonl: 호출마다 총 시간·첫 토큰 시간·토큰 수·원문·규격 통과 여부·사고 출력 여부
-  3. summary.txt 끝의 호출 지연 p50/p95·스키마 준수율, meta.json 의 experiment=E1·model_profile
+  3. summary.txt 끝의 호출 지연 p50/p95·스키마 준수율(첫 통과/재시도 후)·쓰러짐 검증 정확도·우선 확인할 이벤트 수(명세 8.4),
+     meta.json 의 experiment=E1·model_profile
+  4. 실서버 실행은 8.6 기록 항목(--gpu --precision --serving-image --serving-note)을 요구한다. 리비전은 프로필에서 채운다
 지연은 이 러너가 한 건씩 보낸 값이다. 카메라 N대 worst 지연은 experiments/E4-1/e4_1_latency.py 로 따로 잰다.
 모델은 16GB 한 장에 하나씩 띄우므로 실행 1번 = 모델 1개다(--queue 는 지원하지 않음).
 
@@ -15,6 +17,7 @@ E1 이 더하는 것:
 """
 from __future__ import annotations
 
+import csv
 import json
 import sys
 import time
@@ -108,16 +111,34 @@ class Recorder:
 def call_report(path):
     """raw_calls.jsonl -> 단계별 지연·스키마 준수율 표. 이어하기로 다시 부른 호출도 모두 센다."""
     recs = [json.loads(x) for x in path.read_text(encoding="utf-8").splitlines() if x.strip()] if path.exists() else []
-    P = ["", "호출 지연(한 건씩 보낸 값, 재시도 호출 포함)과 스키마 준수율(재시도 아닌 첫 호출 기준)",
-         "| 단계 | 호출 | 호출 실패 | p50 ms | p95 ms | 스키마 첫 통과 (분자/분모) | 사고 출력 |", "|---|---|---|---|---|---|---|"]
+    P = ["", "호출 지연(한 건씩 보낸 값, 재시도 호출 포함)과 스키마 준수율(분모는 재시도 아닌 첫 호출)",
+         "clip 지연은 호출 시간만이다. 명세 정의(started_at~응답, N초 대기 포함)와 다르며 워스트 케이스·카메라 대수별 값도 아니다.",
+         "| 단계 | 호출 | 호출 실패 | p50 ms | p95 ms | 스키마 첫 통과 | 재시도 후 통과 | 사고 출력 |", "|---|---|---|---|---|---|---|---|"]
     for stage in ("quick", "clip"):
         g = [r for r in recs if r["stage"] == stage]
         ok = [r for r in g if "error" not in r]
         first = [r for r in ok if not r["retry"]]
         ms = [r["total_ms"] for r in ok]
         lat = [f"{core.pct(ms, p):.0f}" if ms else "-" for p in (50, 95)]
-        P.append(f"| {stage} | {len(g)} | {len(g) - len(ok)} | {lat[0]} | {lat[1]} | "
-                 f"{e0.rate(sum(r['schema_ok'] for r in first), len(first))} | {sum(r['thought'] for r in ok)} |")
+        passed = sum(r["schema_ok"] for r in first)
+        after = passed + sum(r["schema_ok"] for r in ok if r["retry"])
+        P.append(f"| {stage} | {len(g)} | {len(g) - len(ok)} | {lat[0]} | {lat[1]} | {e0.rate(passed, len(first))} | "
+                 f"{e0.rate(after, len(first))} | {sum(r['thought'] for r in ok)} |")
+    return "\n".join(P)
+
+
+def event_report(path):
+    """summary.csv(1회차) -> 8.4 의 쓰러짐 검증 정확도·우선 확인할 이벤트 수. split 이 있으면 합치지 않는다."""
+    with open(path, encoding="utf-8-sig", newline="") as f:
+        rows = [r for r in csv.DictReader(f) if r["rep"] == "1"]
+    P = ["", "| split | 쓰러짐 검증 정확도 | 우선 확인할 이벤트 수(전체 - LOW) / 전체 |", "|---|---|---|"]
+    for split in sorted({r["split"] for r in rows}):
+        g = [r for r in rows if r["split"] == split]
+        fall = [r for r in g if r["type"] == "fall"]
+        # 판정 실패(vlm_says_fp 빈칸)는 쓰러짐 정확도에서 불일치, 우선순위는 LOW 가 아닌 것으로 센다
+        match = sum(r["vlm_says_fp"] == ("True" if r["truth"] == "오탐" else "False") for r in fall)
+        low = sum(r["vlm_says_fp"] == "True" for r in g)
+        P.append(f"| {split or '-'} | {e0.rate(match, len(fall))} | {len(g) - low} / {len(g)} |")
     return "\n".join(P)
 
 
@@ -127,9 +148,9 @@ def annotate(out, name, profile, mock):
     meta.update(experiment="E1", runner="experiments/E1/e1_runner.py (E0-1 러너 사용)",
                 model_profile=dict(profile, name=name), raw_calls=None if mock else "raw_calls.jsonl")
     (out / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    text = (out / "summary.txt").read_text(encoding="utf-8").replace("E0-1 집계", f"E1 집계 [{name}]", 1)
-    report = "" if mock else call_report(out / "raw_calls.jsonl")
-    (out / "summary.txt").write_text(text + report + ("\n" if report else ""), encoding="utf-8")
+    text = (out / "summary.txt").read_text(encoding="utf-8").replace("E0-1 집계", f"E1 집계 [{name}]")
+    report = event_report(out / "summary.csv") + ("" if mock else "\n" + call_report(out / "raw_calls.jsonl"))
+    (out / "summary.txt").write_text(text + report + "\n", encoding="utf-8")
     print(report)
 
 
@@ -143,7 +164,11 @@ def main():
         ap.error("E1 은 --queue 를 지원하지 않습니다(모델마다 서버를 다시 띄워 한 번씩 실행)")
     profile = PROFILES[a.profile]
     a.model = a.model or profile["served"]
+    a.model_revision = a.model_revision or profile["revision"]
     miss = e0.check_args(a)
+    if not a.mock:  # 8.6 기록 항목. GPU 는 5080 지정 규칙 확인용이기도 하다
+        miss += [n for n, v in (("--gpu", a.gpu), ("--precision", a.precision), ("--serving-image", a.serving_image),
+                                ("--serving-note", a.serving_note)) if not v]
     if miss:
         ap.error("필요한 인자: " + ", ".join(miss))
     if not a.mock and not profile["checked"]:

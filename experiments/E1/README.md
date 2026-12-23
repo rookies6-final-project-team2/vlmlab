@@ -1,6 +1,6 @@
 # E1 모델 비교
 
-상태: 코드만 준비. 실측 없음. 명세 v0.9 8.3, 지표 8.4.
+상태: 실행 준비 완료(모델 4개 서버에 있음, 3개는 기동 미확인). 실측 없음. 명세 v0.9 8.3, 지표 8.4.
 
 ## 구성
 - `models.py`: 모델 분류(프로필). 모델마다 다른 것은 여기만 고친다.
@@ -16,21 +16,30 @@
 
 비교 모델과 크기는 2026-12-22 결정. Qwen2.5-VL 7B와 Gemma 4 E4B는 5080 16GB에 원본 정밀도로 안 올라갈 것으로 추정해 뺐다(파일 크기로 계산, 서버에서 띄워 본 것은 아님).
 
-## 실행
-서버는 사람이 5080만 지정해 모델 하나씩 띄운다(`gpu=all` 금지, 추측 디코딩 끔). `--served-model-name`은 프로필의 `served` 값.
-
+## 1차 실행 (공개 데이터 3종, 모델 4개에 같은 목록)
+서버는 5080만 지정해 모델 하나씩 띄운다(`gpu=all` 금지, 추측 디코딩 끔). 순서는 `SERVER.md`.
 ```
-python experiments/E1/e1_runner.py --profile qwen3-vl-4b --run-id e1-run01 --mock --label-fps auto --window-sec 3 --datasets-root D:/vlmlab/datasets
+python experiments/E1/run_e1.py --profile qwen3-vl-4b --tag r1
 ```
-`--label-fps`, `--window-sec`은 E0-1과 같이 미정 값이라 인자로 받는다(위 값은 예시이며 확정값이 아니다).
-실서버는 `--mock`을 빼고 `--base`, `--gpu`, `--serving-note`, `--model-revision`, `--precision`, `--serving-image`를 함께 준다.
-결과는 `experiments/E1/results/<시각>_<run-id>/`.
+- 데이터: CAUCAFall(쓰러짐), CAVIAR, MEVA 배회. 데이터셋별로 결과 폴더가 따로 생기고 합치지 않는다.
+- 프롬프트는 공용 기본(E0-1 기준선과 같음, 조정 전). `--window-sec 3`은 임시값. 순위는 잠정이다.
+- 결과: `experiments/E1/results/<시각>_e1-<프로필>-<데이터셋>-<tag>/`
+- 배관 점검만: `--mock`(결과로 쓰지 않음).
 
-## E0-1 업데이트 때 반영할 것 (미정)
-- 평가 데이터셋, 튜닝/평가 분리, 반복 횟수
-- 비교에 쓸 프롬프트 버전(`--prompt-version`)
-- `label_fps`, `window_sec`, 침입·이탈 판정 기준
+## 지표 (명세 8.1·8.4)
+| 지표 | 어디에 남나 |
+|---|---|
+| 오탐 제거율, VLM 미탐률, is_person 정확도 | `summary.txt`(E0-1 집계) |
+| 쓰러짐 검증 정확도, 우선 확인할 이벤트 수 | `summary.txt` E1 표 |
+| 스키마 준수율(첫 통과·재시도 후), 호출 지연 p50/p95 | `summary.txt` E1 표, `raw_calls.jsonl` |
+| 피크 VRAM | 서버의 `nvidia-smi` 로그(`SERVER.md`) |
+
+E1 1차에서 재지 않는 것: 시각 오차·순서 정답률(시간 라벨 필요, E3), 워스트 케이스·카메라 대수별 지연(E4-1 러너), 한국어 품질(사람 평가), 콜드 스타트.
+
+## 데이터 분리 (명세 8.2)
+평가용은 한 번만 쓰는 것이 원칙이다. CAUCAFall은 `summary.txt`에 tune/eval이 따로 나온다. 모델 고르기는 tune 값을 보고, eval 값은 확정 뒤 확인용으로 남긴다. CAVIAR·MEVA는 분리가 없다(E0-1 README와 같음).
 
 ## 정해야 할 것
+- 시간 구간 길이(`window_sec`), 반복 횟수, 합격선
 - Qwen2.5-VL 3B 라이선스로 채택까지 가능한지
-- bbox 좌표 표기: 지금은 모든 모델에 0~1000 상대 좌표를 같게 준다("같은 입력"). 계열마다 원래 쓰는 표기가 다를 수 있어 결과에 함께 적는다.
+- bbox 좌표 표기: 모든 모델에 0~1000 상대 좌표를 같게 준다("같은 입력"). 계열마다 원래 표기가 다를 수 있어 결과에 함께 적는다.

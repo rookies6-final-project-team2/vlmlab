@@ -39,28 +39,45 @@ SSH가 끊겨도 계속 받도록 백그라운드 컨테이너 하나로 차례�
 IMG=vllm/vllm-openai@sha256:626d4b152473e627bf5e90e91e4e37a654e9e3701c27926e89acec55a6cc3c56
 GPU=GPU-69ff16c5-6279-eea8-570c-67d744a86679
 
+# Qwen3-VL-4B (기준선)
+~/bin/docker run -d --name vlm-e1-qwen3-vl-4b --device nvidia.com/gpu=$GPU --ipc=host -e HF_HUB_OFFLINE=1 -p 127.0.0.1:8000:8000 \
+  -v ~/vlm_e4/models/Qwen3-VL-4B-Instruct:/models/Qwen3-VL-4B-Instruct:ro $IMG /models/Qwen3-VL-4B-Instruct --served-model-name qwen3-vl-4b \
+  --dtype bfloat16 --max-model-len 16384 --gpu-memory-utilization 0.90 --limit-mm-per-prompt '{"image":16,"video":0}'
+
 # Qwen3.5-4B
-~/bin/docker run -d --name vlm-e1-qwen35 --device nvidia.com/gpu=$GPU --ipc=host -e HF_HUB_OFFLINE=1 -p 127.0.0.1:8000:8000 \
+~/bin/docker run -d --name vlm-e1-qwen3.5-4b --device nvidia.com/gpu=$GPU --ipc=host -e HF_HUB_OFFLINE=1 -p 127.0.0.1:8000:8000 \
   -v ~/vlm_e4/models/Qwen3.5-4B:/models/Qwen3.5-4B:ro $IMG /models/Qwen3.5-4B --served-model-name qwen3.5-4b \
   --dtype bfloat16 --max-model-len 16384 --gpu-memory-utilization 0.90 --limit-mm-per-prompt '{"image":16,"video":0}'
 
 # Qwen2.5-VL-3B
-~/bin/docker run -d --name vlm-e1-qwen25 --device nvidia.com/gpu=$GPU --ipc=host -e HF_HUB_OFFLINE=1 -p 127.0.0.1:8000:8000 \
+~/bin/docker run -d --name vlm-e1-qwen2.5-vl-3b --device nvidia.com/gpu=$GPU --ipc=host -e HF_HUB_OFFLINE=1 -p 127.0.0.1:8000:8000 \
   -v ~/vlm_e4/models/Qwen2.5-VL-3B-Instruct:/models/Qwen2.5-VL-3B-Instruct:ro $IMG /models/Qwen2.5-VL-3B-Instruct --served-model-name qwen2.5-vl-3b \
   --dtype bfloat16 --max-model-len 16384 --gpu-memory-utilization 0.90 --limit-mm-per-prompt '{"image":16,"video":0}'
 
 # Gemma-4-E2B
-~/bin/docker run -d --name vlm-e1-gemma4 --device nvidia.com/gpu=$GPU --ipc=host -e HF_HUB_OFFLINE=1 -p 127.0.0.1:8000:8000 \
+~/bin/docker run -d --name vlm-e1-gemma-4-e2b --device nvidia.com/gpu=$GPU --ipc=host -e HF_HUB_OFFLINE=1 -p 127.0.0.1:8000:8000 \
   -v ~/vlm_e4/models/gemma-4-E2B-it:/models/gemma-4-E2B-it:ro $IMG /models/gemma-4-E2B-it --served-model-name gemma-4-e2b \
   --dtype bfloat16 --max-model-len 16384 --gpu-memory-utilization 0.90 --limit-mm-per-prompt '{"image":16,"video":0,"audio":0}'
 ```
 확인과 내리기(내가 띄운 `vlm-e1-*`만):
 ```
-~/bin/docker logs -f vlm-e1-qwen35
+~/bin/docker logs -f vlm-e1-qwen3.5-4b
 curl -s http://127.0.0.1:8000/v1/models
-~/bin/docker rm -f vlm-e1-qwen35
+~/bin/docker rm -f vlm-e1-qwen3.5-4b
 nvidia-smi
 ```
+
+피크 VRAM(명세 8.1)은 서버에서 모델마다 따로 남긴다. 러너를 돌리기 전에 켜고 끝나면 끈다.
+```
+nohup nvidia-smi -i GPU-69ff16c5-6279-eea8-570c-67d744a86679 --query-gpu=timestamp,memory.used --format=csv -l 1 > ~/e1_vram_<프로필>.csv 2>/dev/null &
+kill %1
+```
+
+### 모델 하나의 순서
+1. `vlm-e0`가 내려갔는지 `nvidia-smi`로 확인
+2. 위 기동 명령 → `curl -s http://127.0.0.1:8000/v1/models`에 이름이 뜰 때까지 대기 → VRAM 기록 시작
+3. PC에서(SSH 터널 연 상태) `python experiments/E1/run_e1.py --profile <프로필> --tag r1`
+4. VRAM 기록 종료 → `~/bin/docker rm -f vlm-e1-<프로필>` → 다음 모델
 
 ## 5. vLLM v0.35.0 지원 (문서 확인)
 | 모델 | 지원 목록(`docs/models/supported_models.md`, v0.35.0) | 주의 |
