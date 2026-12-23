@@ -1,71 +1,57 @@
 # E3 시간 정확도: 시간 표기 T0~T3 비교
 
-상태(2026-12-22): **러너 코드만 준비. 실측 없음**(mock·가짜 서버 배관 점검만). 실측은 E0-1 데이터와 E1 모델 결정 뒤에 한다(일정: 1/4~1/8).
-
-설계: [`DESIGN.md`](DESIGN.md) (2026-12-23 초안). 아래는 **현재 러너 코드** 기준 설명이며, 설계가 승인되면 대상 유형·구간이 바뀐다.
+상태(2026-12-23): 설계([`DESIGN.md`](DESIGN.md)) 승인, 러너를 설계대로 고침. **실측 없음**(mock·가짜 서버 배관 점검만).
 
 ## 비교하는 것
-같은 이벤트, 같은 프레임(같은 간격 8장)에 시간 표기만 바꿔 clip(구간 판정)을 부른다. 대상은 배회(clip 대상 유형).
+같은 낙상 이벤트, 같은 프레임(최대 8장)에 시간 표기만 바꿔 clip(구간 판정)을 부른다.
 
 | 표기 | 모델에 주는 것 |
 |---|---|
 | T0 | 시간 없음. 프레임 번호와 순서만 |
 | T1 | 프레임 앞 `[t=+N.Ns]` 클립 상대 초 (명세 기본안) |
-| T2 | 프레임 앞 `[HH:MM:SS]` 현지 시각 (라벨 `videos[].time` + 영상 위치) |
-| T3 | 같은 프레임을 mp4(프레임 속도 메타데이터 포함)로 만들어 `video_url` 로 전달 |
+| T2 | 프레임 앞 `[HH:MM:SS]`. 공개 데이터는 촬영 시각이 없어 이벤트별 임의 시각(`--t2-seed`) |
+| T3 | 같은 프레임을 mp4(fps 메타데이터)로 만들어 `video_url` 로 전달 |
 
-- 출력 스키마는 명세 그대로라 네 표기 모두 `timeline[].t_sec`(클립 상대 초)를 받는다. 바뀌는 것은 입력 표기다.
-- T3 은 **실서버에서 확인하지 않았다.** vLLM 이 data URL mp4 를 받는지, 메타데이터의 fps 를 읽는지, 서버의 영상 입력 한도(`--limit-mm-per-prompt` 의 video)를 열어야 하는지를 실측 전에 스모크로 확인한다. 명세 4.1 의 타임스탬프 어긋남 버그 보고도 함께 확인한다.
+T3 은 **실서버에서 확인하지 않았다.** vLLM 이 data URL mp4 를 받는지, 메타데이터를 읽는지, 영상 입력 한도를 열어야 하는지를 스모크로 먼저 본다(명세 4.1 의 타임스탬프 어긋남 보고 포함).
 
-## 지표 (명세 8.4)
-- 시각 오차(초) = |모델이 말한 사건 시각 − 라벨 시각|, 중앙값과 최대값
-- 순서 정답률 = `timeline` 사건 순서가 라벨과 일치한 사건 비율
+## 입력
+| 데이터 | 낙상 시작·끝 | bbox | 분할 |
+|---|---|---|---|
+| CAUCAFall 낙상 | class 1 라벨 | 라벨 | E0-1 지정(피험자 1·2·3·4·6 튜닝) |
+| GMNCSA24-FO 낙상 영상 | `Fall*` 구간 | 자동 생성(yolo11n) | 촬영 번호(파일 이름 앞 숫자) 1~13 튜닝, 14~25 평가 |
 
-## 라벨: 지금 데이터에 있는 것 (2026-12-22, 라벨을 읽어 확인. 영상 내용은 보지 않음)
+- 판정 시각: entered = 낙상 시작, started = entered + 2초(`hold_ms`, 미확정). 구간 = max(entered − 10초, started − 30초) ~ started + `--window-sec`(3, 임시). 1fps 로 읽어 균등 샘플링(E0-1 과 같음).
+- 규칙 충족 시각·`hold_ms`·N 은 프롬프트에 넣지 않는다(낙상 시작이 계산된다).
+- mock 점검에서 센 수(2026-12-23): 125건 = CAUCAFall 50(튜닝 25·평가 25), GMNCSA24 75(튜닝 50·평가 25). 순서 평가 대상(라벨 2단계 이상) 68건(튜닝 43·평가 25). 영상이 짧아 제외 2건.
 
-| 필요한 것 | Sample2 | 다각도 CCTV 생활안전 |
-|---|---|---|
-| 시작·끝 시각 | 있음(간접). `evidence_text` 의 "프레임 범위 a~b" | 같은 형식 |
-| 순서 | `caption.cot` 1~3단계 설명(순서만, 단계별 시각 없음) | 같은 형식 |
-| 프레임 번호(`frame_id` 3개) | 기준이 섞임 | 기준이 섞임 |
-
-- **시작·끝**: 전용 시각 필드는 없고 `evidence_text` 문장의 "프레임 범위"를 읽는다. 범위 길이 ÷ 캡션의 "N초 동안" 이 Sample2 22개 시점 전부 29.75~30.16, 다각도 Training(경계선 침입·구역 배회) 1,096개 시점 전부 29~31 이라 **30fps 프레임 번호**로 본다. 제공처 문서로 확인한 것은 아니다. 또 이 범위가 명세의 "행동 시작·종료"와 같은 정의인지(문장은 "객체가 연속 추적됨")는 확인하지 못했다.
-- **단계별 시각은 없다.** 그래서 시각 오차는 시작·끝 두 점에만 낼 수 있다.
-- **`frame_id` 기준**: 30fps 번호와 절반 번호가 시점마다 섞여 있다. E0-1 과 입력이 같도록 `experiments/E0-1/cctv_loader.py` 의 `view_fps` 를 쓴다(2026-12-22 사용자 결정): 3개가 모두 범위 안이면 영상 fps, 모두 2배 해야 범위 안이면 그 절반, 둘 다 맞거나 섞였거나 어느 쪽도 아니면 **그 시점을 제외**(여유 폭 없음). Sample2 22개 시점: 영상 fps 17, 절반 1, 섞임 2, 해당 없음 2. 다각도 배회 574개(영상 fps 30 으로 가정): 30fps 387, 15fps 93, 둘 다 2, 섞임 33, 해당 없음 59.
-- **E3 에 지금 쓸 수 있는 양**
-  - Sample2: 배회 1장면 × 2시점 = 2건(c1 은 15fps, c2 는 30fps 로 판정. 침입은 명세상 clip 을 부르지 않음, '뒤따라가며 배회'는 대상이 여럿이라 제외).
-  - 다각도 CCTV: 배회 라벨 574개 시점 중 473개가 쓸 수 있는 형식(대상이 여럿 8, `frame_id` 판정 불가 93 제외. 영상 fps 30 가정). 다만 이 PC 의 `D:\21.다각도 CCTV 생활안전 데이터` 에는 Training 라벨 zip 3개만 있고 Validation 라벨이 없으며, 원천 영상 zip 은 0바이트(내려받는 중인 `.irx158` 파일)다. **이 PC 에서는 아직 다각도 실행이 안 된다.**
-- **쓰러짐**: clip 대상이지만 러너에 넣지 않았다. `Sample`(병실 낙상)에는 `fall_start_frame`·`fall_end_frame`(59.94fps, 낙상 3장면 × 8시점)이 있어 시각 라벨로 쓸 수 있다. 영상 라벨에 bbox 가 없어 입력 방법을 정해야 한다(`docs/datasets.md`).
-
-## E3 에서 정한 해석 (명세에 정의가 없다. 2026-12-22 사용자 확인: 그대로 사용)
-
-`--pad-sec` 의 값은 아직 정하지 않았다.
-
-1. **모델이 말한 시각**: `timeline` 첫 항목 = 행동 시작, 마지막 항목 = 행동 끝. 모든 표기의 프롬프트에 같은 문장으로 요청한다(`e3-v0.1`).
-2. **순서 정답**: 사람이 라벨 1~3단계를 `timeline` 항목 번호에 연결한다. 모든 단계가 서로 다른 항목에 연결되고 번호가 순서대로면 그 이벤트가 정답. 설명 문장의 의미 비교라 자동 채점하지 않는다.
-3. **구간**: 라벨 시작 − `--pad-sec` ~ 라벨 끝 + `--pad-sec`. 명세의 clip 구간(`started_at + N`)은 라벨에 규칙 충족 시각이 없고, 그대로 쓰면 행동 끝이 잘릴 수 있어 쓰지 않는다. `--pad-sec` 는 기본값이 없다.
-4. **규칙 충족 시각은 프롬프트에 넣지 않는다.** 라벨 시작 시각을 넣으면 정답이 새기 때문이다.
+## 지표와 해석 (명세 8.4. 정의가 없는 부분은 아래처럼 정함)
+- **낙상 시작 오차**: 채점자가 낙상 단계에 연결한 `timeline` 항목의 시각 − 라벨 시작. 중앙값·최대.
+- **끝 오차**: 그다음 항목의 시각 − 라벨 끝. 라벨 끝이 구간 안이고 영상 끝에서 잘리지 않은 이벤트만.
+- **순서 정답률**: 라벨 단계가 모두 서로 다른 항목에 순서대로 연결된 이벤트 비율(2단계 이상).
+- 프롬프트는 "각 항목의 t_sec 는 그 단계가 시작된 시점"을 요청한다. 12/22 의 "첫 항목 = 시작, 마지막 항목 = 끝"은 여러 단계가 있는 영상에서 첫 항목이 낙상이 아니라 걷기 등이 되어 바꿨다.
+- **기준선**(함께 읽는다): ① 클립 첫 프레임 ② 마지막 프레임 − (hold+N) ③ 튜닝용 낙상 위치의 중앙값.
 
 ## 한계
-- 앞뒤 여유가 같아 "클립 처음·끝을 그대로 답해도" 오차가 `pad` 정도다. 집계 표의 **기준선** 줄과 비교해서 읽는다.
-- bbox 는 근거 프레임 3곳에만 붙는데 첫 근거가 시작 부근이라, 언제부터 대상이 표시되는지가 시작 시각의 단서가 된다(네 표기에 같이 적용).
-- 근거 박스가 1개도 안 붙으면 요청이 거절된다(judge 의 400). 호출 실패로 집계된다.
+- 결론은 쓰러짐 장면에 한정된다. 모두 연기 영상이다.
+- GMNCSA24 의 bbox 는 자동 생성이고 눈으로 확인하지 않았다(E3 낙상분). 라이선스도 확인하지 못했다.
+- CAUCAFall 은 낙상 라벨이 영상 끝까지 이어져 끝 오차를 거의 낼 수 없다.
+- CAUCAFall 평가분은 E0-1 이 이미 돌렸다(E3 의 시각 지표를 본 것은 아니다).
 
 ## 실행
 ```powershell
-python experiments/E3/e3_runner.py --run-id e3-run01 --mock --notation T0,T1,T2,T3 --pad-sec 3
+python experiments/E3/e3_runner.py --run-id e3-mock01 --mock --split all --notation T0,T1,T2,T3 --cauca-root D:/vlmlab_data/caucafall/extracted --gmncsa-root D:/vlmlab_data/hf/GMNCSA24-FO --yolo-model D:/vlmlab_data/models/yolo11n.pt
 ```
 ```powershell
-python experiments/E3/e3_runner.py --run-id e3-run02 --model qwen3-vl-4b --base http://127.0.0.1:8000/v1 --notation T0,T1,T2,T3 --pad-sec 3 --gpu 0
+python experiments/E3/e3_runner.py --run-id e3-tune01 --split tune --model qwen3-vl-4b --base http://127.0.0.1:8000/v1 --notation T0,T1,T2,T3 --gpu 0 --cauca-root D:/vlmlab_data/caucafall/extracted --gmncsa-root D:/vlmlab_data/hf/GMNCSA24-FO --yolo-model D:/vlmlab_data/models/yolo11n.pt
 ```
-- 위 `--pad-sec 3` 은 예시 값이다. 실서버 실행은 사용자 승인 뒤에만, GPU 는 5080 하나만(`experiments/README.md`).
-- 다각도: `--dataset cctv --cctv-root "<...>/2.데이터(NIA)" --video-cache <임시 폴더>`. 튜닝·평가 분리는 E0-1 과 같다(`--cctv-split`, 기본 Training = 튜닝용). Training 은 Validation 라벨이 없으면 거부한다.
-- 데이터 위치가 다르면 `--datasets-root`. 원본은 읽기만 한다.
+- T3 스모크는 `--notation T3 --limit 1` 로 먼저 한다.
+- 평가용은 `--split eval` 로 **한 번만**. `--split all` 은 `--mock` 에서만 된다.
+- 실서버 실행은 사용자 승인 뒤에만, GPU 는 5080 하나만(`experiments/README.md`).
 
-순서 채점: run 폴더의 `order_review.csv` 를 복사해 `match_index`(timeline 항목 번호, 없으면 0)를 채운 뒤
+채점: run 폴더의 `order_review.csv` 를 복사해 `match_index`(라벨 단계에 해당하는 timeline 항목 번호, 없으면 0)를 채운다. 표기는 가려져 있으니 **`order_key.csv` 는 열지 않는다.**
 ```powershell
-python experiments/E3/e3_runner.py --score <run 폴더> --mapping <채운 CSV> --run-id e3-order01
+python experiments/E3/e3_runner.py --score <run 폴더> --mapping <채운 CSV> --run-id e3-score01
 ```
 
 ## 결과 폴더
-`results/<날짜_시각>_<run-id>/`: `meta.json`, `calls.jsonl`, `summary.csv`, `summary.txt`, `order_review.csv`. 기존 폴더는 수정하지 않는다. 채점 결과는 새 폴더에 쓴다.
+`results/<날짜_시각>_<run-id>/`: `meta.json`, `calls.jsonl`, `events.json`, `summary.csv`, `summary.txt`, `order_review.csv`, `order_key.csv`. 기존 폴더는 수정하지 않는다. 채점 결과는 새 폴더에 쓴다.
