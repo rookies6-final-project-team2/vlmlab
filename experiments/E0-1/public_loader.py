@@ -1,4 +1,4 @@
-"""experiments/E0-1/public_loader.py - 공개 데이터 CAUCAFall·CAVIAR 를 E0-1 이벤트로 바꾼다(본 측정 전 준비용).
+"""experiments/E0-1/public_loader.py - 공개 데이터 CAUCAFall·CAVIAR·GMNCSA24-FO 를 E0-1 이벤트로 바꾼다(본 측정 전 준비용).
 
 이 데이터의 '오탐'은 **구성한 오탐**이다(앉기·물건 상자 등을 사건처럼 넣은 것). 엔진이 실제로 틀린 사례가 아니다.
 원본은 읽기만 한다. CAVIAR 의 .mpg 는 OpenCV 프레임 탐색이 몇 프레임 어긋나서, 처음부터 순서대로 읽어
@@ -11,6 +11,8 @@
     누운 순간을 고를 수 없다(걷는 장면·화면 가장자리 조각이 골라짐)
   CAVIAR 배회: 대상이 처음 나온 시각 + 체류(--dwell-sec, 없으면 core 기본), 대상이 있는 마지막 시각을 넘지 않음
   CAVIAR 침입·물건: 대상이 있는 구간의 가운데
+  GMNCSA24-FO 눕기·읽기: 라벨 구간 안에서 상자 가로/세로 비가 가장 큰 프레임
+GMNCSA24-FO 는 bbox 라벨이 없어 탐지 모델로 만든 **자동 생성 bbox** 다(정답 라벨이 아님).
 """
 from __future__ import annotations
 
@@ -102,6 +104,79 @@ def cauca_events(root, limit=None):
             note = "started=첫 fall 라벨 프레임" if truth == "진짜" else f"{action}. started=상자 가로/세로 비 최대 프레임"
             evs.append(_event(eid, "CAUCAFall", "fall", truth, avis[0], boxes, start, info["fps"], note, is_ir=is_gray(avis[0])))
             used[action] = used.get(action, 0) + 1
+    return evs, skipped
+
+
+# GMNCSA24-FO 에서 쓰는 동작(둘 다 쓰러짐 오탐). Sitting·Falling 등은 범위 밖
+GMNCSA_ACTIONS = ("Sleeping", "Reading")
+# 자세(2026-12-23, 선택된 프레임을 눈으로 보고 적음). 키 = "영상번호:구간 시작 프레임"
+GMNCSA_POSTURE = {key: name for name, keys in (
+    ("바닥에 눕기", "08-3:25 09-3:1"),
+    ("침대에 눕기", "01-7:60 02-6:1 02-7:45 03-3:1 03-7:31 03:239 04-7:1 08-5:1 10-5:129 12:90 15-5:48 16-5:87 16:135"),
+    ("서서 걸으며 읽기", "09-7:1 10-7:1"),
+    ("바닥에 앉아 읽기", "08-2:1 09-4:1 12-5:1 13:31"),
+    ("의자에 앉아 읽기", "07-7:1 10-6:1 11-7:149 12-7:1"),
+    ("침대에 앉아 읽기", "03-5:114 05-7:179 09-5:1 14:129 15:98 17-4:1 18-5:344"),
+    ("침대에 기대거나 누워 읽기", "06-6:90 15-3:1 16:1"),
+) for key in keys.split()}
+DETECT_STEP_SEC = 0.5  # 탐지 간격. clip 프레임(1fps)에 tol_sec 안의 상자가 붙게 하는 러너 설정
+
+
+def yolo_detector(model_path):
+    """frame(BGR) -> 가장 확신도 높은 사람 상자(정규화 xyxy) 또는 None. 내려받지 않고 주어진 파일만 쓴다."""
+    if not model_path or not Path(model_path).is_file():
+        raise SystemExit(f"--yolo-model 파일이 없습니다(내려받지 않음): {model_path}")
+    from ultralytics import YOLO
+    model = YOLO(str(model_path))
+
+    def detect(frame):
+        r = model.predict(frame, classes=[0], verbose=False, save=False, device="cpu")[0].boxes
+        if not len(r):
+            return None
+        i = int(r.conf.argmax())
+        return [round(min(max(v, 0.0), 1.0), 4) for v in r.xyxyn[i].tolist()]
+    return detect
+
+
+def gmncsa_events(root, detect, limit=None):
+    """root = samples.json 과 data/ 가 있는 폴더. support=[시작,끝] 은 1부터 센 프레임 번호. limit 는 동작별 클립 수."""
+    import cv2
+    samples = json.loads((Path(root) / "samples.json").read_text(encoding="utf-8"))["samples"]
+    evs, skipped, used, cache = [], [], {}, {}
+    for s in sorted(samples, key=lambda x: (x["filepath"], x.get("support") or [0])):
+        action = s["events"].get("label")
+        if action not in GMNCSA_ACTIONS or (limit and used.get(action, 0) >= limit):
+            continue
+        a, b = s["support"]
+        eid = f"GMNCSA24:{Path(s['filepath']).stem}:{action}:{a}"
+        video = Path(root) / s["filepath"]
+        if not video.is_file():
+            skipped.append({"event_id": eid, "reason": "영상 없음"})
+            continue
+        info = dataset.video_info(video)
+        fps = info["fps"]
+        if video not in cache:  # 영상 전체를 DETECT_STEP_SEC 간격으로 한 번만 탐지
+            cap, boxes, i, step = cv2.VideoCapture(str(video)), {}, 0, max(round(fps * DETECT_STEP_SEC), 1)
+            while True:
+                ok, frame = cap.read()
+                if not ok:
+                    break
+                if i % step == 0:
+                    box = detect(frame)
+                    if box:
+                        boxes[i] = box
+                i += 1
+            cap.release()
+            cache[video] = boxes
+        boxes = cache[video]
+        inside = {i: v for i, v in boxes.items() if a - 1 <= i <= b - 1}
+        if not inside:
+            skipped.append({"event_id": eid, "reason": "탐지 실패: 라벨 구간에서 사람 상자가 없음"})
+            continue
+        evs.append(_event(eid, "GMNCSA24", "fall", "오탐", video, boxes, _widest(inside), fps,
+                          f"{action}({GMNCSA_POSTURE.get(eid.split(':')[1] + ':' + str(a), '자세 미확인')}). 자동 생성 bbox(yolo11n). started=구간 안 상자 가로/세로 비 최대 프레임",
+                          is_ir=is_gray(video)))
+        used[action] = used.get(action, 0) + 1
     return evs, skipped
 
 

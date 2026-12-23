@@ -230,10 +230,10 @@ BASIS = {"loitering": "clip is_false_positive", "fall": "clip is_false_positive"
 
 def summarize(rows, skipped, mock):
     P = []
-    public = sorted({r["source"] for r in rows} & {"CAUCAFall", "CAVIAR"})
+    public = sorted({r["source"] for r in rows} & {"CAUCAFall", "CAVIAR", "GMNCSA24"})
     fp = [r for r in rows if r["truth"] == "오탐"]
     tr = [r for r in rows if r["truth"] == "진짜"]
-    P.append("E0-1 집계 (라벨 bbox 입력 기준, 이상적 입력). 합격선 미정이라 판정하지 않음.")
+    P.append(f"E0-1 집계 ({'자동 생성 bbox(yolo11n) 입력' if 'GMNCSA24' in public else '라벨 bbox 입력 기준, 이상적 입력'}). 합격선 미정이라 판정하지 않음.")
     if mock:
         P.append("※ --mock: 모델 응답이 가짜다. 아래 숫자는 배관 확인용이며 결과가 아니다.")
     P.append(f"이벤트 {len(rows)}건 (진짜 {len(tr)}, 오탐 {len(fp)}), 판정 실패 {sum(r['vlm_says_fp'] == '' for r in rows)}건, "
@@ -241,6 +241,9 @@ def summarize(rows, skipped, mock):
     if public:
         P.append(f"데이터: {', '.join(public)} (공개 데이터). 오탐은 구성한 오탐이며 엔진이 실제로 틀린 사례가 아니다. "
                  "다른 데이터의 결과와 한 표에 섞지 않는다.")
+    if "GMNCSA24" in public:
+        P.append("GMNCSA24 는 bbox 라벨이 없어 자동 생성 bbox(yolo11n)를 썼다(라벨 bbox 입력 기준이 아님). 눕기는 대부분 침대 위라 "
+                 "바닥에 눕는 경우보다 쉬울 수 있다(자세는 summary.csv 의 note).")
     P.append("유형별로 따로 집계한다(판정 기준이 달라 합치지 않음). 판정 실패는 분모에만 포함.")
     P.append("")
     P.append("| 유형 | 오탐 판정 기준 | 오탐 제거율 (분자/분모) | VLM 미탐률 (분자/분모) |")
@@ -335,9 +338,11 @@ def build_parser():
     ap.add_argument("--serving-note", default=None,
                     help="서버 조건 메모(예: 추측 디코딩 옵션 유무, 컨테이너 이름). meta.json 에 그대로 기록")
     ap.add_argument("--results-root", default=str(ROOT / "experiments" / "E0-1" / "results"))
-    ap.add_argument("--dataset", choices=["sample2", "cctv", "caucafall", "caviar"], default="sample2",
+    ap.add_argument("--dataset", choices=["sample2", "cctv", "caucafall", "caviar", "gmncsa"], default="sample2",
                     help="입력 데이터. cctv = 다각도 CCTV 생활안전(AI Hub), caucafall·caviar = 공개 데이터(구성한 오탐 포함)")
     ap.add_argument("--cauca-root", default=None, help="CAUCAFall 을 푼 폴더(Subject.* 를 품은 곳, 읽기만 함)")
+    ap.add_argument("--gmncsa-root", default=None, help="GMNCSA24-FO 폴더(samples.json, data/. 읽기만 함)")
+    ap.add_argument("--yolo-model", default=None, help="gmncsa: bbox 를 만들 탐지 모델 파일(yolo11n.pt)")
     ap.add_argument("--caviar-root", default=None, help="CAVIARDATA1 폴더(읽기만 함). --video-cache 도 필요")
     ap.add_argument("--cctv-root", default=None, help="다각도 데이터의 '2.데이터(NIA)' 폴더(읽기만 함)")
     ap.add_argument("--cctv-split", choices=["Training", "Validation"], default="Training",
@@ -450,6 +455,8 @@ def run_one(a, on_start=None):
                                           forbidden=[ROOT / "datasets", a.datasets_root, a.cctv_root])
     elif a.dataset == "caucafall":
         evs, skipped = public_loader.cauca_events(a.cauca_root, a.limit)
+    elif a.dataset == "gmncsa":
+        evs, skipped = public_loader.gmncsa_events(a.gmncsa_root, public_loader.yolo_detector(a.yolo_model), a.limit)
     elif a.dataset == "caviar":
         if a.video_cache:
             cctv_loader.check_cache(a.video_cache, [ROOT / "datasets", a.datasets_root, a.caviar_root])
@@ -526,19 +533,20 @@ def run_one(a, on_start=None):
                    "note": "--resume 으로 이어 쓴 run 이면 log 에 이어붙인 시각과 재사용·다시 부른 묶음 수가 있다. "
                            "elapsed_sec 은 마지막 실행분만의 시간"}
     meta = {"experiment": "E0-1", "run_id": a.run_id, "mock": a.mock, "git_rev": git_rev(),
-            "input_kind": "라벨 bbox 입력 기준(이상적 입력)",
-            "fp_kind": "구성한 오탐(엔진이 실제로 틀린 사례가 아님)" if a.dataset in ("caucafall", "caviar") else None, "model": cfg["model"], "base": a.base,
+            "input_kind": ("자동 생성 bbox(yolo11n) 입력" if a.dataset == "gmncsa" else "라벨 bbox 입력 기준(이상적 입력)"),
+            "fp_kind": "구성한 오탐(엔진이 실제로 틀린 사례가 아님)" if a.dataset in ("caucafall", "caviar", "gmncsa") else None, "model": cfg["model"], "base": a.base,
             "prompt_version": core.PROMPT_VERSION,
-            "datasets": [{"sample2": "Sample2", "cctv": f"cctv-{a.cctv_split}", "caucafall": "CAUCAFall", "caviar": "CAVIAR"}[a.dataset]] + (["extra-csv"] if a.extra_csv else []),
+            "datasets": [{"sample2": "Sample2", "cctv": f"cctv-{a.cctv_split}", "caucafall": "CAUCAFall", "caviar": "CAVIAR", "gmncsa": "GMNCSA24-FO"}[a.dataset]] + (["extra-csv"] if a.extra_csv else []),
             "limit": a.limit,
             "label_fps": a.label_fps,
-            "label_fps_note": None if a.dataset in ("caucafall", "caviar") else ("auto: 시점마다 근거 문장의 프레임 범위(양 끝 ±1 프레임)로 영상 fps 또는 그 절반을 판정, 못 하는 시점은 제외(명세에 없는 방법). "
+            "label_fps_note": None if a.dataset in ("caucafall", "caviar", "gmncsa") else ("auto: 시점마다 근거 문장의 프레임 범위(양 끝 ±1 프레임)로 영상 fps 또는 그 절반을 판정, 못 하는 시점은 제외(명세에 없는 방법). "
                                if a.label_fps == "auto" else "모든 시점에 같은 값을 씀(시점마다 기준이 섞여 있어 일부 bbox 시각이 틀릴 수 있음). ")
                               + "frame_id 의 fps 는 제공처 문서로 확인하지 못함. 입력 구간 위치에만 사용, 정답 시각 아님. "
                               + {"sample2": "Sample2 영상 6개의 메타는 30fps", "cctv": "받은 영상의 fps 메타와 대조 필요"}.get(a.dataset, "이 데이터는 frame_id 를 쓰지 않음(영상 fps 사용)"),
             "dataset_version": (dataset_fingerprint(a.datasets_root) if a.dataset == "sample2"
                                 else cctv_loader.fingerprint(a.cctv_root, a.cctv_split) if a.dataset == "cctv"
                                 else public_loader.fingerprint(a.cauca_root, "CAUCAFall") if a.dataset == "caucafall"
+                                else public_loader.fingerprint(a.gmncsa_root, "GMNCSA24-FO") if a.dataset == "gmncsa"
                                 else public_loader.fingerprint(a.caviar_root, "CAVIARDATA1")),
             "model_revision": a.model_revision, "precision": a.precision, "serving_image": a.serving_image,
             "clip_frames": a.clip_frames, "dwell_sec": a.dwell_sec,
@@ -572,13 +580,15 @@ def server_up(base):
 
 def check_args(a):
     miss = [n for n, v in (("--run-id", a.run_id), ("--label-fps", a.label_fps), ("--window-sec", a.window_sec))
-            if v is None and not (n == "--label-fps" and a.dataset in ("caucafall", "caviar"))]
+            if v is None and not (n == "--label-fps" and a.dataset in ("caucafall", "caviar", "gmncsa"))]
     if not a.mock and not a.model:
         miss.append("--model (--mock 이면 생략 가능)")
     if a.dataset == "cctv" and not a.cctv_root:
         miss.append("--cctv-root")
     if a.dataset == "caucafall" and not a.cauca_root:
         miss.append("--cauca-root")
+    if a.dataset == "gmncsa" and not (a.gmncsa_root and a.yolo_model):
+        miss.append("--gmncsa-root 와 --yolo-model")
     if a.dataset == "caviar" and not (a.caviar_root and a.video_cache):
         miss.append("--caviar-root 와 --video-cache")
     if a.repeat < 1:
