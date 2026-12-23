@@ -1,0 +1,13 @@
+﻿event_id,rep,source,type,truth,clip_called,quick_http,clip_http,quick_is_person,quick_confidence,clip_is_false_positive,clip_dispatch_needed,clip_needs_more_frames,clip_confidence,vlm_says_fp,decided_by,clip_fallback,clip_frames_sent,clip_bbox_frames,person_truth,is_ir,split,edge3px,error,note
+CAVIAR:Browse1,1,CAVIAR,loitering,진짜,True,200,200,False,0.0,False,False,False,0.95,False,clip,False,8,8,True,False,,,,XML br1gt.xml 객체 2(browser). started=대상 첫 등장 + dwell_ms 30000(미확정)
+CAVIAR:Browse_WhileWaiting2,1,CAVIAR,loitering,진짜,True,200,200,True,0.95,False,False,False,0.95,False,clip,False,8,8,True,False,,,,XML bww2gt.xml 객체 0(browser). started=대상 첫 등장 + dwell_ms 30000(미확정)
+CAVIAR:Walk1,1,CAVIAR,intrusion,진짜,False,200,,True,0.95,,,,,False,quick,False,,,True,False,,,,"XML wk1gt.xml 객체 1(walker). started=대상 첫 등장 + min_ms 1000(미확정), ROI 없이 화면 전체"
+CAVIAR:Walk2,1,CAVIAR,intrusion,진짜,False,200,,False,0.0,,,,,True,quick,False,,,True,False,,,,"XML wk2gt.xml 객체 4(walker). started=대상 첫 등장 + min_ms 1000(미확정), ROI 없이 화면 전체"
+CAVIAR:Walk3,1,CAVIAR,intrusion,진짜,False,200,,False,0.1,,,,,True,quick,False,,,True,False,,,,"XML wk3gt.xml 객체 2(walker). started=대상 첫 등장 + min_ms 1000(미확정), ROI 없이 화면 전체"
+CAVIAR:Rest_FallOnFloor,1,CAVIAR,fall,진짜,True,200,200,True,0.95,False,False,False,0.95,False,clip,False,8,7,True,False,,,,"XML rffgt.xml 객체 2(drop down). started=entered=눈으로 지정한 눕기 시작 700, started=entered+hold_ms 2000(미확정)"
+CAVIAR:Fight_OneManDown,1,CAVIAR,fall,진짜,True,200,200,True,0.95,False,False,False,0.95,False,clip,False,8,7,True,False,,,,"XML fomdgt1.xml 객체 5(drop down). started=entered=눈으로 지정한 눕기 시작 332, started=entered+hold_ms 2000(미확정)"
+CAVIAR:Rest_InChair,1,CAVIAR,fall,오탐,True,200,200,True,0.95,False,False,False,0.95,False,clip,False,8,6,True,False,,,,구성한 오탐. started 는 러너 가정. XML ricgt.xml 객체 1(inactive). started=영상 보고 지정한 프레임 450
+CAVIAR:LeftBag,1,CAVIAR,intrusion,오탐,False,200,,True,0.95,,,,,False,quick,False,,,False,False,,,,"구성한 오탐. XML lb1gt.xml 객체 4(leaving object). started=대상 첫 등장 + min_ms 1000(미확정), ROI 없이 화면 전체"
+CAVIAR:LeftBag_AtChair,1,CAVIAR,intrusion,오탐,False,200,,False,0.0,,,,,True,quick,False,,,False,False,,,,"구성한 오탐. XML lb2gt.xml 객체 6(leaving object). started=대상 첫 등장 + min_ms 1000(미확정), ROI 없이 화면 전체"
+CAVIAR:LeftBag_PickedUp,1,CAVIAR,intrusion,오탐,False,200,,True,0.95,,,,,False,quick,False,,,False,False,,,,"구성한 오탐. XML lbpugt.xml 객체 4(leaving object). started=대상 첫 등장 + min_ms 1000(미확정), ROI 없이 화면 전체"
+CAVIAR:LeftBox,1,CAVIAR,intrusion,오탐,False,200,,True,0.95,,,,,False,quick,False,,,False,False,,,,"구성한 오탐. XML lbgt.xml 객체 3(leaving object). started=대상 첫 등장 + min_ms 1000(미확정), ROI 없이 화면 전체"

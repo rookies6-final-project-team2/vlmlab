@@ -56,7 +56,7 @@ REAL_CALL_VLM = core.call_vlm  # --mock 이 바꾼 것을 다음 실행(큐 항�
 BASE_TS_MS = 1_700_000_000_000  # 영상 0초에 대응하는 가짜 epoch ms (시각 계산용 기준, 의미 없음)
 SUMMARY_COLS = ["event_id", "rep", "source", "type", "truth", "clip_called", "quick_http", "clip_http",
                 "quick_is_person", "quick_confidence", "clip_is_false_positive", "clip_dispatch_needed",
-                "clip_needs_more_frames", "clip_confidence", "vlm_says_fp", "decided_by", "clip_fallback", "clip_frames_sent", "clip_bbox_frames", "person_truth", "is_ir", "error", "note"]
+                "clip_needs_more_frames", "clip_confidence", "vlm_says_fp", "decided_by", "clip_fallback", "clip_frames_sent", "clip_bbox_frames", "person_truth", "is_ir", "split", "edge3px", "error", "note"]
 
 
 # --------------------------------------------------------------------------- 이벤트 목록
@@ -115,19 +115,6 @@ def person_truth(truth, etype, given=None):
     return False if etype in ("intrusion", "leaving") else None
 
 
-def sample_keep_bbox(frames, n):
-    """[(ts, jpg, bbox|None)] 에서 n장: 처음·끝과 bbox 가 붙은 프레임을 먼저 남기고 나머지를 균등하게 채운다."""
-    if len(frames) <= n:
-        return frames
-    idx = list(range(len(frames)))
-    with_box = [i for i in idx if frames[i][2] is not None]
-    keep = set(core.uniform_sample(with_box, max(n - 2, 1))) | {0, len(frames) - 1}
-    rest = [i for i in idx if i not in keep]
-    if n > len(keep):
-        keep |= set(core.uniform_sample(rest, n - len(keep)) if n - len(keep) > 1 else [rest[len(rest) // 2]])
-    return [frames[i] for i in sorted(keep)[:n]]
-
-
 def extra_events(csv_path, root):
     evs = []
     with open(csv_path, encoding="utf-8-sig", newline="") as f:
@@ -179,7 +166,7 @@ def judge_event(ev, a, cfg):
         sent = {}
 
         def src(req):
-            got = sample_keep_bbox(src_all(req), a.clip_frames)
+            got = core.uniform_sample(src_all(req), a.clip_frames)  # 명세 기본안: 균등 샘플링
             sent.update(n=len(got), box=sum(f[2] is not None for f in got))
             return got
         req_c = dict(base_req, stage="clip", entered_at=started_ts - round(dwell * 1000), camera_id=ev["camera_id"],
@@ -228,12 +215,24 @@ BASIS = {"loitering": "clip is_false_positive", "fall": "clip is_false_positive"
          "leaving": "quick is_person=false (명세 직접 정의 없음, E0-1 해석)"}
 
 
+def summarize_splits(rows, skipped, mock):
+    """split(tune/eval)이 있으면 split 별로만 집계한다(합산하지 않음)."""
+    splits = sorted({r.get("split") for r in rows if r.get("split")})
+    if not splits:
+        return summarize(rows, skipped, mock)
+    return "\n\n".join(f"===== split={s} =====\n" + summarize(
+        [r for r in rows if r.get("split") == s], [k for k in skipped if k.get("split") == s], mock) for s in splits)
+
+
 def summarize(rows, skipped, mock):
     P = []
-    public = sorted({r["source"] for r in rows} & {"CAUCAFall", "CAVIAR"})
+    public = sorted({r["source"] for r in rows} & {"CAUCAFall", "CAVIAR", "CAVIAR2", "GMNCSA24", "Charades", "MEVA", "MEVA-door", "MEVA-loiter"})
     fp = [r for r in rows if r["truth"] == "오탐"]
     tr = [r for r in rows if r["truth"] == "진짜"]
-    P.append("E0-1 집계 (라벨 bbox 입력 기준, 이상적 입력). 합격선 미정이라 판정하지 않음.")
+    P.append(f"E0-1 집계 ({'자동 생성 bbox(yolo11n) 입력' if {'GMNCSA24', 'Charades'} & set(public) else '라벨 bbox 입력 기준, 이상적 입력'}). 합격선 미정이라 판정하지 않음.")
+    # 2026-12-23 사용자 결정: 라벨 상자를 그대로 쓰는 데이터만 본 결과, 상자를 만들거나 유형을 가정한 데이터는 참고
+    ref = {"GMNCSA24", "Charades", "CAVIAR2", "MEVA-door"} & set(public)
+    P.append("구분: 참고(본 결과에 넣지 않음. 상자 자동 생성 또는 유형 가정)" if ref else "구분: 본 결과(라벨 상자 입력)")
     if mock:
         P.append("※ --mock: 모델 응답이 가짜다. 아래 숫자는 배관 확인용이며 결과가 아니다.")
     P.append(f"이벤트 {len(rows)}건 (진짜 {len(tr)}, 오탐 {len(fp)}), 판정 실패 {sum(r['vlm_says_fp'] == '' for r in rows)}건, "
@@ -241,6 +240,21 @@ def summarize(rows, skipped, mock):
     if public:
         P.append(f"데이터: {', '.join(public)} (공개 데이터). 오탐은 구성한 오탐이며 엔진이 실제로 틀린 사례가 아니다. "
                  "다른 데이터의 결과와 한 표에 섞지 않는다.")
+    if "CAVIAR2" in public:
+        P.append("CAVIAR2 이탈 입력은 상자가 화면 안에 온전히 있고 높이 20px·너비 10px 이상(임시값)인 마지막 프레임 / 선행 침입 조건 없이 이탈로 간주. 전부 진짜라 미탐률만 나온다. "
+                 "cor·front 는 같은 사건의 다른 화각이라 건수가 사건 수가 아니다.")
+    if "MEVA" in public:
+        P.append("MEVA 쓰러짐 오탐은 일상 동작(앉기·줍기·내려놓기)이다. 상자는 라벨 그대로, 카메라·활동마다 상한을 두고 뽑았다.")
+    if "MEVA-door" in public:
+        P.append("MEVA 문 출입은 들어옴=침입, 나감=이탈로 간주한 규칙 해석이다(선행 조건 없음). 상자는 라벨 그대로.")
+    if "MEVA-loiter" in public:
+        P.append("MEVA 배회는 사람 트랙 30초 이상(엔진 예시값, 확정 아님), 구역은 화면 전체(임시). 정상 대기 여부는 따지지 않았다. 전부 진짜라 미탐률만 나온다.")
+    if "Charades" in public:
+        P.append("Charades 는 bbox 라벨이 없어 자동 생성 bbox(yolo11n, 프레임마다 가장 큰 사람)를 썼다. 이탈은 문 지나가기를 "
+                 "이탈로 간주한 것이며 선행 침입 조건이 없다. 영상 재배포 금지(학술·비영리).")
+    if "GMNCSA24" in public:
+        P.append("GMNCSA24 는 bbox 라벨이 없어 자동 생성 bbox(yolo11n)를 썼다(라벨 bbox 입력 기준이 아님). 눕기는 대부분 침대 위라 "
+                 "바닥에 눕는 경우보다 쉬울 수 있다(자세는 summary.csv 의 note).")
     P.append("유형별로 따로 집계한다(판정 기준이 달라 합치지 않음). 판정 실패는 분모에만 포함.")
     P.append("")
     P.append("| 유형 | 오탐 판정 기준 | 오탐 제거율 (분자/분모) | VLM 미탐률 (분자/분모) |")
@@ -279,6 +293,16 @@ def summarize(rows, skipped, mock):
         known = [r for r in g if r["person_truth"] != ""]
         P.append(f"| {contract.TYPE_EN_TO_KO[t]} | {rate(sum(r['quick_is_person'] == r['person_truth'] for r in known), len(known))} "
                  f"| {len(g) - len(known)} |")
+    edged = [r for r in rows if r.get("edge3px") in (True, False)]
+    if edged:
+        P.append("")
+        P.append("| 이탈 입력 상자(3px 는 총괄 제안 임시 기준) | VLM 미탐률 (분자/분모) | is_person 정확도 (분자/분모) |")
+        P.append("|---|---|---|")
+        for flag, name in ((True, "가장자리 3px 이내"), (False, "3px 이내 아님")):
+            g = [r for r in edged if r["edge3px"] is flag]
+            known = [r for r in g if r["person_truth"] != ""]
+            P.append(f"| {name} | {rate(sum(r['vlm_says_fp'] is True for r in g), len(g))} | "
+                     f"{rate(sum(r['quick_is_person'] == r['person_truth'] for r in known), len(known))} |")
     if any(r.get("is_ir") for r in rows):
         P.append("")
         P.append("| 영상 | 유형 | 오탐 제거율 (분자/분모) | VLM 미탐률 (분자/분모) |")
@@ -335,10 +359,15 @@ def build_parser():
     ap.add_argument("--serving-note", default=None,
                     help="서버 조건 메모(예: 추측 디코딩 옵션 유무, 컨테이너 이름). meta.json 에 그대로 기록")
     ap.add_argument("--results-root", default=str(ROOT / "experiments" / "E0-1" / "results"))
-    ap.add_argument("--dataset", choices=["sample2", "cctv", "caucafall", "caviar"], default="sample2",
+    ap.add_argument("--dataset", choices=["sample2", "cctv", "caucafall", "caviar", "caviar-leaving", "gmncsa", "charades", "meva", "meva-door", "meva-loiter"], default="sample2",
                     help="입력 데이터. cctv = 다각도 CCTV 생활안전(AI Hub), caucafall·caviar = 공개 데이터(구성한 오탐 포함)")
     ap.add_argument("--cauca-root", default=None, help="CAUCAFall 을 푼 폴더(Subject.* 를 품은 곳, 읽기만 함)")
-    ap.add_argument("--caviar-root", default=None, help="CAVIARDATA1 폴더(읽기만 함). --video-cache 도 필요")
+    ap.add_argument("--gmncsa-root", default=None, help="GMNCSA24-FO 폴더(samples.json, data/. 읽기만 함)")
+    ap.add_argument("--meva-root", default=None, help="MEVA 폴더(videos/, repo/. 읽기만 함)")
+    ap.add_argument("--per-camera", type=int, default=None, help="meva: 카메라·활동마다 최대 건수(러너 설정). 기본 meva=10, door·loiter=상한 없음")
+    ap.add_argument("--charades-root", default=None, help="Charades 폴더(charades_selected.csv, videos/. 읽기만 함)")
+    ap.add_argument("--yolo-model", default=None, help="gmncsa·charades: bbox 를 만들 탐지 모델 파일(yolo11n.pt)")
+    ap.add_argument("--caviar-root", default=None, help="CAVIARDATA1 폴더(caviar-leaving 이면 CAVIARDATA2. 읽기만 함). --video-cache 도 필요")
     ap.add_argument("--cctv-root", default=None, help="다각도 데이터의 '2.데이터(NIA)' 폴더(읽기만 함)")
     ap.add_argument("--cctv-split", choices=["Training", "Validation"], default="Training",
                     help="Training = 프롬프트 튜닝용(평가용과 10분 이내 촬영 제외), Validation = 평가용(프롬프트 확정 뒤에)")
@@ -387,6 +416,8 @@ def make_row(ev, rep, calls):
             "clip_bbox_frames": nz(next((c.get("bbox_frames") for c in calls if c["stage"] == "clip"), None)),
             "person_truth": nz(ev.get("person_truth")),
             "is_ir": ev.get("is_ir", False),
+            "split": ev.get("split", ""),
+            "edge3px": ev.get("edge3px", ""),
             "error": "; ".join(f"{c['stage']}: {c.get('error') or c['response'].get('error', c['response'])}"
                                for c in calls if c.get("http") != 200),
             "note": ev["note"]}
@@ -450,6 +481,18 @@ def run_one(a, on_start=None):
                                           forbidden=[ROOT / "datasets", a.datasets_root, a.cctv_root])
     elif a.dataset == "caucafall":
         evs, skipped = public_loader.cauca_events(a.cauca_root, a.limit)
+    elif a.dataset == "gmncsa":
+        evs, skipped = public_loader.gmncsa_events(a.gmncsa_root, public_loader.yolo_detector(a.yolo_model),
+                                                    a.window_sec, a.limit)
+    elif a.dataset.startswith("meva"):
+        evs, skipped = public_loader.meva_events(a.meva_root, {"meva": "fp", "meva-door": "door", "meva-loiter": "loiter"}[a.dataset], a.per_camera, a.limit,
+                                                public_loader.yolo_all(a.yolo_model) if a.dataset == "meva-door" else None)
+    elif a.dataset == "charades":
+        evs, skipped = public_loader.charades_events(a.charades_root, public_loader.yolo_detector(a.yolo_model, "area"),
+                                                     a.window_sec, a.limit)
+    elif a.dataset == "caviar-leaving":
+        cctv_loader.check_cache(a.video_cache, [ROOT / "datasets", a.datasets_root, a.caviar_root])
+        evs, skipped = public_loader.leaving_events(a.caviar_root, a.video_cache, a.limit)
     elif a.dataset == "caviar":
         if a.video_cache:
             cctv_loader.check_cache(a.video_cache, [ROOT / "datasets", a.datasets_root, a.caviar_root])
@@ -515,7 +558,7 @@ def run_one(a, on_start=None):
         w = csv.DictWriter(f, fieldnames=SUMMARY_COLS)
         w.writeheader()
         w.writerows(rows)
-    text = summarize([r for r in rows if r["rep"] == 1], skipped, a.mock)
+    text = summarize_splits([r for r in rows if r["rep"] == 1], skipped, a.mock)
     if a.repeat > 1:
         text += f"\n(반복 {a.repeat}회: 위 집계는 1회차만. 반복 간 비교는 compare_runs.py)"
     (out / "summary.txt").write_text(text + "\n", encoding="utf-8")
@@ -526,23 +569,27 @@ def run_one(a, on_start=None):
                    "note": "--resume 으로 이어 쓴 run 이면 log 에 이어붙인 시각과 재사용·다시 부른 묶음 수가 있다. "
                            "elapsed_sec 은 마지막 실행분만의 시간"}
     meta = {"experiment": "E0-1", "run_id": a.run_id, "mock": a.mock, "git_rev": git_rev(),
-            "input_kind": "라벨 bbox 입력 기준(이상적 입력)",
-            "fp_kind": "구성한 오탐(엔진이 실제로 틀린 사례가 아님)" if a.dataset in ("caucafall", "caviar") else None, "model": cfg["model"], "base": a.base,
+            "input_kind": ("자동 생성 bbox(yolo11n) 입력" if a.dataset in ("gmncsa", "charades") else "라벨 bbox 입력 기준(이상적 입력)"),
+            "fp_kind": "구성한 오탐(엔진이 실제로 틀린 사례가 아님)" if a.dataset in ("caucafall", "caviar", "caviar-leaving", "gmncsa", "charades", "meva", "meva-door", "meva-loiter") else None, "model": cfg["model"], "base": a.base,
             "prompt_version": core.PROMPT_VERSION,
-            "datasets": [{"sample2": "Sample2", "cctv": f"cctv-{a.cctv_split}", "caucafall": "CAUCAFall", "caviar": "CAVIAR"}[a.dataset]] + (["extra-csv"] if a.extra_csv else []),
+            "datasets": [{"sample2": "Sample2", "cctv": f"cctv-{a.cctv_split}", "caucafall": "CAUCAFall", "caviar": "CAVIAR", "caviar-leaving": "CAVIARDATA2-leaving", "gmncsa": "GMNCSA24-FO", "charades": "Charades", "meva": "MEVA", "meva-door": "MEVA-door", "meva-loiter": "MEVA-loiter"}[a.dataset]] + (["extra-csv"] if a.extra_csv else []),
             "limit": a.limit,
             "label_fps": a.label_fps,
-            "label_fps_note": None if a.dataset in ("caucafall", "caviar") else ("auto: 시점마다 근거 문장의 프레임 범위(양 끝 ±1 프레임)로 영상 fps 또는 그 절반을 판정, 못 하는 시점은 제외(명세에 없는 방법). "
+            "label_fps_note": None if a.dataset in ("caucafall", "caviar", "caviar-leaving", "gmncsa", "charades", "meva", "meva-door", "meva-loiter") else ("auto: 시점마다 근거 문장의 프레임 범위(양 끝 ±1 프레임)로 영상 fps 또는 그 절반을 판정, 못 하는 시점은 제외(명세에 없는 방법). "
                                if a.label_fps == "auto" else "모든 시점에 같은 값을 씀(시점마다 기준이 섞여 있어 일부 bbox 시각이 틀릴 수 있음). ")
                               + "frame_id 의 fps 는 제공처 문서로 확인하지 못함. 입력 구간 위치에만 사용, 정답 시각 아님. "
                               + {"sample2": "Sample2 영상 6개의 메타는 30fps", "cctv": "받은 영상의 fps 메타와 대조 필요"}.get(a.dataset, "이 데이터는 frame_id 를 쓰지 않음(영상 fps 사용)"),
             "dataset_version": (dataset_fingerprint(a.datasets_root) if a.dataset == "sample2"
                                 else cctv_loader.fingerprint(a.cctv_root, a.cctv_split) if a.dataset == "cctv"
                                 else public_loader.fingerprint(a.cauca_root, "CAUCAFall") if a.dataset == "caucafall"
-                                else public_loader.fingerprint(a.caviar_root, "CAVIARDATA1")),
+                                else public_loader.fingerprint(a.meva_root, "MEVA") if a.dataset.startswith("meva")
+                                else public_loader.fingerprint(a.charades_root, "charades") if a.dataset == "charades"
+                                else public_loader.fingerprint(a.gmncsa_root, "GMNCSA24-FO") if a.dataset == "gmncsa"
+                                else public_loader.fingerprint(a.caviar_root, "CAVIARDATA2" if a.dataset == "caviar-leaving" else "CAVIARDATA1")),
             "model_revision": a.model_revision, "precision": a.precision, "serving_image": a.serving_image,
             "clip_frames": a.clip_frames, "dwell_sec": a.dwell_sec,
-            "assumptions": {"clip_sampling": "균등 샘플링이 아님: 처음·끝과 bbox 붙은 프레임을 먼저 남기고 나머지를 균등하게 채움",
+            "assumptions": {"clip_sampling": "균등 샘플링(core.uniform_sample). bbox 없는 프레임은 '대상 bbox 없음'",
+                            "rule_values": "hold_ms 2000, min_ms 1000, dwell_ms 30000: 판정 정의서의 임시·예시값(미확정)",
                             "is_ir": "CAUCAFall 은 첫 프레임 평균 채도 25 미만이면 true, 그 밖은 false", "rule": "{} (엔진 규칙 값 없음, 공용 코드가 프롬프트에 쓰지 않음)",
                             "dwell": "--dwell-sec 또는 core.DEFAULT_DWELL_SEC(규칙 값 아님)",
                             "quick_frame": "started_sec 시점 프레임 1장, 가장 가까운 근거 bbox(보간 안 함)",
@@ -572,13 +619,23 @@ def server_up(base):
 
 def check_args(a):
     miss = [n for n, v in (("--run-id", a.run_id), ("--label-fps", a.label_fps), ("--window-sec", a.window_sec))
-            if v is None and not (n == "--label-fps" and a.dataset in ("caucafall", "caviar"))]
+            if v is None and not (n == "--label-fps" and a.dataset in ("caucafall", "caviar", "caviar-leaving", "gmncsa", "charades", "meva", "meva-door", "meva-loiter"))]
     if not a.mock and not a.model:
         miss.append("--model (--mock 이면 생략 가능)")
     if a.dataset == "cctv" and not a.cctv_root:
         miss.append("--cctv-root")
     if a.dataset == "caucafall" and not a.cauca_root:
         miss.append("--cauca-root")
+    if a.dataset == "meva-door" and not a.yolo_model:
+        miss.append("--yolo-model")
+    if a.dataset.startswith("meva") and not a.meva_root:
+        miss.append("--meva-root")
+    if a.dataset == "charades" and not (a.charades_root and a.yolo_model):
+        miss.append("--charades-root 와 --yolo-model")
+    if a.dataset == "gmncsa" and not (a.gmncsa_root and a.yolo_model):
+        miss.append("--gmncsa-root 와 --yolo-model")
+    if a.dataset == "caviar-leaving" and not (a.caviar_root and a.video_cache):
+        miss.append("--caviar-root(CAVIARDATA2) 와 --video-cache")
     if a.dataset == "caviar" and not (a.caviar_root and a.video_cache):
         miss.append("--caviar-root 와 --video-cache")
     if a.repeat < 1:
