@@ -1,6 +1,6 @@
-# E4 (VLM 단독 지연 · 처리 분리 방식)
+# E4-1 (VLM 단독 지연 · 처리 분리 방식)
 
-E4-1(1차) 실험 전용 안내다. 결과·판단은 `LOG.md`가 기준이고, 이 문서는 서버를 띄우고 러너를 돌리는 방법만 적는다. 수치는 `LOG.md`에 있는 것만 인용하고 여기서 새로 만들지 않는다. 실험의 목적·합격선·명세 근거는 `docs/spec/vlm_design_experiment_plan_v0.9.md` 8.3 E4와 `docs/CLAUDE_CODE_SPEC.md`를 본다.
+E4-1 실험 전용 안내다. 결과·판단은 `LOG.md`가 기준이고, 이 문서는 서버를 띄우고 러너를 돌리는 방법만 적는다. 수치는 `LOG.md`에 있는 것만 인용하고 여기서 새로 만들지 않는다. 실험의 목적·합격선·명세 근거는 `docs/spec/vlm_design_experiment_plan_v0.9.md` 8.3 E4와 `docs/CLAUDE_CODE_SPEC.md`를 본다.
 
 ## 무엇을 재나
 - 최악의 경우(카메라 N대가 동시에 clip을 시작하고 `--quick-offset-sec`초 뒤 quick이 도착)에서 quick이 얼마나 기다리는가. 카메라 1·2·4대. quick 도착 간격 0.3초는 명세에 값이 없는 가정이다.
@@ -14,7 +14,7 @@ E4-1(1차) 실험 전용 안내다. 결과·판단은 `LOG.md`가 기준이고, 
 | `LOG.md` | 날짜순 추가 전용 기록(옛 항목은 고치지 않는다) |
 | `results/<날짜_시각>_<run-id>/` | 실행 한 번당 폴더 하나(`meta.json`, `summary.csv`, `raw/`, 서버 로그). 기존 폴더는 수정하지 않는다 |
 
-결과 폴더와 `LOG.md`의 run 대응은 `LOG.md`의 2026-12-15 항목에 있다(옛 `results/E4/` 경로 → 현재 `experiments/E4/results/`).
+결과 폴더와 `LOG.md`의 run 대응은 `LOG.md`의 2026-12-15 항목에 있다(옛 `results/E4/` 경로 → 현재 `experiments/E4-1/results/`).
 
 ## 서버 (5080, 팀 공용)
 - 접속 주소·계정·비밀번호는 이 문서에 적지 않는다. 팀 안내를 따르고, 비밀번호는 본인이 직접 입력한다.
@@ -43,12 +43,12 @@ E4-1(1차) 실험 전용 안내다. 결과·판단은 `LOG.md`가 기준이고, 
 
 1. PC에서 장면 준비(`datasets/`는 읽기만 한다):
    ```
-   python experiments/E4/e4_1_latency.py --run-id prep --scenes <장면 종류> --dump-scenes <프레임 폴더>
+   python experiments/E4-1/e4_1_latency.py --run-id prep --scenes <장면 종류> --dump-scenes <프레임 폴더>
    ```
    만든 프레임 폴더를 서버의 `~/vlmlab/scenes/`로 복사한다.
 2. 서버에서 측정(예: serial·concurrent, 카메라 1·2·4대):
    ```
-   python3 -u experiments/E4/e4_1_latency.py --run-id <이름> --scenes-dir scenes \
+   python3 -u experiments/E4-1/e4_1_latency.py --run-id <이름> --scenes-dir scenes \
      --modes serial,concurrent --cameras 1,2,4 --base http://127.0.0.1:8000/v1 \
      --model qwen3-vl-4b --repeat 10 --warmup 1 --serving-note "<런타임·이미지·옵션>"
    ```
@@ -57,7 +57,7 @@ E4-1(1차) 실험 전용 안내다. 결과·판단은 `LOG.md`가 기준이고, 
 4. split(quick 서버와 clip 서버가 따로 있을 때): `--modes split --quick-base <주소>/v1 --clip-base <주소>/v1 --quick-note "<GPU·이미지·옵션>" --clip-note "<GPU·이미지·옵션>"`. 두 서버의 GPU·이미지·옵션은 사람이 적고 러너는 확인하지 않는다.
 5. 배관 점검용 `--demo`(합성 프레임)는 결과로 쓰지 않는다.
 
-결과는 기본으로 `experiments/E4/results/<날짜_시각>_<run-id>/`에 저장된다(`--results-root`로 바꿀 수 있다). 같은 이름을 재사용하지 말고 폴더를 새로 쌓는다.
+결과는 기본으로 `experiments/E4-1/results/<날짜_시각>_<run-id>/`에 저장된다(`--results-root`로 바꿀 수 있다). 같은 이름을 재사용하지 말고 폴더를 새로 쌓는다.
 
 ### 이 PC에서 서버를 직접 호출할 때
 서버의 8000번을 SSH 터널로 가져온다(터널은 사용자가 직접 연다).
@@ -67,7 +67,7 @@ ssh -N -L 8000:127.0.0.1:8000 <계정>@<서버 주소>
 그 뒤 `--base http://127.0.0.1:8000/v1`로 호출한다. 터널 시간이 지연에 섞이므로 정식 측정에는 쓰지 않는다.
 
 ## 결과 가져오기와 기록
-1. 서버의 `~/vlmlab/results/E4/<폴더>`를 PC의 `experiments/E4/results/`로 복사한다. 서버 쪽 위치는 아직 `results/E4`다(`LOG.md` 2026-12-15 항목).
+1. 서버의 `~/vlmlab/results/E4/<폴더>`를 PC의 `experiments/E4-1/results/`로 복사한다. 서버 쪽 위치는 아직 `results/E4`다(`LOG.md` 2026-12-15 항목).
 2. `summary.csv`를 서버 로그 값과 대조한 뒤 `LOG.md`에 날짜순으로 추가한다(이전 항목은 고치지 않는다).
 3. `meta.json`의 `git_rev`, `dataset_version`, `gpu`는 러너가 채우지 않는다. 사용 커밋과 데이터셋 버전, GPU는 `LOG.md`에 직접 적는다.
 4. 커밋 메시지는 `[exp(e4)] 요약` 형식이고 본문에 `변경 전:`/`변경 후:` 수치를 쓴다(`CONTRIBUTING.md`). 측정하지 않은 값은 적지 않는다.
