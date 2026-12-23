@@ -78,6 +78,9 @@ def _event(eid, source, etype, truth, video, boxes, started_frame, fps, note, pe
                     + ("started 는 러너 가정. " if truth == "오탐" and etype == "fall" else "") + note, **extra}
 
 
+CAUCA_TUNE_SUBJECTS = (1, 2, 3, 4, 6)  # 튜닝용. 나머지(5·7~10)는 평가용(총괄 지정 2026-12-23)
+
+
 def cauca_events(root, limit=None):
     """root 아래 'Subject.*/<동작>/' 폴더(.avi + 프레임별 .txt)를 읽는다. limit 는 동작별 피험자 수."""
     evs, skipped, used = [], [], {}
@@ -120,7 +123,8 @@ def cauca_events(root, limit=None):
             else:
                 start = _widest(boxes)
                 note = f"{action}. started=상자 가로/세로 비 최대 프레임"
-            evs.append(_event(eid, "CAUCAFall", "fall", truth, avis[0], boxes, start, info["fps"], note, is_ir=is_gray(avis[0]), **extra))
+            evs.append(_event(eid, "CAUCAFall", "fall", truth, avis[0], boxes, start, info["fps"], note, is_ir=is_gray(avis[0]),
+                              split="tune" if int(sub.name.split(".")[1]) in CAUCA_TUNE_SUBJECTS else "eval", **extra))
             used[action] = used.get(action, 0) + 1
     return evs, skipped
 
