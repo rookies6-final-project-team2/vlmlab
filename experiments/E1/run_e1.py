@@ -26,8 +26,10 @@ def main():
     ap.add_argument("--tag", required=True, help="run-id 뒤에 붙는 이름(r1 등)")
     ap.add_argument("--base", default="http://127.0.0.1:8000/v1")
     ap.add_argument("--data-root", default="D:/vlmlab_data", help="공개 데이터 폴더(읽기만 함)")
-    ap.add_argument("--only", nargs="+", choices=["caucafall", "caviar", "meva-loiter"],
+    ap.add_argument("--only", nargs="+", choices=["caucafall", "caviar", "meva-loiter", "team-fall"],
                     default=["caucafall", "caviar", "meva-loiter"])
+    ap.add_argument("--split", choices=["tune", "eval"], default=None,
+                    help="CAUCAFall 피험자 분할(명세 8.2: 모델 비교는 tune). CAVIAR·MEVA 배회는 분할이 없어 전체를 돌리며 참고 결과")
     ap.add_argument("--mock", action="store_true", help="배관 점검(결과 아님)")
     ap.add_argument("--results-root", default=None)
     a = ap.parse_args()
@@ -42,13 +44,23 @@ def main():
     root = Path(a.data_root)
     data = {"caucafall": ["--cauca-root", str(root / "caucafall/extracted/Dataset CAUCAFall/CAUCAFall")],
             "caviar": ["--caviar-root", str(root / "caviar/CAVIARDATA1"), "--video-cache", str(root / "caviar_cache")],
-            "meva-loiter": ["--meva-root", str(root / "meva")]}
+            "meva-loiter": ["--meva-root", str(root / "meva")],
+            # 2차 평가셋(명세 8.2). 상자 JSON 은 E0-1 이 만든 것을 그대로 써서 입력을 맞춘다. 없으면 러너가 멈춘다
+            "team-fall": ["--team-root", str(root / "team_eval/VLM 평가셋/구간판정_쓰러짐"),
+                          "--team-boxes", str(root / "team_fall_boxes_v3.json"),
+                          "--label-fps", "auto"]}  # 이 데이터는 frame_id 를 쓰지 않지만 러너가 인자를 요구한다(E0-1 README 와 같은 값)
     note = (f"container vlm-e1-{a.profile}, rootless docker CDI, max-model-len 16384, gpu-memory-utilization 0.90, "
             "limit image 16, speculative decoding off, SSH tunnel; window-sec 3 is temporary")
+    if PROFILES[a.profile].get("serve_args"):
+        note += f"; model-specific serving args: {PROFILES[a.profile]['serve_args']}"
     for name in a.only:
         cmd = [sys.executable, str(HERE / "e1_runner.py"), "--profile", a.profile,
                "--run-id", f"e1-{a.profile}-{name}-{a.tag}", "--dataset", name, *data[name], "--window-sec", "3",
                "--base", a.base, "--gpu", GPU, "--precision", "BF16", "--serving-image", IMAGE, "--serving-note", note]
+        if name == "team-fall" and not a.split:
+            sys.exit("team-fall 은 --split 을 지정합니다(평가용은 고른 모델만 1회)")
+        if a.split and name in ("caucafall", "team-fall"):
+            cmd += ["--split", a.split]
         if a.mock:
             cmd.append("--mock")
         if a.results_root:
