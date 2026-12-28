@@ -47,6 +47,8 @@ def main():
             "meva-loiter": ["--meva-root", str(root / "meva")]}
     note = (f"container vlm-e1-{a.profile}, rootless docker CDI, max-model-len 16384, gpu-memory-utilization 0.90, "
             "limit image 16, speculative decoding off, SSH tunnel; window-sec 3 is temporary")
+    if PROFILES[a.profile].get("serve_args"):
+        note += f"; model-specific serving args: {PROFILES[a.profile]['serve_args']}"
     for name in a.only:
         cmd = [sys.executable, str(HERE / "e1_runner.py"), "--profile", a.profile,
                "--run-id", f"e1-{a.profile}-{name}-{a.tag}", "--dataset", name, *data[name], "--window-sec", "3",

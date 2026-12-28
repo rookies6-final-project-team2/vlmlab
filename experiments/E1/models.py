@@ -17,7 +17,7 @@ PROFILES = {
         "extra_body": {}, "checked": True, "note": "기준선. E4-1 에서 서버 동작 확인",
     },
     "qwen3.5-4b": {
-        "family": "qwen3.5", "hf_id": "Qwen/Qwen3.5-4B", "revision": "851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a", "served": "qwen3.5-4b", "params_b": 4.66,
+        "family": "qwen3.5", "hf_id": "Qwen/Qwen3.5-4B", "revision": "851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a", "serve_args": "--max-num-seqs 128", "served": "qwen3.5-4b", "params_b": 4.66,
         "extra_body": NO_THINK, "checked": False, "note": "명세: 사고 끈 상태. vLLM 지원·bbox 좌표 해석 미확인",
     },
     "qwen2.5-vl-3b": {
