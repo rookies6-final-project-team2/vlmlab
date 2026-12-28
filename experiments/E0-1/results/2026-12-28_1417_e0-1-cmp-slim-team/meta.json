@@ -1,0 +1,10 @@
+{
+  "experiment": "E0-1",
+  "kind": "compare",
+  "run_id": "e0-1-cmp-slim-team",
+  "a": "experiments/E0-1/results/2026-12-28_1400_e0-1-base-team",
+  "b": "experiments/E0-1/results/2026-12-28_1413_e0-1-slim-team",
+  "label_a": "full",
+  "label_b": "slim",
+  "mock": false
+}
