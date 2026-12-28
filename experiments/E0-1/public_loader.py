@@ -604,7 +604,7 @@ def meva_events(root, mode, per_camera=None, limit=None, detect=None):
 # 튜닝용 = 2026-12-23 에 이미 VLM 응답을 본 10대. 나머지(12-28 에 받은 10대)는 평가용.
 MEVA_TUNE_CAMS = ("G328", "G329", "G330", "G336", "G339", "G419", "G420", "G421", "G423", "G638")
 MEVA_SEG_SEC = 8  # 이어 붙일 때 한 사람이 최소로 보이는 시간(러너 설정). clip 8장이 약 4초 간격이라 구간마다 1장 이상
-MEVA_NEAR = 1.0  # 바꿔 붙일 때 두 상자 중심 거리 상한(앞 상자 높이의 배수, 러너 설정)
+MEVA_SWITCH_IOU = 0.1  # 갈아타는 순간 두 상자의 최소 겹침(IoU, 러너 설정). 겹치지 않고 건너뛰면 티가 나서 12-28 에 바꿈
 # 사람이 아닌 것으로 눈으로 확인한 고정 물체(results/2026-12-28_fp-candidates01/picked.csv). (픽셀 xyxy, 본 프레임, 설명)은 거기서 읽는다.
 MEVA_STATIC_CSV = Path(__file__).parent / "results/2026-12-28_fp-candidates01/picked.csv"
 MEVA_STATIC_IDS = ("M514", "M815", "M271")
@@ -624,50 +624,35 @@ def _distinct(a, b, min_frames):
     return sorted(_iou(a[n], b[n]) for n in both)[len(both) * 9 // 10] < 0.3
 
 
-def switch_chains(tracks, need, seg, near=MEVA_NEAR):
-    """tracks = {id: {프레임: xyxy}}. 가까이 있는 다른 ID 로 바꿔 이어 붙여 need 프레임 이상인 가짜 트랙을 만든다.
+def switch_chains(tracks, need, seg, overlap=MEVA_SWITCH_IOU):
+    """tracks = {id: {프레임: xyxy}}. 두 사람 상자가 겹치는 순간에 한 번 갈아타 need 프레임짜리 가짜 트랙을 만든다.
 
-    반환 [(쓴 id 목록, 바뀐 프레임 목록, {프레임: xyxy})]. 한 id 는 한 가짜 트랙에만 쓴다."""
-    out, used = [], set()
-    pairs = {}
+    실제 추적기가 ID 를 헷갈리는 상황(겹침·엇갈림)을 흉내 낸다. 반환 [(쓴 id 목록, 바뀐 프레임 목록, {프레임: xyxy})].
+    바뀌기 전·후 각각 seg 프레임 이상 보이고, 한 id 는 한 가짜 트랙에만 쓴다. 겹침이 0.3 이상인 적이 있는 쌍은
+    한 사람에게 ID 가 둘 붙었을 수 있어 뺀다."""
+    out, used, pairs = [], set(), {}
 
     def two_people(a, b):  # 트랙 쌍마다 한 번만 계산한다
         if (a, b) not in pairs:
             common = tracks[a].keys() & tracks[b].keys()
             same = any(_iou(tracks[a][n], tracks[b][n]) >= 0.3 for n in common)
-            pairs[a, b] = pairs[b, a] = _distinct(tracks[a], tracks[b], seg // 8), same
+            pairs[a, b] = pairs[b, a] = not same and _distinct(tracks[a], tracks[b], seg // 8)
         return pairs[a, b]
     order = sorted(tracks, key=lambda t: (min(tracks[t]), str(t)))
     for first in order:
         if first in used:
             continue
-        cur, n0, start = first, min(tracks[first]), min(tracks[first])
-        ids, cuts, boxes = [first], [], {}
-        while True:
-            switch = None
-            for s in sorted(n for n in tracks[cur] if n0 + seg <= n <= start + need - seg):  # 바뀌는 지점이 구간 안
-                a = tracks[cur][s]
-                for u in order:
-                    if u in used or u in ids or s not in tracks[u] or max(tracks[u]) - s < seg:
-                        continue
-                    if not two_people(ids[-1], u)[0] or any(two_people(i, u)[1] for i in ids):
-                        continue
-                    (ax, ay), (bx, by) = _center(a), _center(tracks[u][s])
-                    if ((ax - bx) ** 2 + (ay - by) ** 2) ** 0.5 <= near * (a[3] - a[1]):
-                        switch = (s, u)
-                        break
-                if switch:
-                    break
-            end = switch[0] if switch else max(tracks[cur]) + 1
-            boxes.update({n: v for n, v in tracks[cur].items() if n0 <= n < end})
-            if not switch or end - start >= need and len(ids) > 1:
+        start = min(tracks[first])
+        for s in sorted(n for n in tracks[first] if start + seg <= n <= start + need - seg):
+            u = next((u for u in order
+                      if u != first and u not in used and s in tracks[u] and max(tracks[u]) >= start + need
+                      and _iou(tracks[first][s], tracks[u][s]) >= overlap and two_people(first, u)), None)
+            if u is not None:
+                boxes = {n: v for n, v in tracks[first].items() if n < s}
+                boxes.update({n: v for n, v in tracks[u].items() if s <= n <= start + need})
+                used.update([first, u])
+                out.append(([first, u], [s], boxes))
                 break
-            cur, n0 = switch[1], switch[0]
-            ids.append(cur)
-            cuts.append(n0)
-        if len(ids) > 1 and max(boxes) - start >= need:
-            used.update(ids)
-            out.append((ids, cuts, {n: v for n, v in boxes.items() if n <= start + need}))
     return out
 
 
