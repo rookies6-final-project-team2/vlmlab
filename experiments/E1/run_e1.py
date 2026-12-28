@@ -47,7 +47,8 @@ def main():
             "meva-loiter": ["--meva-root", str(root / "meva")],
             # 2차 평가셋(명세 8.2). 상자 JSON 은 E0-1 이 만든 것을 그대로 써서 입력을 맞춘다. 없으면 러너가 멈춘다
             "team-fall": ["--team-root", str(root / "team_eval/VLM 평가셋/구간판정_쓰러짐"),
-                          "--team-boxes", str(root / "team_fall_boxes_v3.json")]}
+                          "--team-boxes", str(root / "team_fall_boxes_v3.json"),
+                          "--label-fps", "auto"]}  # 이 데이터는 frame_id 를 쓰지 않지만 러너가 인자를 요구한다(E0-1 README 와 같은 값)
     note = (f"container vlm-e1-{a.profile}, rootless docker CDI, max-model-len 16384, gpu-memory-utilization 0.90, "
             "limit image 16, speculative decoding off, SSH tunnel; window-sec 3 is temporary")
     if PROFILES[a.profile].get("serve_args"):
