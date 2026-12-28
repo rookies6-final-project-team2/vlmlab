@@ -66,3 +66,15 @@ python experiments/E0-1/e0_1_runner.py --run-id e0-1-p1-tune01 --dataset caucafa
 - 라벨 상자를 넣은 이상적 입력이다(엔진 출력이 아니다). ROI 가 없다.
 - 오탐은 구성한 것이며 엔진이 실제로 틀린 사례가 아니다.
 - CAUCAFall 은 연기한 낙상이고 피험자가 10명이다.
+
+## 팀 쓰러짐 평가셋 (`--dataset team-fall`, 2026-12-28)
+
+E0-1·E1 공통 입력이다. 읽기 규칙은 `LOG.md` 2026-12-28 "팀 쓰러짐 평가셋 읽기 규칙".
+
+```powershell
+python experiments/E0-1/e0_1_runner.py --dataset team-fall --team-root "D:\vlmlab_data\team_eval\VLM 평가셋\구간판정_쓰러짐" --team-boxes D:\vlmlab_data\team_fall_boxes_v3.json --split tune --window-sec 3 --label-fps auto --run-id <run-id> --base http://127.0.0.1:8000/v1 --model qwen3-vl-4b
+```
+
+- `--team-boxes` 파일이 있으면 그대로 쓴다. 없을 때만 `--yolo-model <yolo26s-person-v3.pt>` 로 만든다(평가셋 폴더 밖에).
+- E1 처럼 다른 러너는 `public_loader.team_fall_events(<평가셋>, <상자 JSON>)` 의 이벤트 목록을 쓰면 입력이 같아진다.
+- `--label-fps` 는 이 데이터에 쓰이지 않지만 러너가 요구한다.
