@@ -238,7 +238,10 @@ def summarize(rows, skipped, mock):
         P.append("※ --mock: 모델 응답이 가짜다. 아래 숫자는 배관 확인용이며 결과가 아니다.")
     P.append(f"이벤트 {len(rows)}건 (진짜 {len(tr)}, 오탐 {len(fp)}), 판정 실패 {sum(r['vlm_says_fp'] == '' for r in rows)}건, "
              f"제외 {len(skipped)}건")
-    if public:
+    if "TeamFall" in public:
+        P.append("데이터: 팀 쓰러짐 평가셋(AI Hub 와 CAUCAFall). 헷갈림·평범은 정답 라벨이 있는 실제 촬영 장면이며 엔진이 실제로 틀린 사례는 아니다. "
+                 "다른 데이터의 결과와 한 표에 섞지 않는다.")
+    elif public:
         P.append(f"데이터: {', '.join(public)} (공개 데이터). 오탐은 구성한 오탐이며 엔진이 실제로 틀린 사례가 아니다. "
                  "다른 데이터의 결과와 한 표에 섞지 않는다.")
     if "CAVIAR2" in public:
@@ -638,7 +641,7 @@ def run_one(a, on_start=None):
             "assumptions": {"clip_sampling": "균등 샘플링(core.uniform_sample). bbox 없는 프레임은 '대상 bbox 없음'",
                             "rule_values": "hold_ms 2000, min_ms 1000, dwell_ms 30000: 판정 정의서의 임시·예시값(미확정)",
                             "is_ir": "CAUCAFall 은 첫 프레임 평균 채도 25 미만이면 true, 그 밖은 false", "rule": "{} (엔진 규칙 값 없음, 공용 코드가 프롬프트에 쓰지 않음)",
-                            "dwell": "--dwell-sec 또는 core.DEFAULT_DWELL_SEC(규칙 값 아님)",
+                            "dwell": "이벤트에 dwell_sec 이 있으면 그 값(데이터 로더가 판정 시각에 맞춰 넣음), 없으면 --dwell-sec 또는 core.DEFAULT_DWELL_SEC(규칙 값 아님). 이벤트별 값은 calls.jsonl 의 dwell_sec",
                             "quick_frame": "started_sec 시점 프레임 1장, 가장 가까운 근거 bbox(보간 안 함)",
                             "prompt": "core.PROMPT_VERSION 은 mock 단계 프롬프트(튜닝 전)"},
             "judgement_basis": BASIS,
