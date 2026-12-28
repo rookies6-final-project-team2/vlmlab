@@ -137,8 +137,18 @@ def make_handler(ctx: dict, path: str, max_body: int | None):
             self.end_headers()
             self.wfile.write(data)
 
+        def _discard(self, length: int) -> None:
+            """본문을 읽어 버린다. 읽지 않고 끊으면 보낸 쪽이 응답 대신 연결 오류를 받는다."""
+            while length > 0:
+                chunk = self.rfile.read(min(length, 65536))
+                if not chunk:
+                    break
+                length -= len(chunk)
+
         def do_POST(self):
             if self.path != path:
+                length = self.headers.get("Content-Length", "")
+                self._discard(int(length) if length.isdigit() else 0)
                 return self._send(404, {"error": {"code": "NOT_FOUND", "message": "없는 경로"}})
             try:
                 length = int(self.headers.get("Content-Length", ""))
@@ -147,7 +157,7 @@ def make_handler(ctx: dict, path: str, max_body: int | None):
             except ValueError:
                 return self._send(*contract.error_body("INVALID_PARAMETER", "Content-Length 필요"))
             if max_body is not None and length > max_body:
-                self.close_connection = True
+                self._discard(length)
                 return self._send(*contract.error_body("PAYLOAD_TOO_LARGE", "요청 크기 초과"))
             try:
                 status, obj = handle(self.rfile.read(length), ctx)
