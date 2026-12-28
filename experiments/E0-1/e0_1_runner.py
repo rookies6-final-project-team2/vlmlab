@@ -257,6 +257,14 @@ def summarize(rows, skipped, mock):
             v[1] += 1
         P.append("팀 쓰러짐 평가셋: 상자는 팀 탐지 모델 V3 자동 생성(라벨 상자 아님). 헷갈림·평범은 실제 촬영 장면이다. 오탐 제거 내역: "
                  + ", ".join(f"{k} {a}/{b}" for k, (a, b) in sorted(kinds.items())))
+        drawn = [x for x in rows if "사람이 그린 상자" in x["note"]]
+        if drawn:
+            real = [x for x in rows if x["truth"] == "진짜"]
+            said = lambda xs: sum(x["vlm_says_fp"] is True or x["vlm_says_fp"] == "True" for x in xs)
+            d_real = [x for x in drawn if x["truth"] == "진짜"]
+            auto = [x for x in real if x not in d_real]
+            P.append(f"사람이 그린 상자 이벤트 {len(drawn)}건(탐지 모델이 놓친 클립). 미탐: 사람 상자 {said(d_real)}/{len(d_real)}, "
+                     f"자동 상자만 {said(auto)}/{len(auto)}")
         lost = [x for x in rows if "판정 시각 상자 없음" in x["note"]]
         if lost:
             real = [x for x in lost if x["truth"] == "진짜"]
@@ -383,6 +391,7 @@ def build_parser():
     ap.add_argument("--gmncsa-root", default=None, help="GMNCSA24-FO 폴더(samples.json, data/. 읽기만 함)")
     ap.add_argument("--team-root", default=None, help="팀 평가셋의 '구간판정_쓰러짐' 폴더(manifest.csv. 읽기만 함)")
     ap.add_argument("--team-boxes", default=None, help="team-fall: 자동 생성 상자 JSON(평가셋 밖). 없으면 --yolo-model 로 만든다. E0-1·E1 이 같은 파일을 쓴다")
+    ap.add_argument("--team-human-boxes", default=None, help="team-fall: 탐지가 놓친 클립에 사람이 그린 상자 JSON(draw_boxes.py 결과)")
     ap.add_argument("--meva-root", default=None, help="MEVA 폴더(videos/, repo/. 읽기만 함)")
     ap.add_argument("--per-camera", type=int, default=None, help="meva: 카메라·활동마다 최대 건수(러너 설정). 기본 meva=10, door·loiter=상한 없음")
     ap.add_argument("--charades-root", default=None, help="Charades 폴더(charades_selected.csv, videos/. 읽기만 함)")
@@ -511,7 +520,7 @@ def run_one(a, on_start=None):
             raise SystemExit("team-fall 은 --team-root 와 --team-boxes 가 필요합니다")
         if not Path(a.team_boxes).is_file():
             public_loader.build_team_boxes(a.team_root, a.yolo_model, a.team_boxes)
-        evs, skipped = public_loader.team_fall_events(a.team_root, a.team_boxes, a.limit)
+        evs, skipped = public_loader.team_fall_events(a.team_root, a.team_boxes, a.limit, a.team_human_boxes)
     elif a.dataset == "meva-loiter-fp":
         if a.window_sec is None:
             raise SystemExit("meva-loiter-fp 는 --window-sec 이 필요합니다")
@@ -625,6 +634,7 @@ def run_one(a, on_start=None):
             "model_revision": a.model_revision, "precision": a.precision, "serving_image": a.serving_image,
             "clip_frames": a.clip_frames, "dwell_sec": a.dwell_sec,
             "team_boxes": public_loader.team_box_info(a.team_boxes) if a.dataset == "team-fall" else None,
+            "team_human_boxes": a.team_human_boxes if a.dataset == "team-fall" else None,
             "assumptions": {"clip_sampling": "균등 샘플링(core.uniform_sample). bbox 없는 프레임은 '대상 bbox 없음'",
                             "rule_values": "hold_ms 2000, min_ms 1000, dwell_ms 30000: 판정 정의서의 임시·예시값(미확정)",
                             "is_ir": "CAUCAFall 은 첫 프레임 평균 채도 25 미만이면 true, 그 밖은 false", "rule": "{} (엔진 규칙 값 없음, 공용 코드가 프롬프트에 쓰지 않음)",
