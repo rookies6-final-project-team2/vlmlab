@@ -142,11 +142,38 @@ def event_report(path):
     return "\n".join(P)
 
 
+# 12/23 E0-1 측정에 쓴 카메라 10대. 12/28에 더 받은 영상은 E0-1 배회 평가용이라 E1 에서 열지 않는다(원본은 그대로 두고 코드에서 거름).
+MEVA_LOITER_CAMERAS = ("G328", "G329", "G330", "G336", "G339", "G419", "G420", "G421", "G423", "G638")
+
+
+def meva_camera(event_id):
+    """'MEVA:<날짜>.<시작>.<끝>.<장소>.<카메라>:loiter:<id>' -> 카메라 이름."""
+    return event_id.split(":")[1].rsplit(".", 1)[-1]
+
+
+def keep_meva_loiter_cameras():
+    """E0-1 로더의 meva_events 결과에서 배회만 위 카메라로 거른다."""
+    import public_loader
+    load = public_loader.meva_events
+
+    def filtered(root, mode, *args, **kw):
+        evs, skipped = load(root, mode, *args, **kw)
+        if mode != "loiter":
+            return evs, skipped
+        keep = [e for e in evs if meva_camera(e["event_id"]) in MEVA_LOITER_CAMERAS]
+        print(f"MEVA 배회: 기존 카메라 10대 {len(keep)}건만 사용(제외 {len(evs) - len(keep)}건)")
+        return keep, [k for k in skipped if meva_camera(k["event_id"]) in MEVA_LOITER_CAMERAS]
+
+    public_loader.meva_events = filtered
+
+
 def annotate(out, name, profile, mock):
     """방금 끝난 run 폴더에 E1 표시를 더한다(같은 실행 안에서만)."""
     meta = json.loads((out / "meta.json").read_text(encoding="utf-8"))
     meta.update(experiment="E1", runner="experiments/E1/e1_runner.py (E0-1 러너 사용)",
                 model_profile=dict(profile, name=name), raw_calls=None if mock else "raw_calls.jsonl")
+    if "MEVA-loiter" in meta.get("datasets", []):
+        meta["meva_loiter_cameras"] = list(MEVA_LOITER_CAMERAS)
     (out / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     text = (out / "summary.txt").read_text(encoding="utf-8").replace("E0-1 집계", f"E1 집계 [{name}]")
     report = event_report(out / "summary.csv") + ("" if mock else "\n" + call_report(out / "raw_calls.jsonl"))
@@ -174,6 +201,7 @@ def main():
     if not a.mock and not profile["checked"]:
         print(f"주의: {a.profile} 는 팀 서버에서 확인한 적이 없는 프로필입니다. {profile['note']}")
 
+    keep_meva_loiter_cameras()
     rec = Recorder(profile["extra_body"])
     e0.REAL_CALL_VLM = rec  # run_one 이 --mock 이 아니면 이것을 core.call_vlm 에 끼운다
     status, out = e0.run_one(a, on_start=lambda d: setattr(rec, "path", Path(d) / "raw_calls.jsonl"))
