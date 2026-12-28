@@ -28,6 +28,8 @@ def main():
     ap.add_argument("--data-root", default="D:/vlmlab_data", help="공개 데이터 폴더(읽기만 함)")
     ap.add_argument("--only", nargs="+", choices=["caucafall", "caviar", "meva-loiter"],
                     default=["caucafall", "caviar", "meva-loiter"])
+    ap.add_argument("--split", choices=["tune", "eval"], default=None,
+                    help="CAUCAFall 피험자 분할(명세 8.2: 모델 비교는 tune). CAVIAR·MEVA 배회는 분할이 없어 전체를 돌리며 참고 결과")
     ap.add_argument("--mock", action="store_true", help="배관 점검(결과 아님)")
     ap.add_argument("--results-root", default=None)
     a = ap.parse_args()
@@ -49,6 +51,8 @@ def main():
         cmd = [sys.executable, str(HERE / "e1_runner.py"), "--profile", a.profile,
                "--run-id", f"e1-{a.profile}-{name}-{a.tag}", "--dataset", name, *data[name], "--window-sec", "3",
                "--base", a.base, "--gpu", GPU, "--precision", "BF16", "--serving-image", IMAGE, "--serving-note", note]
+        if a.split and name == "caucafall":
+            cmd += ["--split", a.split]
         if a.mock:
             cmd.append("--mock")
         if a.results_root:
