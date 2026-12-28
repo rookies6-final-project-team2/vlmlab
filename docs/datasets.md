@@ -79,6 +79,20 @@
 - 이 영상들은 연출이고 같은 방 몇 곳에서 찍은 것으로 보인다(다양성이 낮다). 일상동작이 실제 오탐 상황과 같은지는 모른다.
 - UniDataPro/fall-detection(Hugging Face, 연출 낙상): 카드에 "limited preview"라고 적혀 있고 공개된 건 `fall_0001`~`0005` 5개뿐이며 전체 1,047개는 유료다. 5개(272MB)를 `D:\vlmlab_data\hf\UniDataPro-fall`에 받았다. 각 1920×1080, 30fps, 22~28초이고 실내 3개(빈 방, 좁은 방, 어두운 책상 방)와 야외 2개(담장 옆, 운동 공원)에서 사람이 들어와 쓰러진다. 받은 5개에는 낙상 구간·bbox 파일이 없다(카드에는 상세 라벨이 있다고 적혀 있다). 프레임 몇 장만 눈으로 본 것이다. 라이선스는 CC BY-NC-ND 4.0이라 변형 금지 조건이 프레임 추출·리사이즈에 해당하는지는 팀 확인이 필요하다. 건수를 채우는 용도는 못 되고 야외·저조도 쓰러짐 참고용이다.
 
+## 레포 밖 공개 데이터 (E0-1, 2026-12-23)
+
+`D:\vlmlab_data\` 아래에 있고 `datasets/`도 git도 아니다. 원본은 읽기만 한다. 영상·프레임은 레포와 노션에 올리지 않는다. 발표·보고서에 장면을 쓰기 전에 아래 이용 조건을 확인한다.
+
+| 데이터 | 출처 | 이용 조건 | E0-1에서 쓰는 곳 |
+| --- | --- | --- | --- |
+| CAUCAFall v5 (`caucafall\`) | Mendeley Data `https://data.mendeley.com/datasets/7w7fccy7ky/5` | CC BY 4.0(출처 표기) | 쓰러짐(낙상·앉기·줍기·무릎), 프레임별 bbox |
+| CAVIAR (`caviar\`) | `https://homepages.inf.ed.ac.uk/rbf/CAVIARDATA1/`, CAVIARDATA2 | 명시된 라이선스를 찾지 못함. 출처 표기 요청 | 침입·배회·쓰러짐·이탈, XML bbox |
+| MEVA (`meva\`, 영상 10개) | Kitware `meva-data-repo`, `s3://mevadata-public-01/drops-123-r13/` | CC BY 4.0(저장소 `LICENSE`) | 배회, 앉기·줍기 오탐, 문 출입(참고), 라벨 bbox |
+| Charades (`charades\`, 150개) | 라벨은 Charades 공식 zip, 영상은 Hugging Face 사본 `jinyoungkim/Charades` | 비상업(학술·비영리). 제3자 배포 금지, 학술 발표에는 짧은 구간·정지 화면만 | 참고(자동 생성 bbox) |
+| GMNCSA24-FO | 위 절 | 카드 표기 MIT | 참고(자동 생성 bbox) |
+
+CAUCAFall·MEVA·CAVIAR의 '오탐'은 일상 동작을 사건처럼 넣은 **구성한 오탐**이다. 데이터별 처리 규칙과 건수는 `experiments/E0-1/LOG.md`.
+
 ## 확인하지 못한 것
 
 - 영상 내용(재생해서 본 것이 아니다). 얼굴이 식별되는지, 화질, 쓰러짐이 실제로 라벨 구간과 맞는지.
