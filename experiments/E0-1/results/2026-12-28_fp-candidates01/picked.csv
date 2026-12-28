@@ -1,0 +1,9 @@
+﻿id,source,video,frame,x1,y1,x2,y2,width,height,conf,samples_hit,what
+C111,caviar,caviar\CAVIARDATA2\OneStopEnter2front\OneStopEnter2front.mpg,2025,212,80,231,106,384,288,0.434,35,매장 입구에 걸린 겉옷
+C115,caviar,caviar\CAVIARDATA2\OneStopMoveEnter1front\OneStopMoveEnter1front.mpg,525,294,90,305,127,384,288,0.496,10,매장 마네킹(원피스)
+C232,caviar,caviar\CAVIARDATA2\WalkByShop1front\WalkByShop1front.mpg,2275,315,20,343,116,384,288,0.709,30,매장 마네킹(검은 옷)
+C039,caviar,caviar\CAVIARDATA1\Rest_WiggleOnFloor\Rest_WiggleOnFloor.mpg,225,13,76,78,175,384,288,0.486,24,안내 데스크와 의자(위에서 본 화면)
+M514,meva,meva\videos\2018-03-11.14-20-02.14-25-01.school.G424.r13.avi,2550,129,486,159,544,1920,1080,0.518,60,소화전
+M815,meva,meva\videos\2018-03-15.15-40-00.15-45-00.bus.G508.r13.avi,1200,242,510,366,673,1920,1072,0.356,2,빈 벤치
+M271,meva,meva\videos\2018-03-11.11-25-00.11-30-00.school.G330.r13.avi,5850,1562,698,1659,877,1920,1080,0.25,1,쓰레기통
+M745,meva,meva\videos\2018-03-15.15-15-00.15-20-00.school.G421.r13.avi,2250,0,992,59,1069,1920,1072,0.408,7,확인 못 함(물체 가장자리로 보임)
