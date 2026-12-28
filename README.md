@@ -24,7 +24,7 @@ AIVIS VLM 파트 공용 코드(`vlm/`)와 실험·지연 측정 도구 (12/09 �
 |---|---|---|---|
 | E4-1 | `experiments/E4-1/` | 5080 서버에서 Docker(rootless)로 run01~run12 완료(한 줄·동시 전송, 우선순위, 캐시 끔, 12/17 split·추측 디코딩). 처리 분리 방식은 큐 분리(5080 한 서버 동시 전송) 채택(`experiments/adopted.yaml`). 합격선 미정이라 합격 판정 없음 | `experiments/E4-1/LOG.md`, 결과 `experiments/E4-1/results/` |
 | E0-2 | (폴더 없음) | 시작 전(엔진 연계) | - |
-| E0-1 | `experiments/E0-1/` | 러너(Sample2·다각도 CCTV 입력, 영상 고르기)는 `main`에 있고 mock 점검까지(실측 없음, mock 값은 결과로 쓰면 안 됨). 본 측정 목표 12/30까지 | `experiments/E0-1/LOG.md` |
+| E0-1 | `experiments/E0-1/` | 12/23 5080에서 첫 실측(CAUCAFall·CAVIAR·MEVA 배회), 판정 시각을 명세대로 고쳐 재측정, 쓰러짐 프롬프트 p1~p3 시험(채택안 없음). 라벨 상자 입력과 구성한 오탐이라 실제 현장 오탐에 대한 결론은 아님. 합격선 미정. 본 측정 목표 12/30까지 | `experiments/E0-1/LOG.md`, `README.md`, 결과 `experiments/E0-1/results/` |
 | E1·E3·E7 | (`main`에 없음) | 러너만 준비, 실측 없음. draft PR(E1 #66, E3 #69, E7 #68)로 머지 보류, 앞 실험 결정 뒤 하나씩 반영. E1은 12/30까지, E3·E7은 1/4~1/8 목표 | 각 `exp/*` 브랜치 |
 | E2·E5·E6 | - | 시작 전 | - |
 
@@ -67,9 +67,10 @@ AIVIS VLM 파트 공용 코드(`vlm/`)와 실험·지연 측정 도구 (12/09 �
   - [x] primary test (예비 측정, serial·concurrent, 12/09, 결과 폴더 `20261209_170845_run01`은 12/14에 레포에서 제거함(내용은 커밋 `2dab931`의 `results/E4/past/`에 있다). 폴더 이름의 run01은 옛 이름이다)
   - [x] Docker(rootless) 정식 재측정 run01·run02-prio-off·run03-prio-on (12/11, `experiments/E4-1/results/`, `exp/E4-1` 브랜치. 12/15에 루트 `results/E4/`에서 옮김). 12/10 podman 측정도 같이 12/14에 레포에서 제거함(내용은 커밋 `2dab931`의 `results/E4/past/`에 있다)
   - [x] split 측정 (12/17, run09~run11): 4대 최악 조건 p50 quick 1.46초·clip 5.89초(quick 4060 Ti + clip 5080), 5080 한 서버는 quick 0.42초·clip 5.90초. 엔진 영향은 split·5080 단독 구성에서 미확인. 4060 Ti를 다시 쓰려면 팀과 먼저 정함(`experiments/README.md`)
-- [ ] **E0-1** 시작 (라벨 bbox 입력, 오탐 제거율·VLM 미탐률)
+- [ ] **E0-1** (라벨 bbox 입력, 오탐 제거율·VLM 미탐률)
   - [x] 러너 작성(`experiments/E0-1/e0_1_runner.py`)과 mock 배관 점검(12/15, 실측 없음)
-  - [ ] 실서버 실측. 정해진 것: 평가용은 다각도 Validation, 튜닝용은 Training 중 평가용과 10분 이내 촬영을 뺀 장면, `frame_id`는 `--label-fps auto`. 남은 것: 침입 판정 해석, window_sec(임시 3), 반복 횟수, 튜닝용 장면 수, 오탐 라벨 영상 확보(`--extra-csv`)
+  - [x] 공개 데이터 실서버 실측(12/23, 수치는 `experiments/E0-1/LOG.md`)
+  - [ ] 남은 것: 데이터 추가 반복 측정, CAVIAR·MEVA 튜닝/평가 분할, 출동 권고·배회 오탐 기준 결정, 추측 디코딩 켬/끔 비교, window_sec(임시 3), 반복 횟수. 다각도 CCTV(평가용 Validation, 튜닝용 Training 중 평가용과 10분 이내 제외, `--label-fps auto`)는 영상 정리 후
 
 **12/19**
 - [ ] 3차 멘토링 브리핑에 E4-1 결과
