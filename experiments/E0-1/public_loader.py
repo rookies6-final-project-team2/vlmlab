@@ -629,6 +629,14 @@ def switch_chains(tracks, need, seg, near=MEVA_NEAR):
 
     반환 [(쓴 id 목록, 바뀐 프레임 목록, {프레임: xyxy})]. 한 id 는 한 가짜 트랙에만 쓴다."""
     out, used = [], set()
+    pairs = {}
+
+    def two_people(a, b):  # 트랙 쌍마다 한 번만 계산한다
+        if (a, b) not in pairs:
+            common = tracks[a].keys() & tracks[b].keys()
+            same = any(_iou(tracks[a][n], tracks[b][n]) >= 0.3 for n in common)
+            pairs[a, b] = pairs[b, a] = _distinct(tracks[a], tracks[b], seg // 8), same
+        return pairs[a, b]
     order = sorted(tracks, key=lambda t: (min(tracks[t]), str(t)))
     for first in order:
         if first in used:
@@ -637,13 +645,12 @@ def switch_chains(tracks, need, seg, near=MEVA_NEAR):
         ids, cuts, boxes = [first], [], {}
         while True:
             switch = None
-            for s in sorted(n for n in tracks[cur] if n >= n0 + seg):
+            for s in sorted(n for n in tracks[cur] if n0 + seg <= n <= start + need - seg):  # 바뀌는 지점이 구간 안
                 a = tracks[cur][s]
                 for u in order:
                     if u in used or u in ids or s not in tracks[u] or max(tracks[u]) - s < seg:
                         continue
-                    if not all(_distinct(tracks[i], tracks[u], seg // 8) for i in ids[-1:]) or any(
-                            _iou(tracks[i][n], tracks[u][n]) >= 0.3 for i in ids for n in (tracks[i].keys() & tracks[u].keys())):
+                    if not two_people(ids[-1], u)[0] or any(two_people(i, u)[1] for i in ids):
                         continue
                     (ax, ay), (bx, by) = _center(a), _center(tracks[u][s])
                     if ((ax - bx) ** 2 + (ay - by) ** 2) ** 0.5 <= near * (a[3] - a[1]):
@@ -840,13 +847,14 @@ def team_box_info(boxes_json):
     return {k: d.get(k) for k in ("model", "sha256_16", "imgsz", "conf", "step_sec")}
 
 
-def team_fall_events(root, boxes_json, limit=None):
+def team_fall_events(root, boxes_json, limit=None, human_json=None):
     """전부 쓰러짐 이벤트. 진짜=쓰러짐, 오탐=헷갈림·평범(kind 열로 구분). 조정용=tune, 평가용=eval.
 
     판정 시각: manifest 에 쓰러짐 시작 초가 있으면 시작 + hold_ms(부딪혀 넘어짐 등 '아님'도 같음).
     없으면(헷갈림·평범) 대상 상자가 가장 가로로 긴 시점(기존 구성 오탐과 같은 규칙)."""
     root = Path(root)
     store = json.loads(Path(boxes_json).read_text(encoding="utf-8"))["clips"]
+    human = json.loads(Path(human_json).read_text(encoding="utf-8"))["clips"] if human_json else {}
     evs, skipped, used = [], [], {}
     for r in team_manifest(root):
         truth, kind = TEAM_KINDS[r["정답"]]
@@ -856,7 +864,11 @@ def team_fall_events(root, boxes_json, limit=None):
         clip = store.get(r["clip"])
         s = r["클립 안 쓰러짐 시작(초)"].strip()
         s = float(s) if s else None
+        drawn = human.get(r["clip"])  # 탐지 모델이 놓쳐 사람이 그린 상자(draw_boxes.py)
         found = team_target(clip, s) if clip else None
+        if drawn and clip:
+            t = {int(n): b for n, b in drawn["boxes"].items()}
+            found = t, min(t)
         if not found:
             skipped.append({"event_id": eid, "reason": "대상 구간에서 사람이 탐지되지 않음", "split": split})
             continue
@@ -868,7 +880,7 @@ def team_fall_events(root, boxes_json, limit=None):
         missing = f" 판정 시각 상자 없음({gap:.1f}초 떨어진 상자를 씀)." if gap > 0.5 else ""
         seen = " CAUCAFall S08~S10 은 이미 본 데이터." if r["출처"].startswith("CAUCA") else ""
         evs.append(_event(eid, "TeamFall", "fall", truth, root / r["clip"], {n: track[n] for n in track if n < clip["frames"]}, start, fps,
-                          f"{kind}. 출처={r['출처']}. 밝기={r['밝기']}. 장면={r['장면']}. 자동 생성 bbox(팀 탐지 V3). "
+                          f"{kind}. 출처={r['출처']}. 밝기={r['밝기']}. 장면={r['장면']}. " + ("사람이 그린 상자. " if drawn else "자동 생성 bbox(팀 탐지 V3). ")
                           + (f"시작 {s}초+hold" if s is not None else "가장 가로로 긴 시점") + "." + missing + seen,
                           person=True, is_ir="IR" in r["밝기"], split=split, kind=kind))
     return evs, skipped

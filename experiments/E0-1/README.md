@@ -78,3 +78,9 @@ python experiments/E0-1/e0_1_runner.py --dataset team-fall --team-root "D:\vlmla
 - `--team-boxes` 파일이 있으면 그대로 쓴다. 없을 때만 `--yolo-model <yolo26s-person-v3.pt>` 로 만든다(평가셋 폴더 밖에).
 - E1 처럼 다른 러너는 `public_loader.team_fall_events(<평가셋>, <상자 JSON>)` 의 이벤트 목록을 쓰면 입력이 같아진다.
 - `--label-fps` 는 이 데이터에 쓰이지 않지만 러너가 요구한다.
+
+탐지가 놓친 클립은 사람이 상자를 그린다(`draw_boxes.py`, 원본·V3 상자 파일은 읽기만). 측정 때 `--team-human-boxes <JSON>` 을 더한다.
+
+```powershell
+python experiments/E0-1/draw_boxes.py --team-root "D:\vlmlab_data\team_eval\VLM 평가셋\구간판정_쓰러짐" --team-boxes D:\vlmlab_data\team_fall_boxes_v3.json --out D:\vlmlab_data\team_fall_boxes_human.json
+```
