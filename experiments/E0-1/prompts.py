@@ -8,6 +8,8 @@ from __future__ import annotations
 
 from vlm import core
 
+from vlm.bench import CLIP_SCHEMA_SLIM
+
 _BASE = {"version": core.PROMPT_VERSION, "quick": core.build_quick, "clip": core.build_clip}
 # e0-1-p1: CAUCAFall 튜닝용(피험자 1·2·3·4·6) 실패 4건에서 만든 쓰러짐 안내. 배회는 바꾸지 않는다(튜닝용 영상 없음).
 # 설계 계획 4.3 "규칙 내용과 기준값"을 넣는다(2초는 판정 정의서의 임시값). dispatch_needed 기준은 명세에 없어 초안이다.
@@ -58,7 +60,13 @@ _LOITER_L1 = (
 )
 
 
-VARIANTS: dict[str, dict] = {"e0-1-l1": {"clip": _clip_with(_LOITER_L1, "배회")}, "e0-1-p1": {"clip": _clip_with(_FALL_P1)}, "e0-1-p2": {"clip": _clip_with(_FALL_P2)},
+def _clip_slim(frames, bbox, is_ir, ev, etype, *args, **kw):
+    """출력 줄이기: 판정 안내는 그대로, 응답 형식의 글자 수와 '간결하게' 한 줄만 바꾼다(vlm/bench.py 의 slim)."""
+    kw.update(schema=CLIP_SCHEMA_SLIM, concise=True)
+    return _BASE["clip"](frames, bbox, is_ir, ev, etype, *args, **kw)
+
+
+VARIANTS: dict[str, dict] = {"e0-1-slim": {"clip": _clip_slim}, "e0-1-l1": {"clip": _clip_with(_LOITER_L1, "배회")}, "e0-1-p1": {"clip": _clip_with(_FALL_P1)}, "e0-1-p2": {"clip": _clip_with(_FALL_P2)},
                              "e0-1-p3": {"clip": _clip_with(_FALL_P3)}}
 
 

@@ -146,7 +146,8 @@ def judge_event(ev, a, cfg):
     out = []
     code, body = judge.judge(req_q, cfg, load_image=lambda f: jpgs[f["image"]], timeout=a.timeout,
                              quick_max_tokens=a.quick_max_tokens, clip_max_tokens=a.clip_max_tokens)
-    out.append({"stage": "quick", "http": code, "response": body})
+    out.append({"stage": "quick", "http": code, "response": body, "usage": _USAGE[:]})
+    _USAGE.clear()
 
     if ev["type"] in contract.CLIP_TYPES_EN:
         etype_ko = contract.TYPE_EN_TO_KO[ev["type"]]
@@ -175,8 +176,9 @@ def judge_event(ev, a, cfg):
         code, body = judge.judge(req_c, cfg, load_image=lambda f: b"", frame_source=src, timeout=a.timeout,
                                  quick_max_tokens=a.quick_max_tokens, clip_max_tokens=a.clip_max_tokens)
         out.append({"stage": "clip", "http": code, "response": body,
-                    "window_sec": [round(start, 3), round(end, 3)], "dwell_sec": dwell,
+                    "window_sec": [round(start, 3), round(end, 3)], "dwell_sec": dwell, "usage": _USAGE[:],
                     "frames_sent": sent.get("n"), "bbox_frames": sent.get("box")})
+        _USAGE.clear()
     return out
 
 
@@ -187,6 +189,17 @@ def mock_call_vlm(cfg, messages, max_tokens, timeout):
                        "needs_more_frames": False, "reasons": [], "appearance": None, "timeline": []},
                       ensure_ascii=False)
     return {"text": text, "total_ms": 1.0, "ttft_ms": 1.0, "prompt_tokens": None, "completion_tokens": None}
+
+
+_USAGE: list[dict] = []  # call_vlm 1회마다 토큰·시간 (계약 응답에는 토큰이 없어 여기서 따로 모은다)
+
+
+def record_usage(fn):
+    def wrapped(cfg, messages, max_tokens, timeout):
+        r = fn(cfg, messages, max_tokens, timeout)
+        _USAGE.append({k: r.get(k) for k in ("prompt_tokens", "completion_tokens", "total_ms")})
+        return r
+    return wrapped
 
 
 # --------------------------------------------------------------------------- 집계
@@ -550,7 +563,8 @@ def run_one(a, on_start=None):
         skipped = [s for s in skipped if s.get("split", a.split) == a.split]
     if not evs:
         sys.exit("이벤트가 없습니다")
-    core.call_vlm = mock_call_vlm if a.mock else REAL_CALL_VLM  # 큐에서 앞 항목의 mock 이 남지 않게 매번 정한다
+    core.call_vlm = record_usage(mock_call_vlm if a.mock else REAL_CALL_VLM)
+    _USAGE.clear()  # 큐에서 앞 항목의 mock 이 남지 않게 매번 정한다
     cfg = {"base": a.base, "key": a.key, "model": a.model or "mock"}
     saved = {k: v for k, v in vars(a).items() if k not in NO_SAVE}
     saved["event_ids"] = [e["event_id"] for e in evs]

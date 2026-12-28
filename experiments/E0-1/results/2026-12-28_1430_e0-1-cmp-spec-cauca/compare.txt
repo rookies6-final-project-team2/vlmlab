@@ -1,0 +1,42 @@
+E0-1 실행 비교: spec_off = 2026-12-28_1405_e0-1-base-cauca, spec_on = 2026-12-28_1424_e0-1-spec-cauca
+입력 종류: A=라벨 bbox 입력 기준(이상적 입력), B=라벨 bbox 입력 기준(이상적 입력)  /  repeat: A=2, B=2
+서버 메모: A=E1 이 띄운 vlm-e1-qwen3-vl-4b, 추측 디코딩 끔(metrics 에 spec_decode 없음), 옵션·GPU 직접 확인 전 (gpu None), B=vlm-e0-specngram: vllm/vllm-openai@sha256:626d4b15, max-model-len 16384, gpu-mem 0.90, limit-mm image 16, speculative ngram(num 5, lookup 4) (gpu GPU-69ff16c5-6279-eea8-570c-67d744a86679)
+비교 쌍: 교차 80, 반복(A 안) 40, 반복(B 안) 40. 합격선 없음, 판정하지 않음.
+
+| 필드 | 교차 일치 (spec_off vs spec_on) | 반복 일치 (spec_off 안) | 반복 일치 (spec_on 안) |
+|---|---|---|---|
+| quick_is_person | 80/80 | 40/40 | 40/40 |
+| clip_is_false_positive | 74/80 | 40/40 | 40/40 |
+| clip_dispatch_needed | 80/80 | 40/40 | 40/40 |
+| clip_needs_more_frames | 80/80 | 40/40 | 40/40 |
+| vlm_says_fp | 74/80 | 40/40 | 40/40 |
+
+confidence 차이(최대 / 평균 / 쌍 수)
+- quick_confidence 교차: 0.000 / 0.000 / 80
+- quick_confidence spec_off 안: 0.000 / 0.000 / 40
+- quick_confidence spec_on 안: 0.000 / 0.000 / 40
+- clip_confidence 교차: 0.250 / 0.015 / 80
+- clip_confidence spec_off 안: 0.000 / 0.000 / 40
+- clip_confidence spec_on 안: 0.000 / 0.000 / 40
+
+출력 토큰·지연 (요청 1건 기준, 반복 전부. 재시도가 있으면 합)
+| 실행 | 단계 | 요청 수 | 출력 토큰 평균 | 지연 평균 ms | 지연 중앙값 ms |
+|---|---|---|---|---|---|
+| spec_off | clip | 80 | 504.8 | 5678 | 5679 |
+| spec_off | quick | 80 | 32.2 | 414 | 402 |
+| spec_on | clip | 80 | 502.2 | 4253 | 4257 |
+| spec_on | quick | 80 | 32.2 | 387 | 378 |
+
+교차 불일치 목록 (event_id, rep, 필드, A, B):
+- ('CAUCAFall:Subject.1:Fall backwards', '1', 'clip_is_false_positive', 'False', 'True')
+- ('CAUCAFall:Subject.1:Fall backwards', '1', 'vlm_says_fp', 'False', 'True')
+- ('CAUCAFall:Subject.2:Fall forward', '1', 'clip_is_false_positive', 'False', 'True')
+- ('CAUCAFall:Subject.2:Fall forward', '1', 'vlm_says_fp', 'False', 'True')
+- ('CAUCAFall:Subject.3:Kneel', '1', 'clip_is_false_positive', 'False', 'True')
+- ('CAUCAFall:Subject.3:Kneel', '1', 'vlm_says_fp', 'False', 'True')
+- ('CAUCAFall:Subject.1:Fall backwards', '2', 'clip_is_false_positive', 'False', 'True')
+- ('CAUCAFall:Subject.1:Fall backwards', '2', 'vlm_says_fp', 'False', 'True')
+- ('CAUCAFall:Subject.2:Fall forward', '2', 'clip_is_false_positive', 'False', 'True')
+- ('CAUCAFall:Subject.2:Fall forward', '2', 'vlm_says_fp', 'False', 'True')
+- ('CAUCAFall:Subject.3:Kneel', '2', 'clip_is_false_positive', 'False', 'True')
+- ('CAUCAFall:Subject.3:Kneel', '2', 'vlm_says_fp', 'False', 'True')

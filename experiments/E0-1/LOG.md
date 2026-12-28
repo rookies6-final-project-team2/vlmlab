@@ -324,3 +324,24 @@
 - MEVA 문 출입은 다시 **참고 결과**다(12/23 사용자 결정, 러너의 참고 구분에 반영돼 있음). 12/23 의 'meva-door·meva-loiter 도 본 결과로 표시' 항목 중 meva-door 부분을 대신한다.
 - meta.json 의 assumptions.dwell 설명을 고쳤다. 이전 run 의 문구는 옛 방식 설명이며, 실제 값은 각 run 의 calls.jsonl 에 있다(기존 결과는 고치지 않음).
 - 팀 평가셋 러너 요약의 '공개 데이터·구성한 오탐' 문구를 고쳤다(team-eval01 의 summary.txt 는 옛 문구 그대로).
+
+## 2026-12-28 추측 디코딩 켬·끔, 출력 줄이기(slim) 비교 (조정용만)  results/2026-12-28_1400~1430
+- 총괄 요청(사용자 승인 전달), 사용자가 계획·slim 초안을 확인하고 진행 승인. 평가용은 쓰지 않음. 합격선 미정, adopted.yaml 그대로.
+- 입력: 팀 평가셋 조정용 21건(V3 자동 상자+사람 상자), CAUCAFall 튜닝용 40건(라벨 상자). window 3초(임시).
+- 서버: 5080(`GPU-69ff16c5-…`)만. 이미지 `vllm/vllm-openai@sha256:626d4b15…`(0.35.0), BF16, max-model-len 16384, gpu-mem 0.90, limit-mm image 16. 끔 = E1 이 띄운 `vlm-e1-qwen3-vl-4b`(docker inspect 로 옵션·GPU 를 측정 도중 확인, 추측 디코딩 없음. 끔 run 의 meta.json 메모는 "직접 확인 전"으로 남아 있음). 켬 = `vlm-e0-specngram`, 같은 옵션 + `--speculative-config` ngram(num 5, lookup 4, E4-1 run12 와 같음).
+- slim: 프롬프트 `e0-1-slim`(vlm/bench.py 의 CLIP_SCHEMA_SLIM + "모든 문장을 간결하게" 한 줄, 판정 안내는 공용 그대로). max_tokens 그대로. 추측 디코딩 끈 서버.
+- 코드: 러너가 call_vlm 1회마다 토큰·시간을 calls.jsonl 의 `usage` 에 남김, compare_runs.py 에 토큰·지연 표. 측정 시점에 커밋 전(meta 의 git 값만으로 코드 특정 안 됨).
+- 반복: 끔·켬 각 2회는 실행 안에서 판정 필드가 전부 일치. slim 은 1회.
+
+| | 끔(full) | 켬(full, n-gram) | slim(끔) |
+|---|---|---|---|
+| 팀 조정 21: 미탐 | 1/13 | 3/13 | 7/13 |
+| 팀 조정 21: 오탐 제거 | 8/8 | 8/8 | 7/8 |
+| CAUCA 튜닝 40: 미탐 | 0/25 | 2/25 | 7/25 |
+| CAUCA 튜닝 40: 오탐 제거 | 13/15 | 14/15 | 13/15 |
+| clip 출력 토큰 평균 (팀/CAUCA) | 430.5 / 504.8 | 461.0 / 502.2 | 179.8 / 238.9 |
+| clip 지연 평균 ms (팀/CAUCA) | 4872 / 5678 | 3941 / 4253 | 2244 / 2877 |
+
+- 추측 디코딩: quick 사람 여부는 전부 같음. clip 오탐 판정은 팀 2/21건, CAUCA 3/40건이 바뀜(2회 모두 같은 건). 바뀐 5건 중 4건이 진짜 쓰러짐을 오탐으로, 1건(Subject.3 Kneel)은 오탐을 맞게 거름. clip 지연은 줄었으나 판정이 같지 않음. 왜 바뀌는지는 확인하지 않음. n-gram 값 튜닝 없음.
+- slim: 토큰·지연은 절반 안팎이지만 미탐이 크게 늘고, CAUCA 2건은 clip 규격 위반(JSON 파싱 실패 1, reasons 1)으로 quick 판정 대체. 원인 미확인. 중간 길이 형식은 시험하지 않음.
+- n-gram 서버의 spec_decode 누적(61건×2회 전체): draft 193905 중 accepted 24442.

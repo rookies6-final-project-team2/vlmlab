@@ -16,6 +16,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import statistics
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -52,6 +53,27 @@ def conf_gap(pairs, field):
         except ValueError:
             pass
     return (max(gaps), sum(gaps) / len(gaps), len(gaps)) if gaps else None
+
+
+def cost(d):
+    """calls.jsonl 의 usage(call_vlm 1회마다 토큰·시간)를 단계별로 모은다. usage 가 없는 옛 run 은 빈 dict."""
+    out = {}
+    for line in (Path(d) / "calls.jsonl").read_text(encoding="utf-8").split("\n"):
+        if not line.strip():
+            continue
+        r = json.loads(line)
+        u = [x for x in r.get("usage") or [] if x.get("completion_tokens") is not None]
+        if u:
+            out.setdefault(r["stage"], []).append((sum(x["completion_tokens"] for x in u), sum(x["total_ms"] for x in u)))
+    return out
+
+
+def cost_lines(name, d):
+    lines = []
+    for stage, v in sorted(cost(d).items()):
+        tok, ms = [x[0] for x in v], sorted(x[1] for x in v)
+        lines.append(f"| {name} | {stage} | {len(v)} | {sum(tok) / len(tok):.1f} | {sum(ms) / len(ms):.0f} | {statistics.median(ms):.0f} |")
+    return lines or [f"| {name} | - | 0 | 기록 없음 | - | - |"]
 
 
 def within_pairs(rows):
@@ -105,6 +127,11 @@ def main():
         for name, pr in (("교차", cross), (f"{a.label_a} 안", wa), (f"{a.label_b} 안", wb)):
             g = conf_gap(pr, fld)
             P.append(f"- {fld} {name}: " + (f"{g[0]:.3f} / {g[1]:.3f} / {g[2]}" if g else "비교 없음"))
+    P.append("")
+    P.append("출력 토큰·지연 (요청 1건 기준, 반복 전부. 재시도가 있으면 합)")
+    P.append("| 실행 | 단계 | 요청 수 | 출력 토큰 평균 | 지연 평균 ms | 지연 중앙값 ms |")
+    P.append("|---|---|---|---|---|---|")
+    P += cost_lines(a.label_a, a.a) + cost_lines(a.label_b, a.b)
     diffs = [(x["event_id"], x["rep"], fld, x[fld], y[fld]) for x, y in cross for fld in FIELDS if x[fld] != y[fld]]
     if diffs:
         P.append("")
