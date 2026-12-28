@@ -2,8 +2,9 @@
 """experiments/E3/e3_runner.py - E3: 시간 표기 T0~T3 에 따른 시각 오차·순서 정답률 (쓰러짐, bbox 입력)
 
 설계: experiments/E3/DESIGN.md. 명세 4.1·4.2(시간 표기), 8.4(지표). 실행법은 experiments/E3/README.md.
-같은 이벤트·같은 프레임에 시간 표기만 바꿔 clip 을 부른다. 구간은 E0-1 과 같은 판정 시각 규칙(PR #75):
-entered = 낙상 라벨 시작, started = entered + hold_ms, 구간 = max(entered-10초, started-30초) ~ started + --window-sec.
+같은 이벤트·같은 프레임에 시간 표기만 바꿔 clip 을 부른다. 판정 시각은 E0-1 과 같은 규칙(PR #75):
+entered = 낙상 라벨 시작, started = entered + hold_ms. 구간은 E3 전용(DESIGN.md 11절, 명세의 구간이 아니다):
+entered - P ~ started + N', P·N' 은 이벤트마다 --pre-range·--post-range 에서 시드로 정한다.
 --mock 결과는 결과가 아니다. 데이터는 읽기만 한다.
 
   python experiments/E3/e3_runner.py --run-id e3-run01 --mock --split all --notation T0,T1,T2,T3 --cauca-root <폴더>
@@ -16,6 +17,7 @@ import base64
 import csv
 import hashlib
 import json
+import math
 import random
 import statistics
 import sys
@@ -43,6 +45,19 @@ SUMMARY_COLS = ["event_id", "source", "split", "notation", "rep", "http", "clip_
                 "bbox_frames", "label_start_sec", "label_end_sec", "first_item_sec", "n_timeline", "error"]
 
 
+# --------------------------------------------------------------------------- 구간
+def window(event_id, entered, duration, a):
+    """E3 전용 구간 (시작, 끝). 앞뒤를 이벤트마다 다르게 잘라 '끝에서 일정 초' 찍기를 줄인다. 영상 길이를 넘지 않는다."""
+    r = random.Random(int(hashlib.sha1(f"{a.jitter_seed}:{event_id}".encode()).hexdigest()[:8], 16))
+    pre, post = r.uniform(*a.pre_range), r.uniform(*a.post_range)
+    return max(entered - pre, 0.0), min(entered + HOLD_SEC + post, duration)
+
+
+def nominal_last(start, end, fps):
+    """start 부터 1/fps 간격으로 end 전까지 읽을 때의 마지막 프레임 시각(라벨만으로 계산하는 기준선용)."""
+    return start + (math.ceil((end - start) * fps - 1e-9) - 1) / fps
+
+
 # --------------------------------------------------------------------------- 이벤트
 def cauca_falls(root):
     """CAUCAFall 낙상(진짜)만. 낙상 시작 = 첫 class 1 프레임, 끝 = 마지막 class 1 프레임. 단계는 1개."""
@@ -60,7 +75,7 @@ def cauca_falls(root):
     return out, [s for s in skipped if ":Fall" in s["event_id"]]
 
 
-def gmncsa_falls(root, detect, window_sec):
+def gmncsa_falls(root, detect, a):
     """GMNCSA24-FO 의 낙상 영상 1개 = 이벤트 1건(첫 Fall 구간). bbox 는 자동 생성(yolo11n, 0.5초 간격, 구간 안만).
 
     support=[시작, 끝] 은 1부터 센 프레임 번호."""
@@ -87,7 +102,7 @@ def gmncsa_falls(root, detect, window_sec):
         if started >= info["duration_sec"]:
             skipped.append({"event_id": eid, "reason": "영상이 짧아 hold_ms 를 못 채움"})
             continue
-        lo, hi = max(started - core.clip_pre_sec(HOLD_SEC), 0.0), started + window_sec
+        lo, hi = window(eid, entered, info["duration_sec"], a)
         cap, boxes, i = cv2.VideoCapture(str(video)), [], 0
         step = max(round(fps * public_loader.DETECT_STEP_SEC), 1)
         while i <= hi * fps and cap.grab():
@@ -115,16 +130,15 @@ def load_events(a):
         e, s = cauca_falls(a.cauca_root)
         evs, skipped = evs + e, skipped + s
     if a.gmncsa_root:
-        e, s = gmncsa_falls(a.gmncsa_root, public_loader.yolo_detector(a.yolo_model), a.window_sec)
+        e, s = gmncsa_falls(a.gmncsa_root, public_loader.yolo_detector(a.yolo_model), a)
         evs, skipped = evs + e, skipped + s
     return evs, skipped
 
 
 # --------------------------------------------------------------------------- 입력
 def clip_input(ev, a):
-    """E0-1 과 같은 구간·프레임(1fps 로 읽어 균등 샘플링). 반환 dict(start, end, frames=[(t, jpg, bbox|None)], steps, fall_step)."""
-    end = ev["started_sec"] + a.window_sec
-    start = max(ev["started_sec"] - core.clip_pre_sec(ev["dwell_sec"]), 0.0)
+    """흔든 구간을 E0-1 과 같이 1fps 로 읽어 균등 샘플링. 반환 dict(start, end, frames=[(t, jpg, bbox|None)], steps, fall_step)."""
+    start, end = window(ev["event_id"], ev["entered_sec"], dataset.video_info(ev["video"])["duration_sec"], a)
     src = dataset.make_frame_source(ev["video"], ev["boxes"], base_ts_ms=e01.BASE_TS_MS, fps=a.fps,
                                     max_side=a.max_side, tol_sec=a.tol_sec)
     got = core.uniform_sample(src({"clip": {"start_ts": e01.BASE_TS_MS + round(start * 1000),
@@ -132,7 +146,6 @@ def clip_input(ev, a):
     frames = [((ts - e01.BASE_TS_MS) / 1000, jpg, b) for ts, jpg, b in got]
     if len(frames) < 2:
         raise ValueError("프레임이 2장 미만")
-    end = min(end, dataset.video_info(ev["video"])["duration_sec"])
     # 순서 라벨 = 보낸 프레임이 하나라도 든 라벨 구간(낙상 구간은 항상 포함), 이어지는 같은 이름은 합친다
     steps, fall_step = [], None
     for seg in ev["segments"]:
@@ -261,16 +274,16 @@ def stat(vals):
     return f"{statistics.median(vals):.2f} / {max(vals):.2f} (n={len(vals)})" if vals else "산출 불가 (n=0)"
 
 
-def baselines(events, tune_offset):
-    """모델 없이 낼 수 있는 시작 오차. events = events.json 의 항목들."""
-    rows = [("① 클립 첫 프레임", [abs(e["first_frame"] - e["fall_start"]) for e in events]),
-            ("② 마지막 프레임 - (hold+N)", [abs(e["last_frame"] - e["offset_from_end"] - e["fall_start"]) for e in events])]
-    if tune_offset is not None:
-        rows.append(("③ 튜닝용 시작 위치 중앙값", [abs(e["first_frame"] + tune_offset - e["fall_start"]) for e in events]))
+def baselines(events, offsets):
+    """모델 없이 낼 수 있는 시작 오차. events = events.json 의 항목, offsets = 튜닝용 라벨에서 정한 상수."""
+    rows = [("① 클립 첫 프레임", [abs(e["first_frame"] - e["fall_start"]) for e in events])]
+    if offsets:
+        rows += [("② 마지막 프레임 - c", [abs(e["last_frame"] - offsets["from_last"] - e["fall_start"]) for e in events]),
+                 ("③ 첫 프레임 + c", [abs(e["first_frame"] + offsets["from_first"] - e["fall_start"]) for e in events])]
     return rows
 
 
-def summarize(rows, events, skipped, notations, tune_offset, mock):
+def summarize(rows, events, skipped, notations, offsets, mock):
     P = ["E3 실행 집계. 합격선 미정이라 판정하지 않음.",
          "시각 오차·순서 정답률은 order_review.csv 를 채운 뒤 --score 로 계산한다(낙상 단계에 해당하는 항목을 사람이 고른다)."]
     if mock:
@@ -281,7 +294,7 @@ def summarize(rows, events, skipped, notations, tune_offset, mock):
         P.append(f"| {n} | {len(g)} | {sum(r['http'] != 200 for r in g)} "
                  f"| {sum(r['http'] == 200 and not r['n_timeline'] for r in g)} |")
     P += ["", "| 기준선(모델 없음) | 낙상 시작 오차 중앙값 / 최대값(초) |", "|---|---|"]
-    P += [f"| {name} | {stat(v)} |" for name, v in baselines(events, tune_offset)]
+    P += [f"| {name} | {stat(v)} |" for name, v in baselines(events, offsets)]
     n_order = sum(e["n_steps"] >= 2 for e in events)
     P += ["", f"이벤트 {len(events)}건(순서 평가 대상 {n_order}건), 제외 {len(skipped)}건(목록은 meta.json)."]
     return "\n".join(P)
@@ -307,11 +320,13 @@ def new_dir(a):
 
 def run(a, notations):
     evs, skipped = load_events(a)
-    offsets = []  # ③ 기준선: 튜닝용 낙상 시작 - 클립 시작 의 중앙값 (라벨만 사용)
+    ends = []  # 기준선의 c: 튜닝용에서 (마지막 프레임 - 낙상 시작), (낙상 시작 - 첫 프레임)의 중앙값 (라벨만 사용)
     for e in evs:
         if e["split"] == "tune":
-            offsets.append(e["entered_sec"] - max(e["started_sec"] - core.clip_pre_sec(e["dwell_sec"]), 0.0))
-    tune_offset = statistics.median(offsets) if offsets else None
+            start, end = window(e["event_id"], e["entered_sec"], dataset.video_info(e["video"])["duration_sec"], a)
+            ends.append((nominal_last(start, end, a.fps) - e["entered_sec"], e["entered_sec"] - start))
+    offsets = {"from_last": statistics.median(x for x, _ in ends),
+               "from_first": statistics.median(y for _, y in ends)} if ends else None
     evs = [e for e in evs if a.split == "all" or e["split"] == a.split]
     if a.limit:
         evs = [e for src in ("CAUCAFall", "GMNCSA24") for e in [x for x in evs if x["source"] == src][: a.limit]]
@@ -336,7 +351,7 @@ def run(a, notations):
                 labels[ev["event_id"]] = {
                     "event_id": ev["event_id"], "source": ev["source"], "split": ev["split"],
                     "clip_end": round(clip["end"], 3), "first_frame": round(times[0], 3),
-                    "last_frame": round(times[-1], 3), "offset_from_end": HOLD_SEC + a.window_sec,
+                    "last_frame": round(times[-1], 3), "clip_start": round(clip["start"], 3),
                     "fall_start": round(ev["fall"][0], 3), "fall_end": round(ev["fall"][1], 3),
                     # 낙상 라벨이 영상 끝까지 이어지면 끝 시각이 아니라 잘린 것이고, 구간 밖이면 모델이 볼 수 없다
                     "end_valid": ev["fall"][1] < min(clip["end"], dataset.video_info(ev["video"])["duration_sec"] - 0.11),
@@ -377,9 +392,9 @@ def run(a, notations):
     write_csv(out / "order_review.csv", REVIEW_COLS, review)
     write_csv(out / "order_key.csv", KEY_COLS, key)
     events = list(labels.values())
-    (out / "events.json").write_text(json.dumps({"tune_offset_sec": tune_offset, "events": events},
+    (out / "events.json").write_text(json.dumps({"tune_offsets": offsets, "events": events},
                                                 ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    text = summarize(rows, events, skipped, notations, tune_offset, a.mock)
+    text = summarize(rows, events, skipped, notations, offsets, a.mock)
     (out / "summary.txt").write_text(text + "\n", encoding="utf-8")
     versions = [public_loader.fingerprint(r, name) for r, name in
                 ((a.cauca_root, "CAUCAFall"), (a.gmncsa_root, "GMNCSA24")) if r]
@@ -387,12 +402,14 @@ def run(a, notations):
             "model_revision": a.model_revision, "precision": a.precision, "serving_image": a.serving_image,
             "serving_note": a.serving_note, "gpu": a.gpu, "base": a.base, "prompt_version": PROMPT_VERSION,
             "input_kind": "CAUCAFall 은 라벨 bbox, GMNCSA24 는 자동 생성 bbox(yolo11n)", "notations": notations,
-            "split": a.split, "dataset_version": versions, "window_sec": a.window_sec, "hold_sec": HOLD_SEC,
+            "split": a.split, "dataset_version": versions, "pre_range": a.pre_range, "post_range": a.post_range,
+            "jitter_seed": a.jitter_seed, "hold_sec": HOLD_SEC,
             "fps": a.fps, "clip_frames": a.clip_frames, "max_side": a.max_side, "tol_sec": a.tol_sec,
             "t2_seed": a.t2_seed, "clip_max_tokens": a.clip_max_tokens, "timeout": a.timeout, "repeat": a.repeat,
             "limit": a.limit,
-            "assumptions": {"rule_values": "hold_ms 2000, --window-sec: 미확정 임시값",
-                            "rule_time": "규칙 충족 시각·hold_ms·N 은 프롬프트에 넣지 않음",
+            "assumptions": {"rule_values": "hold_ms 2000: 미확정 임시값",
+                            "window": "E3 전용: entered-P ~ entered+hold+N' (P·N' 균등, 명세 구간이 아님)",
+                            "rule_time": "규칙 충족 시각·hold_ms·P·N' 은 프롬프트에 넣지 않음",
                             "T2_clock": "촬영 시각이 없어 이벤트마다 시드로 정한 임의 시각",
                             "T3_fps": "(프레임 수-1)/(마지막-첫 프레임 시각). 균등 샘플링이라 실제 간격은 frame_times 참조",
                             "split": f"CAUCAFall 은 E0-1 지정, GMNCSA24 는 촬영 번호 {GMNCSA_TUNE_MAX_NO} 이하 튜닝"},
@@ -434,7 +451,7 @@ def score_rows(review, key, events, calls):
     return res
 
 
-def score_table(res, events, tune_offset):
+def score_table(res, events, offsets):
     notations = sorted({n for _, n in res})
     P = ["| 표기 | 낙상 시작 오차 중앙값 / 최대값(초) | 끝 오차 | 순서 정답 | 채점한 이벤트 |", "|---|---|---|---|---|"]
     for n in notations:
@@ -443,7 +460,7 @@ def score_table(res, events, tune_offset):
         P.append(f"| {n} | {stat([v['start_err'] for v in g if v['start_err'] is not None])} "
                  f"| {stat([v['end_err'] for v in g if v['end_err'] is not None])} | {sum(o)}/{len(o)} | {len(g)} |")
     P += ["", "| 기준선(모델 없음) | 낙상 시작 오차 |", "|---|---|"]
-    P += [f"| {name} | {stat(v)} |" for name, v in baselines(list(events.values()), tune_offset)]
+    P += [f"| {name} | {stat(v)} |" for name, v in baselines(list(events.values()), offsets)]
     base = "T1" if "T1" in notations else None
     if base and len(notations) > 1:
         P += ["", "| T1 대비 이벤트별 시작 오차 | 더 나음 | 같음 | 더 나쁨 |", "|---|---|---|---|"]
@@ -471,7 +488,7 @@ def score(a):
     review, key = read_csv(a.mapping), read_csv(src / "order_key.csv")
     res = score_rows(review, key, events, calls)
     P = [f"E3 채점 (원본 run: {src.name}, mock={meta['mock']}, split={meta['split']}). 합격선 미정이라 판정하지 않음.",
-         f"미검토 {len(key) - len(res)}/{len(key)}", "", score_table(res, events, data["tune_offset_sec"])]
+         f"미검토 {len(key) - len(res)}/{len(key)}", "", score_table(res, events, data["tune_offsets"])]
     out = new_dir(a)
     write_csv(out / "order_review.csv", REVIEW_COLS, review)
     (out / "summary.txt").write_text("\n".join(P) + "\n", encoding="utf-8")
@@ -491,7 +508,11 @@ def main():
     ap.add_argument("--gmncsa-root", default=None, help="GMNCSA24-FO 폴더(samples.json, data/)")
     ap.add_argument("--yolo-model", default=None, help="GMNCSA24 bbox 생성용 yolo11n.pt (내려받지 않음)")
     ap.add_argument("--limit", type=int, default=None, help="데이터셋별 앞에서 N건(스모크)")
-    ap.add_argument("--window-sec", type=float, default=3.0, help="구간의 N (임시값, E7 전)")
+    ap.add_argument("--pre-range", type=float, nargs=2, default=[1.0, 8.0], metavar=("최소", "최대"),
+                    help="구간 시작 = entered - P 의 P 범위(초). E3 전용")
+    ap.add_argument("--post-range", type=float, nargs=2, default=[1.0, 8.0], metavar=("최소", "최대"),
+                    help="구간 끝 = started + N' 의 N' 범위(초). E3 전용")
+    ap.add_argument("--jitter-seed", type=int, default=0, help="구간을 정하는 시드")
     ap.add_argument("--fps", type=float, default=1.0, help="구간에서 읽는 간격(E0-1 과 같음)")
     ap.add_argument("--clip-frames", type=int, default=8)
     ap.add_argument("--max-side", type=int, default=640)
@@ -518,7 +539,8 @@ def main():
         ap.error(f"--notation 은 {','.join(NOTATIONS)} 중에서 겹치지 않게")
     miss = [n for n, ok in (("--split (all 은 --mock 만)", a.split and (a.split != "all" or a.mock)),
                             ("--model", a.mock or a.model), ("--cauca-root 또는 --gmncsa-root", a.cauca_root or a.gmncsa_root),
-                            ("--yolo-model", not a.gmncsa_root or a.yolo_model), ("--window-sec>0", a.window_sec > 0),
+                            ("--yolo-model", not a.gmncsa_root or a.yolo_model), ("--pre-range/--post-range 는 0 < 최소 <= 최대",
+                             all(0 < lo <= hi for lo, hi in (a.pre_range, a.post_range))),
                             ("--repeat>=1", a.repeat >= 1), ("--clip-frames>=2", a.clip_frames >= 2)) if not ok]
     if miss:
         ap.error("필요한 인자: " + ", ".join(miss))
