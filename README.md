@@ -5,6 +5,7 @@ AIVIS VLM 파트 공용 코드(`vlm/`)와 실험·지연 측정 도구 (12/09 �
 - `vlm/core.py`  : 프롬프트·검증·후처리·호출, quick / clip / appearance 지연 측정 (`python -m vlm.core`)
 - `vlm/contract.py`: API 계약(명세 4장) 검증·응답 조립 순수 함수, 테스트 `tests/` (`python -m unittest discover -s tests -t .`)
 - `vlm/judge.py`  : 명세 요청 1건 -> 판정 응답 1건 (quick·clip). 서버는 이 함수를 불러 상태·본문을 그대로 돌려주면 된다
+- `vlm/server.py` : 연동용 HTTP 서버 뼈대 (quick·clip, appearance 는 형식 미정이라 거절). 실행 예는 아래
 - `vlm/dataset.py`: `datasets/`의 영상·라벨 읽기(폴더 훑기, bbox·낙상 구간 해석, 프레임 추출). 데이터는 git에 올리지 않는다
 - `vlm/bench.py` : 영상 여러 개 일괄, 프레임 변경, full/slim 스키마 비교 (`python -m vlm.bench`)
 - `experiments/<실험>/`: 실험별 폴더. 그 실험의 스크립트·`LOG.md`·결과(`results/`)만 둔다. 현황은 아래 "실험별 현황"
@@ -16,6 +17,19 @@ AIVIS VLM 파트 공용 코드(`vlm/`)와 실험·지연 측정 도구 (12/09 �
 - Claude Code 작업 지침: [CLAUDE.md](CLAUDE.md)
 
 시작: `sh scripts/setup-hooks.sh`
+
+## 연동용 서버 (뼈대)
+명세의 미정·임시 값은 기본값이 없어 실행할 때 모두 넘긴다. 아래 숫자는 지금까지 측정에 쓴 값이거나 예시이며 채택값이 아니다.
+
+```sh
+python -m vlm.server --port 8100 --path /vlm/judge --vlm-base http://127.0.0.1:8000/v1 --model qwen3-vl-4b \
+  --image-format base64 --playback http://mediamtx:9996 --timeout 30 --quick-max-tokens 120 --clip-max-tokens 900 \
+  --max-side 640 --clip-frames 8 --bbox-tol-ms 500
+```
+
+- 녹화 읽기 계정은 환경 변수 `MTX_READ_USER`, `MTX_READ_PASS`. 기본은 이 PC(127.0.0.1)에서만 받는다(`--host`).
+- 아직 없는 것: appearance, 녹화 시간축 보정값(필드 이름 미정), 인증, 동시 요청 제한. 녹화가 요청 구간보다 짧으면 있는 만큼만 쓴다.
+- 확인한 것은 단위 테스트와 가짜 모델·녹화 서버 실행까지다. 실제 vLLM·MediaMTX 연결은 확인하지 않았다.
 
 ## 실험별 현황
 이 레포는 전체 실험을 모아 보는 곳이고, 세부는 각 실험 폴더에 있다. 아래는 사실만 적은 요약이며 수치는 각 `LOG.md`를 본다(2026-12-14 기준).
