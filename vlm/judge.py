@@ -67,7 +67,9 @@ def judge(req: dict, cfg: dict, *, load_image: Callable[[dict], bytes],
             return contract.error_body("INVALID_PARAMETER", f"clip 프레임 어디에도 track_id={track_id} 의 bbox 가 없음")
         started_rel = contract.relative_sec(req["started_at"], first_ts)
         messages = core.build_clip(frames, bbox0, is_ir, ev, etype, started_rel=started_rel,
-                                   track_id=track_id, frame_bboxes=bboxes, rule=req["rule"])
+                                   track_id=track_id, frame_bboxes=bboxes,
+                                   # 값이 있을 때만 넘긴다(build_clip 을 바꿔 끼우는 러너는 rule 인자가 없다)
+                                   **({"rule": req["rule"]} if core.rule_note(req["rule"]) else {}))
         rec = core.run_stage(cfg, "clip", messages, clip_max_tokens, core.validate_clip, a, first_ts)
 
     if not rec["ok"]:
