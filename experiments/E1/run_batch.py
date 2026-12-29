@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """experiments/E1/run_batch.py - 서버에 뜨는 모델을 차례로 받아 E1 조정·튜닝용을 돌린다(server_batch.sh 와 짝).
 
-모델마다: 기본 프롬프트(공개 데이터 3종 + 팀 조정용) -> 보충 프롬프트 e1-s2(CAUCAFall + 팀 조정용) ->
+모델마다: 기본 프롬프트(공개 데이터 3종 + 팀 조정용) ->
 "E1_DONE" 요청(없는 모델 이름이라 404)을 보내 서버 스크립트가 다음 모델로 넘어가게 한다. 평가용은 돌리지 않는다.
 """
 import subprocess
@@ -17,8 +17,8 @@ from models import PROFILES  # noqa: E402
 
 BASE = "http://127.0.0.1:8010/v1"  # E0-1 등이 쓰는 8000 과 겹치지 않게
 ORDER = ["qwen3-vl-4b", "qwen3.5-4b", "qwen2.5-vl-3b", "gemma-4-e2b"]
-RUNS = [("v03", ["caucafall", "caviar", "meva-loiter", "team-fall"], []),
-        ("sup2", ["caucafall", "team-fall"], ["--prompt-version", "e1-s2"])]
+# v0.4 에서는 한 번만 돌린다(2026-12-29 사용자 결정). 보충 e1-s2 는 쓰러짐 안내를 통째로 바꿔 v0.4 문구를 지우므로 뺐다.
+RUNS = [("v04", ["caucafall", "caviar", "meva-loiter", "team-fall"], [])]
 
 
 def served():

@@ -23,7 +23,7 @@ run() {  # 이름 가중치폴더 limit [추가옵션...]
   $D run -d --name $c --device nvidia.com/gpu=$G --ipc=host -e HF_HUB_OFFLINE=1 -p 127.0.0.1:8010:8000 \
     -v ~/vlm_e4/models/$w:/models/$w:ro $IMG /models/$w --served-model-name $n --dtype bfloat16 \
     --max-model-len 16384 --gpu-memory-utilization 0.90 --limit-mm-per-prompt "$lim" "$@" >/dev/null || { say "$n 기동 실패"; return; }
-  nohup nvidia-smi -i $G --query-gpu=timestamp,memory.used --format=csv -l 1 > ~/e1_vram_${n}_v03.csv 2>/dev/null &
+  nohup nvidia-smi -i $G --query-gpu=timestamp,memory.used --format=csv -l 1 > ~/e1_vram_${n}_v04.csv 2>/dev/null &
   v=$!
   for i in $(seq 1 270); do   # 완료 신호를 최대 45분 기다림
     $D logs $c 2>&1 | grep -q 'POST /v1/chat/completions HTTP/1.1" 404' && { say "$n 완료 신호"; break; }
@@ -31,9 +31,9 @@ run() {  # 이름 가중치폴더 limit [추가옵션...]
     sleep 10
   done
   kill $v 2>/dev/null
-  $D logs $c > ~/e1_log_${n}_v03.txt 2>&1
+  $D logs $c > ~/e1_log_${n}_v04.txt 2>&1
   $D rm -f $c >/dev/null
-  say "$n 내림, 피크 $(tail -n +2 ~/e1_vram_${n}_v03.csv | awk -F', ' '{print $2+0}' | sort -n | tail -1) MiB"
+  say "$n 내림, 피크 $(tail -n +2 ~/e1_vram_${n}_v04.csv | awk -F', ' '{print $2+0}' | sort -n | tail -1) MiB"
 }
 IMGS='{"image":16,"video":0}'
 run qwen3-vl-4b Qwen3-VL-4B-Instruct "$IMGS"
