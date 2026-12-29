@@ -33,10 +33,11 @@ import e0_1_runner as e01  # noqa: E402
 import public_loader  # noqa: E402
 from vlm import core, dataset, judge  # noqa: E402
 
-PROMPT_VERSION = "e3-v0.2"
+PROMPT_VERSION = "e3-v0.3"
 NOTATIONS = ("T0", "T1", "T2", "T3")
 STEP_HINT = ("- timeline 에는 대상의 행동 단계를 시간 순서대로, 단계마다 한 항목씩 쓰세요. "
-             "각 항목의 t_sec 는 그 단계가 시작된 시점입니다.\n")
+             "각 항목의 t_sec 는 그 단계가 시작된 시점입니다. "
+             "t_sec 에는 항목 번호를 적지 말고, 그 단계가 시작된 프레임의 시각(초)을 적으세요.\n")
 HOLD_SEC = public_loader.HOLD_MS / 1000  # 미확정 임시값
 GMNCSA_TUNE_MAX_NO = 13  # 파일 이름의 촬영 번호('01-2' 의 01, 1~25). 1~13 튜닝, 14~ 평가 (DESIGN.md 5절)
 REVIEW_COLS = ["review_id", "step_no", "label_step", "model_timeline", "match_index"]
