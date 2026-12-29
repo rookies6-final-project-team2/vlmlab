@@ -488,6 +488,7 @@ def score(a):
     review, key = read_csv(a.mapping), read_csv(src / "order_key.csv")
     res = score_rows(review, key, events, calls)
     P = [f"E3 채점 (원본 run: {src.name}, mock={meta['mock']}, split={meta['split']}). 합격선 미정이라 판정하지 않음.",
+         f"채점: {a.grader}",
          f"미검토 {len(key) - len(res)}/{len(key)}", "", score_table(res, events, data["tune_offsets"])]
     out = new_dir(a)
     write_csv(out / "order_review.csv", REVIEW_COLS, review)
@@ -529,6 +530,8 @@ def main():
     ap.add_argument("--results-root", default=str(HERE / "results"))
     ap.add_argument("--score", default=None, metavar="RUN_DIR", help="채점: 끝난 run 폴더(읽기만 함)")
     ap.add_argument("--mapping", default=None, help="--score: match_index 를 채운 order_review.csv 복사본")
+    ap.add_argument("--grader", default="AI 초안 채점(사람 확인 전)",
+                    help="--score: 누가 연결했는지. 결과 머리에 적는다(DESIGN 11.7)")
     a = ap.parse_args()
     if a.score:
         if not a.mapping:
