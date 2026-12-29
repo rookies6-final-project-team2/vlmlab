@@ -66,7 +66,24 @@ def _clip_slim(frames, bbox, is_ir, ev, etype, *args, **kw):
     return _BASE["clip"](frames, bbox, is_ir, ev, etype, *args, **kw)
 
 
-VARIANTS: dict[str, dict] = {"e0-1-slim": {"clip": _clip_slim}, "e0-1-l1": {"clip": _clip_with(_LOITER_L1, "배회")}, "e0-1-p1": {"clip": _clip_with(_FALL_P1)}, "e0-1-p2": {"clip": _clip_with(_FALL_P2)},
+# e0-1-a1 (2026-12-29): 세 가지를 한 번에 넣은 실험용. 기본 프롬프트는 그대로라 --prompt-version 을 안 주면 되돌아간다.
+# ① 규칙 기준값(명세 4.3). 30초·1.2·2초는 엔진의 예시·임시 기본값이며 확정값이 아니다.
+# ② 배회: 첫 장과 끝 장의 사람 비교 ③ 판단 전에 프레임별로 bbox 안 사람을 먼저 묘사. ②③ 은 배회에만.
+_RULE_A1 = {"배회": {"dwell_ms": 30000}, "쓰러짐": {"aspect_ratio_min": 1.2, "hold_ms": 2000}}
+_LOITER_A1 = (
+    core.TYPE_GUIDE["배회"] + "\n"
+    "  · 판단하기 전에 description 에 프레임 순서대로 bbox 안에 있는 사람의 윗옷 색·아랫옷 색·체형·소지품을 짧게 적으세요.\n"
+    "  · 그다음 첫 프레임과 마지막 프레임의 bbox 안 사람을 비교하세요. 옷 색·체형·소지품이 분명히 다르면 "
+    "도중에 다른 사람으로 바뀐 것입니다. 자세·방향·크기만 달라진 것은 같은 사람입니다."
+)
+
+
+def _clip_a1(frames, bbox, is_ir, ev, etype, *args, **kw):
+    kw["rule"] = _RULE_A1.get(etype)
+    return _clip_with(_LOITER_A1, "배회")(frames, bbox, is_ir, ev, etype, *args, **kw)
+
+
+VARIANTS: dict[str, dict] = {"e0-1-a1": {"clip": _clip_a1}, "e0-1-slim": {"clip": _clip_slim}, "e0-1-l1": {"clip": _clip_with(_LOITER_L1, "배회")}, "e0-1-p1": {"clip": _clip_with(_FALL_P1)}, "e0-1-p2": {"clip": _clip_with(_FALL_P2)},
                              "e0-1-p3": {"clip": _clip_with(_FALL_P3)}}
 
 
