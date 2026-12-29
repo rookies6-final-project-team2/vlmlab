@@ -29,6 +29,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "E0-1"))
 sys.path.insert(0, str(HERE))
 import e0_1_runner as e0  # noqa: E402  (vlm/ 경로 설정도 여기서 된다)
+import e1_prompts  # noqa: E402,F401  (보충 프롬프트 이름 등록)
 from models import PROFILES  # noqa: E402
 
 core = e0.core

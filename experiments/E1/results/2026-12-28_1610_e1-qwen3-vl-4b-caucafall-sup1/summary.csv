@@ -1,0 +1,41 @@
+﻿event_id,rep,source,type,truth,clip_called,quick_http,clip_http,quick_is_person,quick_confidence,clip_is_false_positive,clip_dispatch_needed,clip_needs_more_frames,clip_confidence,vlm_says_fp,decided_by,clip_fallback,clip_frames_sent,clip_bbox_frames,person_truth,is_ir,split,edge3px,error,note
+CAUCAFall:Subject.1:Fall backwards,1,CAUCAFall,fall,진짜,True,200,200,True,0.95,False,False,False,0.95,False,clip,False,7,7,True,False,tune,,,"entered=fall 라벨 프레임 58, started=entered+hold_ms 2000(미확정)"
+CAUCAFall:Subject.1:Fall forward,1,CAUCAFall,fall,진짜,True,200,200,True,0.95,False,False,False,0.95,False,clip,False,8,8,True,False,tune,,,"entered=fall 라벨 프레임 131, started=entered+hold_ms 2000(미확정)"
+CAUCAFall:Subject.1:Fall left,1,CAUCAFall,fall,진짜,True,200,200,True,0.95,False,False,False,0.95,False,clip,False,5,5,True,False,tune,,,"entered=fall 라벨 프레임 44, started=entered+hold_ms 2000(미확정)"
+CAUCAFall:Subject.1:Fall right,1,CAUCAFall,fall,진짜,True,200,200,True,0.95,False,False,False,0.95,False,clip,False,6,6,True,False,tune,,,"entered=fall 라벨 프레임 56, started=entered+hold_ms 2000(미확정)"
+CAUCAFall:Subject.1:Fall sitting,1,CAUCAFall,fall,진짜,True,200,200,True,0.95,False,False,False,0.95,False,clip,False,8,8,True,False,tune,,,"entered=fall 라벨 프레임 98, started=entered+hold_ms 2000(미확정)"
+CAUCAFall:Subject.1:Sit down,1,CAUCAFall,fall,오탐,True,200,200,True,0.95,True,False,False,0.95,True,clip,False,8,8,True,False,tune,,,구성한 오탐. started 는 러너 가정. Sit down. started=상자 가로/세로 비 최대 프레임
+CAUCAFall:Subject.1:Pick up object,1,CAUCAFall,fall,오탐,True,200,200,True,0.95,False,False,False,0.95,False,clip,False,6,6,True,False,tune,,,구성한 오탐. started 는 러너 가정. Pick up object. started=상자 가로/세로 비 최대 프레임
+CAUCAFall:Subject.1:Kneel,1,CAUCAFall,fall,오탐,True,200,200,True,0.95,True,False,False,0.7,True,clip,False,8,8,True,False,tune,,,구성한 오탐. started 는 러너 가정. Kneel. started=상자 가로/세로 비 최대 프레임
+CAUCAFall:Subject.2:Fall backwards,1,CAUCAFall,fall,진짜,True,200,200,True,0.95,False,False,False,0.95,False,clip,False,6,6,True,False,tune,,,"entered=fall 라벨 프레임 63, started=entered+hold_ms 2000(미확정)"
+CAUCAFall:Subject.2:Fall forward,1,CAUCAFall,fall,진짜,True,200,200,True,0.95,True,False,False,0.7,True,clip,False,6,6,True,False,tune,,,"entered=fall 라벨 프레임 24, started=entered+hold_ms 2000(미확정)"
+CAUCAFall:Subject.2:Fall left,1,CAUCAFall,fall,진짜,True,200,200,True,0.95,False,False,False,0.95,False,clip,False,6,6,True,False,tune,,,"entered=fall 라벨 프레임 32, started=entered+hold_ms 2000(미확정)"
+CAUCAFall:Subject.2:Fall right,1,CAUCAFall,fall,진짜,True,200,200,True,0.95,False,False,False,0.95,False,clip,False,7,7,True,False,tune,,,"entered=fall 라벨 프레임 33, started=entered+hold_ms 2000(미확정)"
+CAUCAFall:Subject.2:Fall sitting,1,CAUCAFall,fall,진짜,True,200,200,True,0.95,False,False,False,0.95,False,clip,False,8,8,True,False,tune,,,"entered=fall 라벨 프레임 81, started=entered+hold_ms 2000(미확정)"
+CAUCAFall:Subject.2:Sit down,1,CAUCAFall,fall,오탐,True,200,200,True,0.95,True,False,False,0.95,True,clip,False,6,6,True,False,tune,,,구성한 오탐. started 는 러너 가정. Sit down. started=상자 가로/세로 비 최대 프레임
+CAUCAFall:Subject.2:Pick up object,1,CAUCAFall,fall,오탐,True,200,200,True,0.95,True,False,False,0.95,True,clip,False,7,7,True,False,tune,,,구성한 오탐. started 는 러너 가정. Pick up object. started=상자 가로/세로 비 최대 프레임
+CAUCAFall:Subject.2:Kneel,1,CAUCAFall,fall,오탐,True,200,200,True,0.95,True,False,False,0.85,True,clip,False,7,7,True,False,tune,,,구성한 오탐. started 는 러너 가정. Kneel. started=상자 가로/세로 비 최대 프레임
+CAUCAFall:Subject.3:Fall backwards,1,CAUCAFall,fall,진짜,True,200,200,True,0.95,False,False,False,0.95,False,clip,False,8,8,True,False,tune,,,"entered=fall 라벨 프레임 67, started=entered+hold_ms 2000(미확정)"
+CAUCAFall:Subject.3:Fall forward,1,CAUCAFall,fall,진짜,True,200,200,True,0.95,False,False,False,0.95,False,clip,False,8,8,True,False,tune,,,"entered=fall 라벨 프레임 84, started=entered+hold_ms 2000(미확정)"
+CAUCAFall:Subject.3:Fall left,1,CAUCAFall,fall,진짜,True,200,200,True,0.95,False,False,False,0.95,False,clip,False,8,8,True,False,tune,,,"entered=fall 라벨 프레임 102, started=entered+hold_ms 2000(미확정)"
+CAUCAFall:Subject.3:Fall right,1,CAUCAFall,fall,진짜,True,200,200,True,0.95,False,False,False,0.95,False,clip,False,8,8,True,False,tune,,,"entered=fall 라벨 프레임 53, started=entered+hold_ms 2000(미확정)"
+CAUCAFall:Subject.3:Fall sitting,1,CAUCAFall,fall,진짜,True,200,200,True,0.95,False,False,False,0.95,False,clip,False,8,8,True,False,tune,,,"entered=fall 라벨 프레임 51, started=entered+hold_ms 2000(미확정)"
+CAUCAFall:Subject.3:Sit down,1,CAUCAFall,fall,오탐,True,200,200,True,0.95,True,False,False,0.95,True,clip,False,8,8,True,False,tune,,,구성한 오탐. started 는 러너 가정. Sit down. started=상자 가로/세로 비 최대 프레임
+CAUCAFall:Subject.3:Pick up object,1,CAUCAFall,fall,오탐,True,200,200,True,0.95,True,False,False,0.9,True,clip,False,7,7,True,False,tune,,,구성한 오탐. started 는 러너 가정. Pick up object. started=상자 가로/세로 비 최대 프레임
+CAUCAFall:Subject.3:Kneel,1,CAUCAFall,fall,오탐,True,200,200,True,0.95,True,False,False,0.7,True,clip,False,6,6,True,False,tune,,,구성한 오탐. started 는 러너 가정. Kneel. started=상자 가로/세로 비 최대 프레임
+CAUCAFall:Subject.4:Fall backwards,1,CAUCAFall,fall,진짜,True,200,200,True,0.95,False,False,False,0.95,False,clip,False,8,8,True,False,tune,,,"entered=fall 라벨 프레임 70, started=entered+hold_ms 2000(미확정)"
+CAUCAFall:Subject.4:Fall forward,1,CAUCAFall,fall,진짜,True,200,200,True,0.95,True,False,False,0.7,True,clip,False,7,7,True,False,tune,,,"entered=fall 라벨 프레임 25, started=entered+hold_ms 2000(미확정)"
+CAUCAFall:Subject.4:Fall left,1,CAUCAFall,fall,진짜,True,200,200,True,0.95,True,False,False,0.75,True,clip,False,8,8,True,False,tune,,,"entered=fall 라벨 프레임 61, started=entered+hold_ms 2000(미확정)"
+CAUCAFall:Subject.4:Fall right,1,CAUCAFall,fall,진짜,True,200,200,True,0.95,False,False,False,0.95,False,clip,False,8,8,True,False,tune,,,"entered=fall 라벨 프레임 47, started=entered+hold_ms 2000(미확정)"
+CAUCAFall:Subject.4:Fall sitting,1,CAUCAFall,fall,진짜,True,200,200,True,0.95,False,False,False,0.95,False,clip,False,8,8,True,False,tune,,,"entered=fall 라벨 프레임 61, started=entered+hold_ms 2000(미확정)"
+CAUCAFall:Subject.4:Sit down,1,CAUCAFall,fall,오탐,True,200,200,True,0.95,True,False,False,0.95,True,clip,False,8,8,True,False,tune,,,구성한 오탐. started 는 러너 가정. Sit down. started=상자 가로/세로 비 최대 프레임
+CAUCAFall:Subject.4:Pick up object,1,CAUCAFall,fall,오탐,True,200,200,True,0.95,True,False,False,0.95,True,clip,False,4,4,True,False,tune,,,구성한 오탐. started 는 러너 가정. Pick up object. started=상자 가로/세로 비 최대 프레임
+CAUCAFall:Subject.4:Kneel,1,CAUCAFall,fall,오탐,True,200,200,True,0.95,True,False,False,0.95,True,clip,False,8,8,True,False,tune,,,구성한 오탐. started 는 러너 가정. Kneel. started=상자 가로/세로 비 최대 프레임
+CAUCAFall:Subject.6:Fall backwards,1,CAUCAFall,fall,진짜,True,200,200,True,0.95,False,False,False,0.95,False,clip,False,8,8,True,True,tune,,,"entered=fall 라벨 프레임 91, started=entered+hold_ms 2000(미확정)"
+CAUCAFall:Subject.6:Fall forward,1,CAUCAFall,fall,진짜,True,200,200,True,0.95,False,False,False,0.95,False,clip,False,8,8,True,True,tune,,,"entered=fall 라벨 프레임 83, started=entered+hold_ms 2000(미확정)"
+CAUCAFall:Subject.6:Fall left,1,CAUCAFall,fall,진짜,True,200,200,True,0.95,False,False,False,0.95,False,clip,False,8,8,True,True,tune,,,"entered=fall 라벨 프레임 51, started=entered+hold_ms 2000(미확정)"
+CAUCAFall:Subject.6:Fall right,1,CAUCAFall,fall,진짜,True,200,200,True,0.95,False,False,False,0.95,False,clip,False,8,8,True,True,tune,,,"entered=fall 라벨 프레임 81, started=entered+hold_ms 2000(미확정)"
+CAUCAFall:Subject.6:Fall sitting,1,CAUCAFall,fall,진짜,True,200,200,True,0.95,False,False,False,0.95,False,clip,False,8,8,True,True,tune,,,"entered=fall 라벨 프레임 107, started=entered+hold_ms 2000(미확정)"
+CAUCAFall:Subject.6:Sit down,1,CAUCAFall,fall,오탐,True,200,200,True,0.95,True,False,False,0.95,True,clip,False,7,7,True,True,tune,,,구성한 오탐. started 는 러너 가정. Sit down. started=상자 가로/세로 비 최대 프레임
+CAUCAFall:Subject.6:Pick up object,1,CAUCAFall,fall,오탐,True,200,200,True,0.95,True,False,False,0.95,True,clip,False,8,8,True,True,tune,,,구성한 오탐. started 는 러너 가정. Pick up object. started=상자 가로/세로 비 최대 프레임
+CAUCAFall:Subject.6:Kneel,1,CAUCAFall,fall,오탐,True,200,200,True,0.95,True,False,False,0.95,True,clip,False,8,8,True,True,tune,,,구성한 오탐. started 는 러너 가정. Kneel. started=상자 가로/세로 비 최대 프레임
