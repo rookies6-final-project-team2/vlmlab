@@ -15,7 +15,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from models import PROFILES  # noqa: E402
 
-BASE = "http://127.0.0.1:8000/v1"
+BASE = "http://127.0.0.1:8010/v1"  # E0-1 등이 쓰는 8000 과 겹치지 않게
 ORDER = ["qwen3-vl-4b", "qwen3.5-4b", "qwen2.5-vl-3b", "gemma-4-e2b"]
 RUNS = [("v03", ["caucafall", "caviar", "meva-loiter", "team-fall"], []),
         ("sup2", ["caucafall", "team-fall"], ["--prompt-version", "e1-s2"])]
@@ -42,7 +42,7 @@ def main():
         for tag, datasets, extra in RUNS:
             log(f"{name} {tag} 시작")
             code = subprocess.run([sys.executable, str(HERE / "run_e1.py"), "--profile", name, "--tag", tag,
-                                   "--split", "tune", "--only", *datasets, *extra],
+                                   "--base", BASE, "--split", "tune", "--only", *datasets, *extra],
                                   stdout=subprocess.DEVNULL).returncode
             log(f"{name} {tag} 끝 (exit {code})")
         todo.remove(name)
