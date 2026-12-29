@@ -1,0 +1,70 @@
+{
+  "experiment": "E0-1",
+  "run_id": "e0-1-a1-loiter-real-base",
+  "mock": false,
+  "git_rev": "5f96d4a",
+  "input_kind": "라벨 bbox 입력 기준(이상적 입력)",
+  "fp_kind": "구성한 오탐(엔진이 실제로 틀린 사례가 아님)",
+  "model": "qwen3-vl-4b",
+  "base": "http://127.0.0.1:8000/v1",
+  "prompt_version": "e0-1-a1",
+  "datasets": [
+    "MEVA-loiter"
+  ],
+  "limit": null,
+  "split": "tune",
+  "label_fps": "auto",
+  "label_fps_note": null,
+  "dataset_version": {
+    "dataset": "MEVA",
+    "files": 16813,
+    "sha1": "50f87b3e559e"
+  },
+  "model_revision": null,
+  "precision": "BF16",
+  "serving_image": null,
+  "clip_frames": 8,
+  "dwell_sec": null,
+  "loiter_review": null,
+  "team_boxes": null,
+  "team_human_boxes": null,
+  "assumptions": {
+    "clip_sampling": "균등 샘플링(core.uniform_sample). bbox 없는 프레임은 '대상 bbox 없음'",
+    "rule_values": "hold_ms 2000, min_ms 1000, dwell_ms 30000: 판정 정의서의 임시·예시값(미확정)",
+    "is_ir": "CAUCAFall 은 첫 프레임 평균 채도 25 미만이면 true, 그 밖은 false",
+    "rule": "{} (엔진 규칙 값 없음, 공용 코드가 프롬프트에 쓰지 않음)",
+    "dwell": "이벤트에 dwell_sec 이 있으면 그 값(데이터 로더가 판정 시각에 맞춰 넣음), 없으면 --dwell-sec 또는 core.DEFAULT_DWELL_SEC(규칙 값 아님). 이벤트별 값은 calls.jsonl 의 dwell_sec",
+    "quick_frame": "started_sec 시점 프레임 1장, 가장 가까운 근거 bbox(보간 안 함)",
+    "prompt": "core.PROMPT_VERSION 은 mock 단계 프롬프트(튜닝 전)"
+  },
+  "judgement_basis": {
+    "loitering": "clip is_false_positive",
+    "fall": "clip is_false_positive",
+    "intrusion": "quick is_person=false (명세 직접 정의 없음, E0-1 해석)",
+    "leaving": "quick is_person=false (명세 직접 정의 없음, E0-1 해석)"
+  },
+  "judgement_basis_note": "배회·쓰러짐은 8.4 그대로(clip is_false_positive, clip 결과 우선). 침입·이탈의 quick is_person=false 는 8.4 가 직접 정의하지 않는 E0-1 의 해석이라 유형별로 따로 집계하고 한 비율로 합치지 않는다. 최종 확인은 사용자",
+  "window_sec": 3.0,
+  "window_sec_note": "임시. 명세에 확정값 없음, E7 에서 3/5/10초 비교 후 확정(adopted.yaml 제안 3)",
+  "fps": 1.0,
+  "max_side": 640,
+  "tol_sec": 1.0,
+  "max_tokens": {
+    "quick": 120,
+    "clip": 900
+  },
+  "timeout": 180.0,
+  "resume": {
+    "resumed": false,
+    "log": [],
+    "note": "--resume 으로 이어 쓴 run 이면 log 에 이어붙인 시각과 재사용·다시 부른 묶음 수가 있다. elapsed_sec 은 마지막 실행분만의 시간"
+  },
+  "n_events": 61,
+  "repeat": 1,
+  "gpu": null,
+  "serving_note": "4B 컨테이너(실행 때 /v1/models 확인), 4B, max-model-len 16384, 추측 디코딩 없음(metrics). 컨테이너 vlm-4b-e01e2: gpu=0, gpu-mem 0.90, limit-mm image 16 (총괄 전달값, 직접 확인하지 않음)",
+  "n_rows(이벤트 x 반복)": 61,
+  "skipped": [],
+  "elapsed_sec": 645.2,
+  "note": "합격선 미정이라 판정하지 않음. GPU 는 5080(호스트 0번)만 지정(gpu=all 금지), 서버 설정은 --serving-note·사용자가 확인해 기록"
+}
