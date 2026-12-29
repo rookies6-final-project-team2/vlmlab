@@ -50,7 +50,7 @@ try:
 except ImportError:  # pragma: no cover
     sys.exit("requests 가 필요합니다: pip install requests")
 
-PROMPT_VERSION = "mock-v0.4"  # 12/09 명세. v0.3: clip 에서 event_id 제거, v0.4: 규칙 기준값·dispatch_needed·다시 일어남
+PROMPT_VERSION = "mock-v0.4"  # 12/09 명세. v0.3: clip 에서 event_id 제거, v0.4: 규칙 기준값·dispatch_needed·다시 일어남·배회 오탐 기준
 # 주의: Ollama 의 'qwen3-vl:4b' 기본 태그는 thinking 계열이라 추론 토큰 때문에 지연이 크게 늘고
 # JSON-only 출력이 깨질 수 있다. 지연 측정에는 instruct 태그를 쓴다.
 # 이 값은 Ollama 모델 태그다(setup·run 의 기본 backend 가 ollama). vLLM 서버(served-model-name qwen3-vl-4b)에 붙일 때는
@@ -236,7 +236,9 @@ APPEARANCE_SCHEMA = """{
 }"""
 
 TYPE_GUIDE = {
-    "배회": "- 배회: 대상이 ROI 안에서 기준 시간 이상 머무는 동안 무엇을 했는지 action 에 한 문장으로 묘사하세요.",
+    "배회": "- 배회: 대상이 ROI 안에서 기준 시간 이상 머무는 동안 무엇을 했는지 action 에 한 문장으로 묘사하세요. "
+           "체류 시간은 규칙이 이미 쟀으므로 앉아 있거나 거의 움직이지 않아도 오탐이 아닙니다. "
+           "대상이 사람이 아니거나, 도중에 다른 사람으로 바뀌어 한 사람이 머문 것이 아닐 때만 is_false_positive 를 true 로 하세요.",
     "쓰러짐": ("- 쓰러짐: 대상이 실제로 쓰러졌는지 검증하세요. 앉기·허리 숙이기·스스로 눕기처럼 비슷한 자세이면 "
              "is_false_positive 를 true 로 하세요. 넘어졌더라도 곧바로 스스로 일어나면 쓰러짐이 아닙니다. "
              "엔진은 bbox 가로/세로 비율로 판정했으니 비율만으로 믿지 마세요."),
