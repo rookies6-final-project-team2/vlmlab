@@ -6,6 +6,7 @@ quick·clip 만 된다. appearance 는 형식·개인정보 범위가 명세에�
 명세에서 [미정]이거나 임시인 값은 기본값을 두지 않고 실행할 때 넘긴다:
   --path (명세의 POST /vlm/judge 는 예시), --image-format (base64|path), --timeout, --quick-max-tokens,
   --clip-max-tokens, --max-side, --clip-frames, --bbox-tol-ms, --max-body-mb(없으면 413 검사 안 함)
+컨테이너에서 쓰도록 같은 값을 환경 변수로도 받는다(아래 ENV). 명령줄 인자가 환경 변수보다 앞선다.
 clip 프레임은 MediaMTX Playback API(/get)에서 받는다(명세 5장, stream_path = camera_id).
 읽기 계정은 환경 변수 MTX_READ_USER, MTX_READ_PASS 로 받고 코드·로그에 남기지 않는다.
 
@@ -169,24 +170,42 @@ def make_handler(ctx: dict, path: str, max_body: int | None):
     return Handler
 
 
+# 인자 -> 환경 변수. 명령줄 인자가 있으면 그것을 쓰고, 없으면 환경 변수를 읽는다(빈 값은 없는 것으로 본다)
+ENV = {"--host": "VLM_HOST", "--port": "VLM_PORT", "--path": "VLM_PATH", "--vlm-base": "VLM_BASE_URL",
+       "--model": "VLM_MODEL", "--image-format": "VLM_IMAGE_FORMAT", "--image-root": "VLM_IMAGE_ROOT",
+       "--playback": "VLM_PLAYBACK_URL", "--timeout": "VLM_TIMEOUT_SEC",
+       "--quick-max-tokens": "VLM_QUICK_MAX_TOKENS", "--clip-max-tokens": "VLM_CLIP_MAX_TOKENS",
+       "--max-side": "VLM_MAX_SIDE", "--clip-frames": "VLM_CLIP_FRAMES", "--bbox-tol-ms": "VLM_BBOX_TOL_MS",
+       "--max-body-mb": "VLM_MAX_BODY_MB"}
+IMAGE_FORMATS = ("base64", "path")
+
+
 def parse_args(argv=None):
-    p = argparse.ArgumentParser(description="연동용 VLM HTTP 서버(quick·clip)")
-    p.add_argument("--host", default="127.0.0.1", help="기본은 이 PC 에서만 접속")
-    p.add_argument("--port", type=int, required=True)
-    p.add_argument("--path", required=True, help="예: /vlm/judge (명세의 예시, 확정 아님)")
-    p.add_argument("--vlm-base", required=True, help="OpenAI 호환 주소, 예: http://127.0.0.1:8000/v1")
-    p.add_argument("--model", required=True)
-    p.add_argument("--image-format", choices=("base64", "path"), required=True)
-    p.add_argument("--image-root", type=Path, help="--image-format path 일 때 이미지가 있는 폴더")
-    p.add_argument("--playback", help="MediaMTX Playback 주소, 예: http://mediamtx:9996 (없으면 clip 거절)")
-    p.add_argument("--timeout", type=float, required=True)
-    p.add_argument("--quick-max-tokens", type=int, required=True)
-    p.add_argument("--clip-max-tokens", type=int, required=True)
-    p.add_argument("--max-side", type=int, required=True, help="이미지 긴 변(지금까지 측정은 640)")
-    p.add_argument("--clip-frames", type=int, required=True, help="clip 에 보낼 장 수(지금까지 측정은 8)")
-    p.add_argument("--bbox-tol-ms", type=int, required=True, help="프레임과 bbox 시각 차이 허용값")
-    p.add_argument("--max-body-mb", type=float)
+    p = argparse.ArgumentParser(description="연동용 VLM HTTP 서버(quick·clip). 인자 대신 환경 변수로도 받는다")
+
+    def add(flag, *, required=False, default=None, help="", **kw):
+        value = os.environ.get(ENV[flag]) or default  # 문자열 기본값에도 argparse 가 type 을 적용한다
+        p.add_argument(flag, default=value, required=required and value is None,
+                       help=f"{help} [{ENV[flag]}]".strip(), **kw)
+
+    add("--host", default="127.0.0.1", help="기본은 이 PC 에서만 접속. 컨테이너에서는 0.0.0.0")
+    add("--port", type=int, required=True)
+    add("--path", required=True, help="예: /vlm/judge (명세의 예시, 확정 아님)")
+    add("--vlm-base", required=True, help="OpenAI 호환 주소, 예: http://127.0.0.1:8000/v1")
+    add("--model", required=True)
+    add("--image-format", required=True, help="base64 또는 path")
+    add("--image-root", type=Path, help="path 일 때 이미지가 있는 폴더")
+    add("--playback", help="MediaMTX Playback 주소, 예: http://mediamtx:9996 (없으면 clip 거절)")
+    add("--timeout", type=float, required=True)
+    add("--quick-max-tokens", type=int, required=True)
+    add("--clip-max-tokens", type=int, required=True)
+    add("--max-side", type=int, required=True, help="이미지 긴 변(지금까지 측정은 640)")
+    add("--clip-frames", type=int, required=True, help="clip 에 보낼 장 수(지금까지 측정은 8)")
+    add("--bbox-tol-ms", type=int, required=True, help="프레임과 bbox 시각 차이 허용값")
+    add("--max-body-mb", type=float)
     a = p.parse_args(argv)
+    if a.image_format not in IMAGE_FORMATS:  # choices 는 환경 변수에서 온 기본값을 검사하지 않는다
+        p.error("--image-format 은 base64 또는 path")
     if a.image_format == "path" and not (a.image_root and a.image_root.is_dir()):
         p.error("--image-format path 에는 있는 폴더를 --image-root 로 넘긴다")
     return a

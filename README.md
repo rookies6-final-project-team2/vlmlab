@@ -27,6 +27,7 @@ python -m vlm.server --port 8100 --path /vlm/judge --vlm-base http://127.0.0.1:8
   --max-side 640 --clip-frames 8 --bbox-tol-ms 500
 ```
 
+- 같은 값을 환경 변수로도 받는다(컨테이너용). 명령줄 인자가 앞서고, 빈 값은 없는 것으로 본다: `VLM_HOST`, `VLM_PORT`, `VLM_PATH`, `VLM_BASE_URL`, `VLM_MODEL`, `VLM_IMAGE_FORMAT`, `VLM_IMAGE_ROOT`, `VLM_PLAYBACK_URL`, `VLM_TIMEOUT_SEC`, `VLM_QUICK_MAX_TOKENS`, `VLM_CLIP_MAX_TOKENS`, `VLM_MAX_SIDE`, `VLM_CLIP_FRAMES`, `VLM_BBOX_TOL_MS`, `VLM_MAX_BODY_MB`. 컨테이너에서는 `VLM_HOST=0.0.0.0`.
 - 녹화 읽기 계정은 환경 변수 `MTX_READ_USER`, `MTX_READ_PASS`. 기본은 이 PC(127.0.0.1)에서만 받는다(`--host`).
 - 아직 없는 것: appearance, 녹화 시간축 보정값(필드 이름 미정), 인증, 동시 요청 제한. 녹화가 요청 구간보다 짧으면 있는 만큼만 쓴다.
 - 확인한 것은 단위 테스트와 가짜 모델·녹화 서버 실행까지다. 실제 vLLM·MediaMTX 연결은 확인하지 않았다.
