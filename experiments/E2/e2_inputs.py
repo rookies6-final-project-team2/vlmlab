@@ -9,8 +9,8 @@
 프레임은 원본 해상도 JPEG 로 받아야 한다(러너가 E0-1 에 max_side=0 을 넘긴다). 자른 뒤에 --max-side 로 줄인다.
 bbox 가 없는 프레임은 보간하지 않고 전체 프레임을 그대로 보낸다(개수를 기록).
 
-프롬프트의 event_id 는 데이터셋 ID 대신 UUID 로 바꾼다. 데이터셋 ID 에는 동작 이름 등 정답이 들어 있다(예: CAUCAFall:...:Kneel).
-명세의 event_id 는 UUID v4 다.
+데이터셋 ID 에는 동작 이름 등 정답이 들어 있다(예: CAUCAFall:...:Kneel). mock-v0.3 부터 공용 clip 프롬프트는 event_id 를
+넣지 않는다. 그래도 공용 함수에는 데이터셋 ID 대신 UUID 를 넘긴다(프롬프트가 다시 바뀌어도 새지 않게).
 """
 from __future__ import annotations
 
@@ -155,12 +155,12 @@ def make_builders(cond, base_quick, base_clip, log):
         return msgs
 
     def build_clip(frames, bbox, is_ir, ev, etype, started_rel=None, schema=None, concise=False,
-                   track_id=1, frame_bboxes=None):
+                   track_id=1, frame_bboxes=None, **extra):  # extra: rule 처럼 공용 함수가 받는 나머지 인자
         boxes = frame_bboxes if frame_bboxes is not None else [bbox] * len(frames)
         t0 = frames[0][0]
         rel_t = [(ts - t0) / 1000 for ts, _ in frames]
         msgs = base_clip(frames, bbox, is_ir, neutral_id(ev), etype, started_rel=started_rel, schema=schema,
-                         concise=concise, track_id=track_id, frame_bboxes=boxes)
+                         concise=concise, track_id=track_id, frame_bboxes=boxes, **extra)
         head, tail = msgs[1]["content"][0]["text"], msgs[1]["content"][-1]
 
         wall = clock_start(ev, cond["t2_seed"]) if notation == "T2" else 0

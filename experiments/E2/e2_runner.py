@@ -170,7 +170,7 @@ def annotate(out, cond, mock):
     meta = json.loads((out / "meta.json").read_text(encoding="utf-8"))
     meta.update(experiment="E2", runner="experiments/E2/e2_runner.py (E0-1 러너 사용)", e2_condition=cond,
                 max_side=cond["max_side"],
-                e2_note="프롬프트의 event_id 는 UUID 로 바꿈(데이터셋 ID 에 정답이 들어 있음). E0-1·E1 수치와 직접 비교하지 않는다")
+                e2_note="프롬프트에 데이터셋 ID 없음(공용 clip 프롬프트는 mock-v0.3 부터 event_id 를 넣지 않음). mock-v0.2 이전 E0-1·E1 수치와 비교하지 않는다")
     (out / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     text = (out / "summary.txt").read_text(encoding="utf-8")
     head = f"E2 조건: {cond['form']}, {cond['sampling']}, {cond['notation']}, max_side {cond['max_side']}\n"
