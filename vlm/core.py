@@ -50,7 +50,7 @@ try:
 except ImportError:  # pragma: no cover
     sys.exit("requests 가 필요합니다: pip install requests")
 
-PROMPT_VERSION = "mock-v0.3"  # 12/09 명세. v0.3: clip 프롬프트에서 event_id 제거
+PROMPT_VERSION = "mock-v0.4"  # 12/09 명세. v0.3: clip 에서 event_id 제거, v0.4: 규칙 기준값·dispatch_needed·다시 일어남·배회 오탐 기준
 # 주의: Ollama 의 'qwen3-vl:4b' 기본 태그는 thinking 계열이라 추론 토큰 때문에 지연이 크게 늘고
 # JSON-only 출력이 깨질 수 있다. 지연 측정에는 instruct 태그를 쓴다.
 # 이 값은 Ollama 모델 태그다(setup·run 의 기본 backend 가 ollama). vLLM 서버(served-model-name qwen3-vl-4b)에 붙일 때는
@@ -236,10 +236,28 @@ APPEARANCE_SCHEMA = """{
 }"""
 
 TYPE_GUIDE = {
-    "배회": "- 배회: 대상이 ROI 안에서 기준 시간 이상 머무는 동안 무엇을 했는지 action 에 한 문장으로 묘사하세요.",
+    "배회": "- 배회: 대상이 ROI 안에서 기준 시간 이상 머무는 동안 무엇을 했는지 action 에 한 문장으로 묘사하세요. "
+           "체류 시간은 규칙이 이미 쟀으므로 앉아 있거나 거의 움직이지 않아도 오탐이 아닙니다. "
+           "대상이 사람이 아니거나, 도중에 다른 사람으로 바뀌어 한 사람이 머문 것이 아닐 때만 is_false_positive 를 true 로 하세요.",
     "쓰러짐": ("- 쓰러짐: 대상이 실제로 쓰러졌는지 검증하세요. 앉기·허리 숙이기·스스로 눕기처럼 비슷한 자세이면 "
-             "is_false_positive 를 true 로 하세요. 엔진은 bbox 가로/세로 비율로 판정했으니 비율만으로 믿지 마세요."),
+             "is_false_positive 를 true 로 하세요. 넘어졌더라도 곧바로 스스로 일어나면 쓰러짐이 아닙니다. "
+             "엔진은 bbox 가로/세로 비율로 판정했으니 비율만으로 믿지 마세요."),
 }
+
+
+def rule_note(rule) -> str:
+    """요청의 rule(명세 4.3 "규칙 내용과 기준값") -> 프롬프트 한 줄. 값이 온 키만 쓰고 기본값을 지어내지 않는다."""
+    def num(k):
+        v = (rule or {}).get(k)
+        return v if isinstance(v, (int, float)) and not isinstance(v, bool) and 0 < v < 1e12 else None
+    parts = []
+    if num("dwell_ms"):
+        parts.append(f"ROI 체류 기준 {num('dwell_ms') / 1000:g}초 이상")
+    if num("aspect_ratio_min"):
+        parts.append(f"bbox 가로/세로 비율 {num('aspect_ratio_min'):g} 이상")
+    if num("hold_ms"):
+        parts.append(f"누운 자세 {num('hold_ms') / 1000:g}초 이상 지속")
+    return f"- 규칙 기준: {', '.join(parts)}\n" if parts else ""
 
 
 def build_quick(frames, bbox, is_ir, ev):
@@ -261,7 +279,7 @@ def build_quick(frames, bbox, is_ir, ev):
 
 
 def build_clip(frames, bbox, is_ir, ev, etype, started_rel=None, schema=None, concise=False,
-               track_id=1, frame_bboxes=None):
+               track_id=1, frame_bboxes=None, rule=None):
     """구간 판정(clip) 요청. 배회·쓰러짐 이벤트 1건(사람 1명)만. started_rel = 규칙 충족 시각(클립 기준 상대 초).
     ev(event_id)는 프롬프트에 넣지 않는다: 평가용 ID 에 정답이 들어 있으면 판정이 그것을 보게 된다(명세 4.3 입력에도 없다)."""
     if etype not in CLIP_TYPES:
@@ -274,9 +292,11 @@ def build_clip(frames, bbox, is_ir, ev, etype, started_rel=None, schema=None, co
         "이 이벤트가 실제 상황인지 확인하세요.\n"
         f"- 이벤트 종류: {etype}\n- 대상 track_id: {track_id}\n"
         f"- 규칙 충족 시각(클립 기준 상대 초): {started_rel:.1f}\n"
+        f"{rule_note(rule)}"
         "- 각 프레임 앞의 [t=+N.Ns] 는 클립 시작 후 경과 시간입니다. bbox 는 0~1000 상대 좌표 [x1,y1,x2,y2] 입니다.\n"
         f"{TYPE_GUIDE[etype]}\n"
         f"{ir_note(is_ir)}"
+        "- dispatch_needed 는 관제 요원에게 출동을 권고하면 true 입니다. is_false_positive 가 true 이면 false 입니다.\n"
         "- 근거가 부족하면 억지로 판정하지 말고 confidence 를 낮추거나 needs_more_frames 를 true 로 하세요.\n"
         "- 설명은 한국어, 시간 순서대로 쓰세요."
         + ("\n- 모든 문장을 간결하게 쓰세요." if concise else "")
