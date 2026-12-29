@@ -117,6 +117,11 @@ class Misc(unittest.TestCase):
         with self.assertRaises(NotImplementedError):
             judge.judge(appearance_req(), CFG, load_image=load, **KW)
 
+    def test_event_id_is_not_in_clip_prompt(self):
+        leak = "TEAM:normal_secret"
+        msgs = core.build_clip([(0, JPG), (1000, JPG)], [0.1, 0.2, 0.3, 0.9], False, leak, "쓰러짐", started_rel=1.0)
+        self.assertNotIn(leak, json.dumps(msgs, ensure_ascii=False))
+
     def test_build_clip_defaults_unchanged(self):
         """기존 mock 동작(track_id 1, 모든 프레임에 같은 bbox)이 기본값에서 그대로인지."""
         msgs = core.build_clip([(0, JPG), (1000, JPG)], [0.1, 0.2, 0.3, 0.9], False, "ev", "배회", started_rel=1.0)
