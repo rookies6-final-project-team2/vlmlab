@@ -1,19 +1,14 @@
 # experiments/E1/server_batch.sh - GPU 서버에서 E1 모델 4개를 차례로 띄우고 내린다(run_batch.py 와 짝).
-# 시작 조건: ~/e1_go 파일이 있거나, vlm-e0* 컨테이너를 한 번 본 뒤 3분간 팀 컨테이너 말고 아무것도 없을 때.
+# 시작 조건: ~/e1_go 파일이 있고 팀 컨테이너 말고 아무것도 없을 때(E0-1 v0.4 가 끝난 뒤 총괄이 만든다).
 # 다른 실험의 컨테이너는 내리지 않는다. 내리는 것은 vlm-e1-* 뿐이다. GPU 는 5080 UUID 만.
 D=~/bin/docker
 G=GPU-69ff16c5-6279-eea8-570c-67d744a86679
 IMG=vllm/vllm-openai@sha256:626d4b152473e627bf5e90e91e4e37a654e9e3701c27926e89acec55a6cc3c56
 say() { echo "$(date +%T) $*"; }
 others() { $D ps --format '{{.Names}}' | grep -v -e '^team2-' -e '^vlm-e1-'; }
-seen=0; quiet=0
-say "대기 시작"
+say "대기 시작 (~/e1_go 를 기다림)"
 while true; do
-  o=$(others)
-  case "$o" in *vlm-e0*) seen=1;; esac
-  if [ -z "$o" ]; then quiet=$((quiet+1)); else quiet=0; fi
-  [ -z "$o" ] && [ -f ~/e1_go ] && break
-  [ "$seen" = 1 ] && [ "$quiet" -ge 12 ] && break
+  [ -f ~/e1_go ] && [ -z "$(others)" ] && break
   sleep 15
 done
 run() {  # 이름 가중치폴더 limit [추가옵션...]
