@@ -99,6 +99,36 @@ class PathImages(Running):
             self.assertEqual(self.post(quick_with_image("../secret.jpg"))[0], 400)
 
 
+class EnvArgs(unittest.TestCase):
+    ENV = {"VLM_PORT": "8000", "VLM_PATH": "/vlm/judge", "VLM_BASE_URL": "http://vllm:8000/v1", "VLM_MODEL": "m",
+           "VLM_IMAGE_FORMAT": "base64", "VLM_TIMEOUT_SEC": "30", "VLM_QUICK_MAX_TOKENS": "120",
+           "VLM_CLIP_MAX_TOKENS": "900", "VLM_MAX_SIDE": "640", "VLM_CLIP_FRAMES": "8", "VLM_BBOX_TOL_MS": "500"}
+
+    def parse(self, env, argv=()):
+        with mock.patch.dict("os.environ", env, clear=True):
+            return server.parse_args(list(argv))
+
+    def rejects(self, env):
+        with mock.patch("sys.stderr"), self.assertRaises(SystemExit):
+            self.parse(env)
+
+    def test_env_only_with_types(self):
+        a = self.parse(self.ENV)
+        self.assertEqual((a.port, a.timeout, a.max_side, a.host), (8000, 30.0, 640, "127.0.0.1"))
+        self.assertIsNone(a.playback)
+
+    def test_argument_wins_over_env(self):
+        self.assertEqual(self.parse(self.ENV, ["--port", "9000"]).port, 9000)
+
+    def test_missing_or_empty_required_value(self):
+        self.rejects({k: v for k, v in self.ENV.items() if k != "VLM_TIMEOUT_SEC"})
+        self.rejects(dict(self.ENV, VLM_TIMEOUT_SEC=""))
+
+    def test_bad_values(self):
+        self.rejects(dict(self.ENV, VLM_IMAGE_FORMAT="png"))
+        self.rejects(dict(self.ENV, VLM_PORT="abc"))
+
+
 class Bbox(unittest.TestCase):
     def test_nearest_within_tolerance(self):
         frames = [{"ts": 1000, "objects": [{"track_id": 1, "bbox": [0, 0, 0.1, 0.1]}]},

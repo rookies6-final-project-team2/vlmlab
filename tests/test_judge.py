@@ -71,6 +71,13 @@ class Quick(unittest.TestCase):
 
 
 class Clip(unittest.TestCase):
+    def test_bad_timeline_item_retries_then_422(self):
+        bad = dict(CLIP_OK, timeline=[{"note": "시각 없음"}])
+        with mock.patch.object(core, "call_vlm", return_value=vlm_out(bad)) as call:
+            status, body = judge.judge(clip_req(), CFG, load_image=load, frame_source=source, **KW)
+        self.assertEqual((status, body["error"]["code"]), (422, "OUTPUT_INVALID"))
+        self.assertEqual(call.call_count, 2)
+
     def test_ok_timeline_in_epoch_ms(self):
         with mock.patch.object(core, "call_vlm", return_value=vlm_out(CLIP_OK)):
             st, body = judge.judge(clip_req(), CFG, load_image=load, frame_source=source, **KW)
