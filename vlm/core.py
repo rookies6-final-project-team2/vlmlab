@@ -326,7 +326,7 @@ def _is_timeline_item(x):
     if not isinstance(x, dict) or not isinstance(x.get("note"), str):
         return False
     t = x.get("t_sec")
-    return type(x.get("ts")) is int or (isinstance(t, (int, float)) and not isinstance(t, bool) and math.isfinite(t))
+    return type(x.get("ts")) is int or (isinstance(t, (int, float)) and not isinstance(t, bool) and math.isfinite(t * 1000.0))
 
 
 def validate_quick(j):

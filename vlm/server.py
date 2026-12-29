@@ -52,15 +52,18 @@ def make_load_image(image_format: str, image_root: Path | None, max_side: int):
             except (binascii.Error, ValueError):
                 raise BadRequest("frames[0].image 가 base64 가 아님") from None
         else:
-            path = (image_root / value).resolve()
-            if not path.is_relative_to(image_root) or not path.is_file():  # root 밖의 파일은 읽지 않는다
-                raise BadRequest("frames[0].image 경로를 읽을 수 없음")
-            raw = path.read_bytes()
+            try:
+                path = (image_root / value).resolve()
+                if not path.is_relative_to(image_root) or not path.is_file():  # root 밖의 파일은 읽지 않는다
+                    raise BadRequest("frames[0].image 경로를 읽을 수 없음")
+                raw = path.read_bytes()
+            except (OSError, ValueError):  # 널 문자 등 경로로 쓸 수 없는 값
+                raise BadRequest("frames[0].image 경로를 읽을 수 없음") from None
         if not raw:
             raise BadRequest("frames[0].image 가 비어 있음")
         try:
             return core.prep_image(raw, max_side)
-        except OSError:
+        except Exception:  # 깨진 파일, 지나치게 큰 이미지(DecompressionBombError) 등
             raise BadRequest("frames[0].image 를 이미지로 읽을 수 없음") from None
     return load
 
@@ -77,7 +80,10 @@ def nearest_bbox(frames: list, track_id: int, ts_ms: int, tol_ms: int):
 
 
 def fetch_recording(base: str, camera_id: str, start_ms: int, duration_sec: float, auth, timeout: float) -> bytes:
-    start = datetime.fromtimestamp(start_ms / 1000, tz=timezone.utc).isoformat(timespec="milliseconds")
+    try:
+        start = datetime.fromtimestamp(start_ms / 1000, tz=timezone.utc).isoformat(timespec="milliseconds")
+    except (OverflowError, OSError, ValueError):
+        raise BadRequest("clip.start_ts 가 시각으로 바꿀 수 없는 값") from None
     try:
         r = requests.get(base.rstrip("/") + "/get", auth=auth, timeout=timeout,
                          params={"path": camera_id, "start": start, "duration": f"{duration_sec:.3f}", "format": "mp4"})
@@ -114,7 +120,7 @@ def handle(body: bytes, ctx: dict) -> tuple[int, dict]:
     """요청 본문 -> (HTTP 상태, 응답 본문)."""
     try:
         req = json.loads(body.decode("utf-8"))
-    except (UnicodeDecodeError, ValueError):
+    except (UnicodeDecodeError, ValueError, RecursionError):  # RecursionError: 지나치게 깊은 중첩
         return contract.error_body("INVALID_PARAMETER", "본문이 JSON 이 아님")
     if isinstance(req, dict) and req.get("stage") == "appearance":
         return contract.error_body("INVALID_PARAMETER", "appearance 는 아직 지원하지 않음(형식 미정)")

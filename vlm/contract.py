@@ -52,7 +52,7 @@ def validate_request(req: dict) -> list[str]:
         return ["요청 본문이 객체가 아님"]
     errs: list[str] = []
     stage = req.get("stage")
-    if stage not in STAGES:
+    if not isinstance(stage, str) or stage not in STAGES:
         errs.append(f"stage 는 {'/'.join(STAGES)} 중 하나")
         return errs
     for k, t, name in (("is_ir", bool, "boolean"), ("attempt", int, "integer")):
@@ -73,7 +73,7 @@ def validate_request(req: dict) -> list[str]:
                     continue
                 if not isinstance(t.get("event_id"), str):
                     errs.append(f"targets[{i}].event_id(string) 필수")
-                if t.get("type") not in APPEARANCE_TYPES_EN:
+                if not isinstance(t.get("type"), str) or t["type"] not in APPEARANCE_TYPES_EN:
                     errs.append(f"targets[{i}].type 은 {'/'.join(APPEARANCE_TYPES_EN)}")
                 _check_clip(t.get("clip"), f"targets[{i}].clip", errs)
         if not isinstance(req.get("camera_id"), str):
@@ -83,7 +83,7 @@ def validate_request(req: dict) -> list[str]:
     if not isinstance(req.get("event_id"), str):
         errs.append("event_id(string) 필수")
     etype = req.get("type")
-    if etype not in TYPE_EN_TO_KO:
+    if not isinstance(etype, str) or etype not in TYPE_EN_TO_KO:
         errs.append(f"type 은 {'/'.join(TYPE_EN_TO_KO)} 중 하나")
     elif stage == "clip" and etype not in CLIP_TYPES_EN:
         errs.append(f"clip 은 {'/'.join(CLIP_TYPES_EN)} 만")
