@@ -420,6 +420,7 @@ def build_parser():
     ap.add_argument("--limit", type=int, default=None, help="cctv: 유형별로 앞(장면 ID 순)에서 쓸 장면 수. caucafall: 동작별 피험자 수. caviar: 유형·정답별 장면 수")
     ap.add_argument("--split", choices=["tune", "eval"], default=None,
                     help="tune(프롬프트 조정용) 또는 eval(최종 1회)만 실행. 분할이 있는 데이터(caucafall·charades)만")
+    ap.add_argument("--loiter-review", default=None, help="meva-loiter-fp: review_loiter.py 의 판정 JSON. 'fp' 로 확인한 것만 쓴다")
     ap.add_argument("--prompt-version", default=None, help="prompts.py 의 프롬프트 이름(없으면 공용 기본)")
     ap.add_argument("--resume", default=None, metavar="RUN_DIR",
                     help="끝나지 않은 run 폴더(summary.csv·meta.json 없음)를 이어서 실행. 처음과 같은 인자를 다시 줘야 하고 다르면 거부. "
@@ -561,6 +562,11 @@ def run_one(a, on_start=None):
     if a.split:
         evs = [e for e in evs if e.get("split") == a.split]
         skipped = [s for s in skipped if s.get("split", a.split) == a.split]
+    if a.loiter_review:
+        verdicts = json.loads(Path(a.loiter_review).read_text(encoding="utf-8"))
+        skipped += [{"event_id": e["event_id"], "split": e.get("split", ""),
+                     "reason": f"눈 검수: {verdicts.get(e['event_id'], '미검수')}"} for e in evs if verdicts.get(e["event_id"]) != "fp"]
+        evs = [e for e in evs if verdicts.get(e["event_id"]) == "fp"]
     if not evs:
         sys.exit("이벤트가 없습니다")
     core.call_vlm = record_usage(mock_call_vlm if a.mock else REAL_CALL_VLM)
@@ -649,7 +655,7 @@ def run_one(a, on_start=None):
                                 else public_loader.fingerprint(a.gmncsa_root, "GMNCSA24-FO") if a.dataset == "gmncsa"
                                 else public_loader.fingerprint(a.caviar_root, "CAVIARDATA2" if a.dataset == "caviar-leaving" else "CAVIARDATA1")),
             "model_revision": a.model_revision, "precision": a.precision, "serving_image": a.serving_image,
-            "clip_frames": a.clip_frames, "dwell_sec": a.dwell_sec,
+            "clip_frames": a.clip_frames, "dwell_sec": a.dwell_sec, "loiter_review": a.loiter_review,
             "team_boxes": public_loader.team_box_info(a.team_boxes) if a.dataset == "team-fall" else None,
             "team_human_boxes": a.team_human_boxes if a.dataset == "team-fall" else None,
             "assumptions": {"clip_sampling": "균등 샘플링(core.uniform_sample). bbox 없는 프레임은 '대상 bbox 없음'",

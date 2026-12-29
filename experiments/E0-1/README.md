@@ -86,3 +86,7 @@ python experiments/E0-1/e0_1_runner.py --dataset team-fall --team-root "D:\vlmla
 ```powershell
 python experiments/E0-1/draw_boxes.py --team-root "D:\vlmlab_data\team_eval\VLM 평가셋\구간판정_쓰러짐" --team-boxes D:\vlmlab_data\team_fall_boxes_v3.json --out D:\vlmlab_data\team_fall_boxes_human.json
 ```
+
+## 배회 구성 오탐 눈 검수
+
+`review_loiter.py --meva-root <meva> --yolo-model <yolo11n.pt> --cache <목록.json> --out <판정.json>` 은 튜닝 카메라의 구성 오탐을 하나씩 보여 주고(1 오탐, 2 아님, 3 구분 불가) 판정을 저장한다. 목록·판정 파일은 MEVA 폴더 밖에 둔다. 측정할 때 러너에 `--loiter-review <판정.json>` 을 주면 1로 확인한 것만 쓴다. `meva-loiter-fp` 의 사람 바꿔치기는 두 상자가 겹치는 순간(IoU 0.1 이상, 러너 설정)에 한 번만 갈아탄다(2026-12-28).
