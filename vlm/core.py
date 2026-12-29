@@ -50,7 +50,7 @@ try:
 except ImportError:  # pragma: no cover
     sys.exit("requests 가 필요합니다: pip install requests")
 
-PROMPT_VERSION = "mock-v0.2"  # 12/09 명세: 유형별 호출, 이벤트 단위 응답
+PROMPT_VERSION = "mock-v0.3"  # 12/09 명세. v0.3: clip 프롬프트에서 event_id 제거
 # 주의: Ollama 의 'qwen3-vl:4b' 기본 태그는 thinking 계열이라 추론 토큰 때문에 지연이 크게 늘고
 # JSON-only 출력이 깨질 수 있다. 지연 측정에는 instruct 태그를 쓴다.
 # 이 값은 Ollama 모델 태그다(setup·run 의 기본 backend 가 ollama). vLLM 서버(served-model-name qwen3-vl-4b)에 붙일 때는
@@ -262,7 +262,8 @@ def build_quick(frames, bbox, is_ir, ev):
 
 def build_clip(frames, bbox, is_ir, ev, etype, started_rel=None, schema=None, concise=False,
                track_id=1, frame_bboxes=None):
-    """구간 판정(clip) 요청. 배회·쓰러짐 이벤트 1건(사람 1명)만. started_rel = 규칙 충족 시각(클립 기준 상대 초)."""
+    """구간 판정(clip) 요청. 배회·쓰러짐 이벤트 1건(사람 1명)만. started_rel = 규칙 충족 시각(클립 기준 상대 초).
+    ev(event_id)는 프롬프트에 넣지 않는다: 평가용 ID 에 정답이 들어 있으면 판정이 그것을 보게 된다(명세 4.3 입력에도 없다)."""
     if etype not in CLIP_TYPES:
         raise ValueError(f"구간 판정은 {'·'.join(CLIP_TYPES)} 이벤트만 호출합니다 (type={etype})")
     t0 = frames[0][0]
@@ -271,7 +272,7 @@ def build_clip(frames, bbox, is_ir, ev, etype, started_rel=None, schema=None, co
     head = (
         "규칙(ROI RULE)이 아래 이벤트를 판정했습니다. 시간 순서대로 주어진 프레임을 보고 "
         "이 이벤트가 실제 상황인지 확인하세요.\n"
-        f"- 이벤트 종류: {etype}\n- 대상 event_id: {ev}, track_id: {track_id}\n"
+        f"- 이벤트 종류: {etype}\n- 대상 track_id: {track_id}\n"
         f"- 규칙 충족 시각(클립 기준 상대 초): {started_rel:.1f}\n"
         "- 각 프레임 앞의 [t=+N.Ns] 는 클립 시작 후 경과 시간입니다. bbox 는 0~1000 상대 좌표 [x1,y1,x2,y2] 입니다.\n"
         f"{TYPE_GUIDE[etype]}\n"
