@@ -8,6 +8,8 @@ from __future__ import annotations
 
 from vlm import core
 
+from vlm.bench import CLIP_SCHEMA_SLIM
+
 _BASE = {"version": core.PROMPT_VERSION, "quick": core.build_quick, "clip": core.build_clip}
 # e0-1-p1: CAUCAFall 튜닝용(피험자 1·2·3·4·6) 실패 4건에서 만든 쓰러짐 안내. 배회는 바꾸지 않는다(튜닝용 영상 없음).
 # 설계 계획 4.3 "규칙 내용과 기준값"을 넣는다(2초는 판정 정의서의 임시값). dispatch_needed 기준은 명세에 없어 초안이다.
@@ -34,12 +36,12 @@ _FALL_P2 = (
 )
 
 
-def _clip_with(guide):
+def _clip_with(guide, target="쓰러짐"):
     def build(frames, bbox, is_ir, ev, etype, *args, **kw):
         msgs = _BASE["clip"](frames, bbox, is_ir, ev, etype, *args, **kw)
-        if etype == "쓰러짐":
+        if etype == target:
             head = msgs[1]["content"][0]
-            assert core.TYPE_GUIDE[etype] in head["text"], "core 의 쓰러짐 안내 문구가 바뀌었다"
+            assert core.TYPE_GUIDE[etype] in head["text"], "core 의 유형 안내 문구가 바뀌었다"
             head["text"] = head["text"].replace(core.TYPE_GUIDE[etype], guide)
         return msgs
     return build
@@ -49,7 +51,22 @@ def _clip_with(guide):
 _FALL_P3 = core.TYPE_GUIDE["쓰러짐"] + "\n  · dispatch_needed: 실제 쓰러짐(is_false_positive=false)이면 true, 오탐이면 false."
 
 
-VARIANTS: dict[str, dict] = {"e0-1-p1": {"clip": _clip_with(_FALL_P1)}, "e0-1-p2": {"clip": _clip_with(_FALL_P2)},
+# e0-1-l1: 배회. 사용자 결정(12/23·28)의 오탐 기준 두 가지. 명세에 배회 오탐 정의가 없어 임시이며 30초도 임시값.
+_LOITER_L1 = (
+    core.TYPE_GUIDE["배회"] + "\n"
+    "  · 규칙이 이 대상의 체류(30초 이상)를 이미 판단했습니다. 체류 시간은 다시 판단하지 마세요.\n"
+    "  · 기본은 진짜(is_false_positive=false)입니다. 기다림, 통화, 일하는 직원·청소도 진짜이며, 수상한지는 따지지 않습니다.\n"
+    "  · 오탐(is_false_positive=true): bbox 안이 사람이 아니거나, 프레임이 지나며 bbox 안의 사람이 다른 사람으로 바뀐 경우."
+)
+
+
+def _clip_slim(frames, bbox, is_ir, ev, etype, *args, **kw):
+    """출력 줄이기: 판정 안내는 그대로, 응답 형식의 글자 수와 '간결하게' 한 줄만 바꾼다(vlm/bench.py 의 slim)."""
+    kw.update(schema=CLIP_SCHEMA_SLIM, concise=True)
+    return _BASE["clip"](frames, bbox, is_ir, ev, etype, *args, **kw)
+
+
+VARIANTS: dict[str, dict] = {"e0-1-slim": {"clip": _clip_slim}, "e0-1-l1": {"clip": _clip_with(_LOITER_L1, "배회")}, "e0-1-p1": {"clip": _clip_with(_FALL_P1)}, "e0-1-p2": {"clip": _clip_with(_FALL_P2)},
                              "e0-1-p3": {"clip": _clip_with(_FALL_P3)}}
 
 

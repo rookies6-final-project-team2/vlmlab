@@ -1,0 +1,46 @@
+E0-1 실행 비교: full = 2026-12-28_1400_e0-1-base-team, slim = 2026-12-28_1413_e0-1-slim-team
+입력 종류: A=라벨 bbox 입력 기준(이상적 입력), B=라벨 bbox 입력 기준(이상적 입력)  /  repeat: A=2, B=1
+서버 메모: A=E1 이 띄운 vlm-e1-qwen3-vl-4b, 추측 디코딩 끔(metrics 에 spec_decode 없음), 옵션·GPU 직접 확인 전 (gpu None), B=E1 이 띄운 vlm-e1-qwen3-vl-4b, 추측 디코딩 끔(metrics 에 spec_decode 없음), 옵션·GPU 직접 확인 전 (gpu None)
+! 두 실행의 prompt_version 가 다르다: A=mock-v0.2, B=e0-1-slim (같은 입력이 아니면 비교가 성립하지 않는다)
+! full 에만 있는 (event_id, rep) 21건(비교에서 빠짐): TEAM:confusing_CAUCA_S09_kneel rep2; TEAM:confusing_CAUCA_S09_pick-up-object rep2; TEAM:confusing_CAUCA_S09_sit-down rep2; TEAM:fall_103-1_cam01_swoon01_place04_day_spring rep2; TEAM:fall_103-2_cam02_swoon01_place04_day_summer rep2; TEAM:fall_103-4_cam02_swoon01_place04_day_spring rep2; TEAM:fall_108-1_cam01_swoon01_place06_night_spring rep2; TEAM:fall_108-2_cam02_swoon01_place06_night_summer rep2; TEAM:fall_108-3_cam01_swoon01_place06_night_spring rep2; TEAM:fall_CAUCA_S09_fall-backwards rep2; TEAM:fall_CAUCA_S09_fall-forward rep2; TEAM:fall_CAUCA_S09_fall-left rep2; TEAM:fall_CAUCA_S09_fall-right rep2; TEAM:fall_CAUCA_S09_fall-sitting rep2; TEAM:fall_IR_6_IR_R00007_1_20210925_03_002 rep2; TEAM:fall_IR_6_IR_R00007_3_20210924_02_006 rep2; TEAM:normal_103-3_cam01_swoon01_place04_day_spring rep2; TEAM:normal_103-5_cam02_swoon01_place04_day_spring rep2; TEAM:normal_108-4_cam01_swoon01_place06_night_spring rep2; TEAM:normal_108-5_cam02_swoon01_place06_night_summer rep2; TEAM:normal_CAUCA_S09_walk rep2
+비교 쌍: 교차 21, 반복(A 안) 21, 반복(B 안) 0. 합격선 없음, 판정하지 않음.
+
+| 필드 | 교차 일치 (full vs slim) | 반복 일치 (full 안) | 반복 일치 (slim 안) |
+|---|---|---|---|
+| quick_is_person | 21/21 | 21/21 | 비교 없음 |
+| clip_is_false_positive | 14/21 | 21/21 | 비교 없음 |
+| clip_dispatch_needed | 21/21 | 21/21 | 비교 없음 |
+| clip_needs_more_frames | 21/21 | 21/21 | 비교 없음 |
+| vlm_says_fp | 14/21 | 21/21 | 비교 없음 |
+
+confidence 차이(최대 / 평균 / 쌍 수)
+- quick_confidence 교차: 0.000 / 0.000 / 21
+- quick_confidence full 안: 0.000 / 0.000 / 21
+- quick_confidence slim 안: 비교 없음
+- clip_confidence 교차: 0.250 / 0.060 / 21
+- clip_confidence full 안: 0.000 / 0.000 / 21
+- clip_confidence slim 안: 비교 없음
+
+출력 토큰·지연 (요청 1건 기준, 반복 전부. 재시도가 있으면 합)
+| 실행 | 단계 | 요청 수 | 출력 토큰 평균 | 지연 평균 ms | 지연 중앙값 ms |
+|---|---|---|---|---|---|
+| full | clip | 42 | 430.5 | 4872 | 4925 |
+| full | quick | 42 | 32.1 | 404 | 393 |
+| slim | clip | 21 | 179.8 | 2244 | 2262 |
+| slim | quick | 21 | 32.1 | 405 | 393 |
+
+교차 불일치 목록 (event_id, rep, 필드, A, B):
+- ('TEAM:fall_103-1_cam01_swoon01_place04_day_spring', '1', 'clip_is_false_positive', 'False', 'True')
+- ('TEAM:fall_103-1_cam01_swoon01_place04_day_spring', '1', 'vlm_says_fp', 'False', 'True')
+- ('TEAM:fall_103-2_cam02_swoon01_place04_day_summer', '1', 'clip_is_false_positive', 'False', 'True')
+- ('TEAM:fall_103-2_cam02_swoon01_place04_day_summer', '1', 'vlm_says_fp', 'False', 'True')
+- ('TEAM:fall_108-2_cam02_swoon01_place06_night_summer', '1', 'clip_is_false_positive', 'False', 'True')
+- ('TEAM:fall_108-2_cam02_swoon01_place06_night_summer', '1', 'vlm_says_fp', 'False', 'True')
+- ('TEAM:fall_108-3_cam01_swoon01_place06_night_spring', '1', 'clip_is_false_positive', 'False', 'True')
+- ('TEAM:fall_108-3_cam01_swoon01_place06_night_spring', '1', 'vlm_says_fp', 'False', 'True')
+- ('TEAM:fall_IR_6_IR_R00007_1_20210925_03_002', '1', 'clip_is_false_positive', 'False', 'True')
+- ('TEAM:fall_IR_6_IR_R00007_1_20210925_03_002', '1', 'vlm_says_fp', 'False', 'True')
+- ('TEAM:fall_IR_6_IR_R00007_3_20210924_02_006', '1', 'clip_is_false_positive', 'False', 'True')
+- ('TEAM:fall_IR_6_IR_R00007_3_20210924_02_006', '1', 'vlm_says_fp', 'False', 'True')
+- ('TEAM:normal_CAUCA_S09_walk', '1', 'clip_is_false_positive', 'True', 'False')
+- ('TEAM:normal_CAUCA_S09_walk', '1', 'vlm_says_fp', 'True', 'False')

@@ -1,0 +1,6 @@
+﻿field,cross,within_spec_off,within_spec_on
+quick_is_person,80/80,40/40,40/40
+clip_is_false_positive,74/80,40/40,40/40
+clip_dispatch_needed,80/80,40/40,40/40
+clip_needs_more_frames,80/80,40/40,40/40
+vlm_says_fp,74/80,40/40,40/40

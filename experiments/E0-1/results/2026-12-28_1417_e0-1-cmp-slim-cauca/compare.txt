@@ -1,0 +1,58 @@
+E0-1 실행 비교: full = 2026-12-28_1405_e0-1-base-cauca, slim = 2026-12-28_1414_e0-1-slim-cauca
+입력 종류: A=라벨 bbox 입력 기준(이상적 입력), B=라벨 bbox 입력 기준(이상적 입력)  /  repeat: A=2, B=1
+서버 메모: A=E1 이 띄운 vlm-e1-qwen3-vl-4b, 추측 디코딩 끔(metrics 에 spec_decode 없음), 옵션·GPU 직접 확인 전 (gpu None), B=E1 이 띄운 vlm-e1-qwen3-vl-4b, 추측 디코딩 끔(metrics 에 spec_decode 없음), 옵션·GPU 직접 확인 전 (gpu None)
+! 두 실행의 prompt_version 가 다르다: A=mock-v0.2, B=e0-1-slim (같은 입력이 아니면 비교가 성립하지 않는다)
+! full 에만 있는 (event_id, rep) 40건(비교에서 빠짐): CAUCAFall:Subject.1:Fall backwards rep2; CAUCAFall:Subject.1:Fall forward rep2; CAUCAFall:Subject.1:Fall left rep2; CAUCAFall:Subject.1:Fall right rep2; CAUCAFall:Subject.1:Fall sitting rep2; CAUCAFall:Subject.1:Kneel rep2; CAUCAFall:Subject.1:Pick up object rep2; CAUCAFall:Subject.1:Sit down rep2; CAUCAFall:Subject.2:Fall backwards rep2; CAUCAFall:Subject.2:Fall forward rep2; CAUCAFall:Subject.2:Fall left rep2; CAUCAFall:Subject.2:Fall right rep2; CAUCAFall:Subject.2:Fall sitting rep2; CAUCAFall:Subject.2:Kneel rep2; CAUCAFall:Subject.2:Pick up object rep2; CAUCAFall:Subject.2:Sit down rep2; CAUCAFall:Subject.3:Fall backwards rep2; CAUCAFall:Subject.3:Fall forward rep2; CAUCAFall:Subject.3:Fall left rep2; CAUCAFall:Subject.3:Fall right rep2; CAUCAFall:Subject.3:Fall sitting rep2; CAUCAFall:Subject.3:Kneel rep2; CAUCAFall:Subject.3:Pick up object rep2; CAUCAFall:Subject.3:Sit down rep2; CAUCAFall:Subject.4:Fall backwards rep2; CAUCAFall:Subject.4:Fall forward rep2; CAUCAFall:Subject.4:Fall left rep2; CAUCAFall:Subject.4:Fall right rep2; CAUCAFall:Subject.4:Fall sitting rep2; CAUCAFall:Subject.4:Kneel rep2; CAUCAFall:Subject.4:Pick up object rep2; CAUCAFall:Subject.4:Sit down rep2; CAUCAFall:Subject.6:Fall backwards rep2; CAUCAFall:Subject.6:Fall forward rep2; CAUCAFall:Subject.6:Fall left rep2; CAUCAFall:Subject.6:Fall right rep2; CAUCAFall:Subject.6:Fall sitting rep2; CAUCAFall:Subject.6:Kneel rep2; CAUCAFall:Subject.6:Pick up object rep2; CAUCAFall:Subject.6:Sit down rep2
+비교 쌍: 교차 40, 반복(A 안) 40, 반복(B 안) 0. 합격선 없음, 판정하지 않음.
+
+| 필드 | 교차 일치 (full vs slim) | 반복 일치 (full 안) | 반복 일치 (slim 안) |
+|---|---|---|---|
+| quick_is_person | 40/40 | 40/40 | 비교 없음 |
+| clip_is_false_positive | 29/40 | 40/40 | 비교 없음 |
+| clip_dispatch_needed | 38/40 | 40/40 | 비교 없음 |
+| clip_needs_more_frames | 38/40 | 40/40 | 비교 없음 |
+| vlm_says_fp | 29/40 | 40/40 | 비교 없음 |
+
+confidence 차이(최대 / 평균 / 쌍 수)
+- quick_confidence 교차: 0.000 / 0.000 / 40
+- quick_confidence full 안: 0.000 / 0.000 / 40
+- quick_confidence slim 안: 비교 없음
+- clip_confidence 교차: 0.250 / 0.034 / 38
+- clip_confidence full 안: 0.000 / 0.000 / 40
+- clip_confidence slim 안: 비교 없음
+
+출력 토큰·지연 (요청 1건 기준, 반복 전부. 재시도가 있으면 합)
+| 실행 | 단계 | 요청 수 | 출력 토큰 평균 | 지연 평균 ms | 지연 중앙값 ms |
+|---|---|---|---|---|---|
+| full | clip | 80 | 504.8 | 5678 | 5679 |
+| full | quick | 80 | 32.2 | 414 | 402 |
+| slim | clip | 40 | 238.9 | 2877 | 2467 |
+| slim | quick | 40 | 32.2 | 417 | 404 |
+
+교차 불일치 목록 (event_id, rep, 필드, A, B):
+- ('CAUCAFall:Subject.1:Fall backwards', '1', 'clip_is_false_positive', 'False', 'True')
+- ('CAUCAFall:Subject.1:Fall backwards', '1', 'vlm_says_fp', 'False', 'True')
+- ('CAUCAFall:Subject.1:Fall right', '1', 'clip_is_false_positive', 'False', 'True')
+- ('CAUCAFall:Subject.1:Fall right', '1', 'vlm_says_fp', 'False', 'True')
+- ('CAUCAFall:Subject.2:Fall forward', '1', 'clip_is_false_positive', 'False', 'True')
+- ('CAUCAFall:Subject.2:Fall forward', '1', 'vlm_says_fp', 'False', 'True')
+- ('CAUCAFall:Subject.3:Fall backwards', '1', 'clip_is_false_positive', 'False', 'True')
+- ('CAUCAFall:Subject.3:Fall backwards', '1', 'vlm_says_fp', 'False', 'True')
+- ('CAUCAFall:Subject.3:Fall sitting', '1', 'clip_is_false_positive', 'False', 'True')
+- ('CAUCAFall:Subject.3:Fall sitting', '1', 'vlm_says_fp', 'False', 'True')
+- ('CAUCAFall:Subject.3:Pick up object', '1', 'clip_is_false_positive', 'True', '')
+- ('CAUCAFall:Subject.3:Pick up object', '1', 'clip_dispatch_needed', 'False', '')
+- ('CAUCAFall:Subject.3:Pick up object', '1', 'clip_needs_more_frames', 'False', '')
+- ('CAUCAFall:Subject.3:Pick up object', '1', 'vlm_says_fp', 'True', 'False')
+- ('CAUCAFall:Subject.3:Kneel', '1', 'clip_is_false_positive', 'False', 'True')
+- ('CAUCAFall:Subject.3:Kneel', '1', 'vlm_says_fp', 'False', 'True')
+- ('CAUCAFall:Subject.4:Fall left', '1', 'clip_is_false_positive', 'False', 'True')
+- ('CAUCAFall:Subject.4:Fall left', '1', 'vlm_says_fp', 'False', 'True')
+- ('CAUCAFall:Subject.4:Fall sitting', '1', 'clip_is_false_positive', 'False', 'True')
+- ('CAUCAFall:Subject.4:Fall sitting', '1', 'vlm_says_fp', 'False', 'True')
+- ('CAUCAFall:Subject.4:Pick up object', '1', 'clip_is_false_positive', 'False', 'True')
+- ('CAUCAFall:Subject.4:Pick up object', '1', 'vlm_says_fp', 'False', 'True')
+- ('CAUCAFall:Subject.6:Kneel', '1', 'clip_is_false_positive', 'True', '')
+- ('CAUCAFall:Subject.6:Kneel', '1', 'clip_dispatch_needed', 'False', '')
+- ('CAUCAFall:Subject.6:Kneel', '1', 'clip_needs_more_frames', 'False', '')
+- ('CAUCAFall:Subject.6:Kneel', '1', 'vlm_says_fp', 'True', 'False')

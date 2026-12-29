@@ -594,9 +594,295 @@ def meva_events(root, mode, per_camera=None, limit=None, detect=None):
                     "leaving": "문 출입을 이탈로 간주(선행 침입 조건 없음)",
                     "loitering": "트랙 30초 이상(엔진 예시값, 확정 아님), 구역은 화면 전체(임시), 정상 대기 여부는 안 따짐"}[etype]
             evs.append(_event(eid, {"fp": "MEVA", "door": "MEVA-door", "loiter": "MEVA-loiter"}[mode], etype, truth, video, boxes, start, fps,
-                              f"{short}. camera={cam}. box_h={h}px. {note}. 라벨 bbox", is_ir=False,
+                              f"{short}. camera={cam}. box_h={h}px. {note}. 라벨 bbox", is_ir=False, split="tune" if cam in MEVA_TUNE_CAMS else "eval",
                               **({"dwell_sec": MEVA_LOITER_SEC} if etype == "loitering" else {})))
             used[short] = used.get(short, 0) + 1
+    return evs, skipped
+
+
+# ---- 배회 구성 오탐(2026-12-28). 기준: 사람이 아니거나, 같은 사람이 아니면 오탐(사용자 결정, 명세에 정의 없음) ----
+# 튜닝용 = 2026-12-23 에 이미 VLM 응답을 본 10대. 나머지(12-28 에 받은 10대)는 평가용.
+MEVA_TUNE_CAMS = ("G328", "G329", "G330", "G336", "G339", "G419", "G420", "G421", "G423", "G638")
+MEVA_SEG_SEC = 8  # 이어 붙일 때 한 사람이 최소로 보이는 시간(러너 설정). clip 8장이 약 4초 간격이라 구간마다 1장 이상
+MEVA_NEAR = 1.0  # 바꿔 붙일 때 두 상자 중심 거리 상한(앞 상자 높이의 배수, 러너 설정)
+# 사람이 아닌 것으로 눈으로 확인한 고정 물체(results/2026-12-28_fp-candidates01/picked.csv). (픽셀 xyxy, 본 프레임, 설명)은 거기서 읽는다.
+MEVA_STATIC_CSV = Path(__file__).parent / "results/2026-12-28_fp-candidates01/picked.csv"
+MEVA_STATIC_IDS = ("M514", "M815", "M271")
+
+
+def _center(b):
+    return (b[0] + b[2]) / 2, (b[1] + b[3]) / 2
+
+
+def _distinct(a, b, min_frames):
+    """두 트랙이 확실히 다른 사람인가: 같은 프레임에 min_frames 이상 함께 있고 그때 상자가 거의 안 겹친다.
+
+    라벨은 한 사람에게 ID 를 둘 주기도 해서(12-28 눈 확인), ID 가 다른 것만으로는 다른 사람이라 할 수 없다."""
+    both = sorted(a.keys() & b.keys())
+    if len(both) < min_frames:
+        return False
+    return sorted(_iou(a[n], b[n]) for n in both)[len(both) * 9 // 10] < 0.3
+
+
+def switch_chains(tracks, need, seg, near=MEVA_NEAR):
+    """tracks = {id: {프레임: xyxy}}. 가까이 있는 다른 ID 로 바꿔 이어 붙여 need 프레임 이상인 가짜 트랙을 만든다.
+
+    반환 [(쓴 id 목록, 바뀐 프레임 목록, {프레임: xyxy})]. 한 id 는 한 가짜 트랙에만 쓴다."""
+    out, used = [], set()
+    pairs = {}
+
+    def two_people(a, b):  # 트랙 쌍마다 한 번만 계산한다
+        if (a, b) not in pairs:
+            common = tracks[a].keys() & tracks[b].keys()
+            same = any(_iou(tracks[a][n], tracks[b][n]) >= 0.3 for n in common)
+            pairs[a, b] = pairs[b, a] = _distinct(tracks[a], tracks[b], seg // 8), same
+        return pairs[a, b]
+    order = sorted(tracks, key=lambda t: (min(tracks[t]), str(t)))
+    for first in order:
+        if first in used:
+            continue
+        cur, n0, start = first, min(tracks[first]), min(tracks[first])
+        ids, cuts, boxes = [first], [], {}
+        while True:
+            switch = None
+            for s in sorted(n for n in tracks[cur] if n0 + seg <= n <= start + need - seg):  # 바뀌는 지점이 구간 안
+                a = tracks[cur][s]
+                for u in order:
+                    if u in used or u in ids or s not in tracks[u] or max(tracks[u]) - s < seg:
+                        continue
+                    if not two_people(ids[-1], u)[0] or any(two_people(i, u)[1] for i in ids):
+                        continue
+                    (ax, ay), (bx, by) = _center(a), _center(tracks[u][s])
+                    if ((ax - bx) ** 2 + (ay - by) ** 2) ** 0.5 <= near * (a[3] - a[1]):
+                        switch = (s, u)
+                        break
+                if switch:
+                    break
+            end = switch[0] if switch else max(tracks[cur]) + 1
+            boxes.update({n: v for n, v in tracks[cur].items() if n0 <= n < end})
+            if not switch or end - start >= need and len(ids) > 1:
+                break
+            cur, n0 = switch[1], switch[0]
+            ids.append(cur)
+            cuts.append(n0)
+        if len(ids) > 1 and max(boxes) - start >= need:
+            used.update(ids)
+            out.append((ids, cuts, {n: v for n, v in boxes.items() if n <= start + need}))
+    return out
+
+
+def meva_loiter_fp(root, window_sec, detect, limit=None):
+    """배회 구성 오탐 3종: (1) switch 다른 ID 를 이어 붙임, (2) vehicle 30초 넘는 차량, (3) object/background 사람 없는 고정 상자.
+
+    person_truth 는 상자 안에 사람이 있는지(switch 만 True). 판정 시각 = 구성한 트랙 시작 + 30초."""
+    import csv
+    import re
+    kit = Path(root) / "repo/annotation/DIVA-phase-2/MEVA/kitware"
+    with open(MEVA_STATIC_CSV, encoding="utf-8-sig") as f:
+        static = {re.search(r"\.(G\d+)\.", r["video"])[1]: r for r in csv.DictReader(f) if r["id"] in MEVA_STATIC_IDS}
+    evs, skipped, used = [], [], {}
+    for video in sorted((Path(root) / "videos").glob("*.avi")):
+        name = video.name.split(".r13")[0]
+        cam = name.split(".")[-1]
+        found = sorted(kit.glob(f"**/{name}.activities.yml"))
+        if not found:
+            skipped.append({"event_id": f"MEVA:{name}", "reason": "라벨 없음"})
+            continue
+        base = str(found[0])[:-len("activities.yml")]
+        types = Path(base + "types.yml").read_text(encoding="utf-8")
+        ids = {k: set(re.findall(r"id1: (\d+) *, cset3: \{ *" + k + r"\b", types, re.I)) for k in ("person", "vehicle")}
+        geom = {}
+        for m in re.finditer(r"id1: (\d+) *,[^\n]*?ts0: (\d+) *,[^\n]*?g0: (\d+) (\d+) (\d+) (\d+)",
+                             Path(base + "geom.yml").read_text(encoding="utf-8")):
+            box = tuple(map(int, m.groups()[2:]))
+            if box[2] > box[0] and box[3] > box[1]:
+                geom.setdefault(m[1], {})[int(m[2])] = box
+        info = dataset.video_info(video)
+        W, H, fps, total = info["width"], info["height"], info["fps"], info["frames"]
+        need = round((MEVA_LOITER_SEC + window_sec) * fps)
+
+        def add(kind, key, boxes, person, what):
+            if limit and used.get(kind, 0) >= limit:
+                return
+            used[kind] = used.get(kind, 0) + 1
+            norm = {n: _norm((x1 + x2) / 2 / W, (y1 + y2) / 2 / H, (x2 - x1) / W, (y2 - y1) / H)
+                    for n, (x1, y1, x2, y2) in boxes.items() if n < total}
+            at = min(boxes) + round(MEVA_LOITER_SEC * fps)
+            start = min(norm, key=lambda n: abs(n - at))
+            h = round((norm[start][3] - norm[start][1]) * H)
+            evs.append(_event(f"MEVA:{name}:{kind}:{key}", "MEVA-loiter-fp", "loitering", "오탐", video, norm, start, fps,
+                              f"{kind}. camera={cam}. box_h={h}px. {what}", person=person, is_ir=False,
+                              dwell_sec=MEVA_LOITER_SEC, split="tune" if cam in MEVA_TUNE_CAMS else "eval"))
+
+        people = {t: geom[t] for t in ids["person"] if t in geom}
+        for chain, cuts, boxes in switch_chains(people, need, round(MEVA_SEG_SEC * fps)):
+            add("switch", "-".join(chain), boxes, True,
+                f"라벨 사람 ID {','.join(chain)} 를 프레임 {','.join(map(str, cuts))} 에서 바꿔 이어 붙임")
+        for t in sorted(ids["vehicle"] & set(geom), key=int):
+            frames = sorted(geom[t])
+            if frames[-1] - frames[0] >= need:
+                add("vehicle", t, {n: v for n, v in geom[t].items() if n <= frames[0] + need}, False, "라벨 차량 상자")
+        r = static.get(cam)
+        if r and r["video"].replace("\\", "/").endswith(video.name):
+            a = max(0, min(int(r["frame"]) - need // 2, total - need - 1))
+            box = tuple(int(r[k]) for k in ("x1", "y1", "x2", "y2"))
+            add("object", r["id"], {n: box for n in range(a, a + need + 1)}, False, f"고정 물체({r['what']}), 탐지 모델이 사람으로 잡은 상자")
+            continue
+        # 빈 배경: 이 영상의 사람 상자 하나를 골라, 그 자리에 라벨 사람도 탐지 결과도 없는 구간에 고정해 둔다
+        ref = next((geom[t][min(geom[t])] for t in sorted(people, key=int)), None)
+        for a in range(0, total - need, round(MEVA_LOITER_SEC * fps)) if ref else ():
+            if any(_iou(ref, v) > 0.02 for t in people for n, v in people[t].items() if a <= n <= a + need):
+                continue
+            fixed = {n: ref for n in range(a, a + need + 1)}
+            probe = {n: ref for n in range(a, a + need + 1, max(need // 24, 1))}
+            if seen_frames(video, {"bg": probe}, detect)["bg"]:
+                continue
+            add("background", a, fixed, False, "라벨·탐지에 사람이 없는 자리의 고정 상자")
+            break
+        else:
+            skipped.append({"event_id": f"MEVA:{name}:background", "reason": "빈 자리를 못 찾음"})
+    return evs, skipped
+
+
+# ---- 팀 쓰러짐 평가셋(2026-12-28, 팀장 제공). 원본은 읽기만 하고, 만든 상자는 평가셋 밖 파일에 둔다 ----
+# 라벨 상자가 없어 팀 탐지 모델(명세 12/09 채택본 V3 yolo26s-person, imgsz 960, conf 0.10)로 만든다. E1 도 같은 상자 파일을 쓴다.
+TEAM_IMGSZ, TEAM_CONF = 960, 0.10
+TEAM_PICK_CONF = 0.25  # 대상·시점을 고를 때만 쓰는 값(러너 설정). conf 0.10~0.25 에는 의자 같은 오탐지가 섞인다
+TEAM_SPLITS = {"조정용": "tune", "평가용": "eval"}
+TEAM_KINDS = {"쓰러짐": ("진짜", "쓰러짐"), "쓰러짐 아님(헷갈림)": ("오탐", "헷갈림"), "쓰러짐 아님(평범)": ("오탐", "평범")}
+
+
+def team_manifest(root):
+    import csv
+    with open(Path(root) / "manifest.csv", encoding="utf-8-sig", newline="") as f:
+        return list(csv.DictReader(f))
+
+
+def build_team_boxes(root, model_path, out):
+    """클립마다 DETECT_STEP_SEC 간격으로 사람(class 0)을 탐지해 out(JSON)에 둔다. 이미 있으면 덮어쓰지 않는다."""
+    import cv2
+    out, root = Path(out), Path(root)
+    if out.exists():
+        raise SystemExit(f"상자 파일이 이미 있습니다(덮어쓰지 않음): {out}")
+    if root.resolve() in out.resolve().parents:
+        raise SystemExit("상자 파일은 평가셋 폴더 밖에 둡니다(원본은 읽기만)")
+    if not model_path or not Path(model_path).is_file():
+        raise SystemExit(f"--yolo-model 파일이 없습니다(내려받지 않음): {model_path}")
+    from ultralytics import YOLO
+    model = YOLO(str(model_path))
+    clips = {}
+    for k, r in enumerate(team_manifest(root)):
+        video = root / r["clip"]
+        info = dataset.video_info(video)
+        step, dets, i = max(round(info["fps"] * DETECT_STEP_SEC), 1), {}, 0
+        cap = cv2.VideoCapture(str(video))
+        while cap.grab():
+            if i % step == 0:
+                b = model.predict(cap.retrieve()[1], classes=[0], imgsz=TEAM_IMGSZ, conf=TEAM_CONF, verbose=False, save=False, device="cpu")[0].boxes
+                dets[i] = [[round(min(max(v, 0.0), 1.0), 4) for v in xy] + [round(c, 3)] for xy, c in zip(b.xyxyn.tolist(), b.conf.tolist())]
+            i += 1
+        cap.release()
+        clips[r["clip"]] = {"fps": info["fps"], "frames": i, "width": info["width"], "height": info["height"], "dets": dets}
+        print(f"[boxes] {k + 1} {r['clip']}", flush=True)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    sha = hashlib.sha256(Path(model_path).read_bytes()).hexdigest()[:16]
+    out.write_text(json.dumps({"model": Path(model_path).name, "sha256_16": sha, "imgsz": TEAM_IMGSZ, "conf": TEAM_CONF,
+                               "step_sec": DETECT_STEP_SEC, "clips": clips}), encoding="utf-8")
+
+
+def link_tracks(dets, fps):
+    """프레임별 탐지 [x1,y1,x2,y2,conf] 를 가까운 것끼리 이어 [{프레임: xyxy}] 로. 2초 넘게 끊기면 새 트랙."""
+    tracks = []
+    for n in sorted(dets, key=int):
+        i, free = int(n), list(tracks)
+        for d in sorted(dets[n], key=lambda d: -d[4]):
+            box = d[:4]
+
+            def score(t):
+                last = t[max(t)]
+                (ax, ay), (bx, by) = _center(last), _center(box)
+                near = ((ax - bx) ** 2 + (ay - by) ** 2) ** 0.5 <= 0.6 * max(last[2] - last[0], last[3] - last[1])
+                return _iou(last, box) + (0.01 if near else 0.0)
+            open_ = [t for t in free if i - max(t) <= 2 * fps and score(t) > 0]
+            if open_:
+                t = max(open_, key=score)
+                free.remove(t)
+            else:
+                t = {}
+                tracks.append(t)
+            t[i] = box
+    return tracks
+
+
+def _aspect(box, W, H):
+    return (box[2] - box[0]) * W / max((box[3] - box[1]) * H, 1e-6)
+
+
+def team_target(clip, fall_start_sec):
+    """대상 트랙과 '가장 가로로 긴' 프레임. 쓰러짐 시작이 있으면 시작 -1초 ~ +5초 안에서만 고른다. 탐지가 없으면 None."""
+    fps, W, H = clip["fps"], clip["width"], clip["height"]
+    tracks = link_tracks(clip["dets"], fps)
+    lo, hi = (0, 10 ** 9) if fall_start_sec is None else ((fall_start_sec - 1) * fps, (fall_start_sec + 5) * fps)
+    strong = {(int(n), tuple(d[:4])) for n, v in clip["dets"].items() for d in v if d[4] >= TEAM_PICK_CONF}
+    for keep in (strong, None):  # 대상 구간에 그런 상자가 하나도 없을 때만 전체에서 고른다
+        cand = [(t, [n for n in t if lo <= n <= hi and (keep is None or (n, tuple(t[n])) in keep)]) for t in tracks]
+        cand = [(t, ns) for t, ns in cand if ns]
+        if cand:
+            break
+    long_ = [(t, ns) for t, ns in cand if len(t) >= 4]  # 2초 이상 잡힌 트랙 우선
+    if not cand:
+        return None
+    if fall_start_sec is None:  # 시작 시각이 없으면 주된 사람(상자 넓이 x 신뢰도 합이 가장 큰 트랙)
+        conf = {(int(n), tuple(d[:4])): d[4] for n, v in clip["dets"].items() for d in v}
+        key = lambda x: sum((b[2] - b[0]) * (b[3] - b[1]) * max(conf[n, tuple(b)] - TEAM_PICK_CONF, 0) for n, b in x[0].items())
+    else:  # 시작 시각이 있으면 그 구간에서 가장 가로로 누운 트랙
+        key = lambda x: max(_aspect(x[0][n], W, H) for n in x[1])
+    track, ns = max(long_ or cand, key=key)
+    return track, max(ns, key=lambda n: _aspect(track[n], W, H))
+
+
+def team_box_info(boxes_json):
+    """상자 파일을 만든 모델 정보(meta.json 기록용)."""
+    d = json.loads(Path(boxes_json).read_text(encoding="utf-8"))
+    return {k: d.get(k) for k in ("model", "sha256_16", "imgsz", "conf", "step_sec")}
+
+
+def team_fall_events(root, boxes_json, limit=None, human_json=None):
+    """전부 쓰러짐 이벤트. 진짜=쓰러짐, 오탐=헷갈림·평범(kind 열로 구분). 조정용=tune, 평가용=eval.
+
+    판정 시각: manifest 에 쓰러짐 시작 초가 있으면 시작 + hold_ms(부딪혀 넘어짐 등 '아님'도 같음).
+    없으면(헷갈림·평범) 대상 상자가 가장 가로로 긴 시점(기존 구성 오탐과 같은 규칙)."""
+    root = Path(root)
+    store = json.loads(Path(boxes_json).read_text(encoding="utf-8"))["clips"]
+    human = json.loads(Path(human_json).read_text(encoding="utf-8"))["clips"] if human_json else {}
+    evs, skipped, used = [], [], {}
+    for r in team_manifest(root):
+        truth, kind = TEAM_KINDS[r["정답"]]
+        split, eid = TEAM_SPLITS[r["분할"]], f"TEAM:{Path(r['clip']).stem}"
+        if limit and used.get((kind, split), 0) >= limit:
+            continue
+        clip = store.get(r["clip"])
+        s = r["클립 안 쓰러짐 시작(초)"].strip()
+        s = float(s) if s else None
+        drawn = human.get(r["clip"])  # 탐지 모델이 놓쳐 사람이 그린 상자(draw_boxes.py)
+        found = team_target(clip, s) if clip else None
+        if drawn and clip:
+            t = {int(n): b for n, b in drawn["boxes"].items()}
+            found = t, min(t)
+        if not found:
+            skipped.append({"event_id": eid, "reason": "대상 구간에서 사람이 탐지되지 않음", "split": split})
+            continue
+        used[kind, split] = used.get((kind, split), 0) + 1
+        track, widest = found
+        fps = clip["fps"]
+        start = min(round((s + HOLD_MS / 1000) * fps), clip["frames"] - 1) if s is not None else widest
+        gap = min(abs(n - start) for n in track) / fps
+        missing = f" 판정 시각 상자 없음({gap:.1f}초 떨어진 상자를 씀)." if gap > 0.5 else ""
+        seen = " CAUCAFall S08~S10 은 이미 본 데이터." if r["출처"].startswith("CAUCA") else ""
+        evs.append(_event(eid, "TeamFall", "fall", truth, root / r["clip"], {n: track[n] for n in track if n < clip["frames"]}, start, fps,
+                          f"{kind}. 출처={r['출처']}. 밝기={r['밝기']}. 장면={r['장면']}. " + ("사람이 그린 상자. " if drawn else "자동 생성 bbox(팀 탐지 V3). ")
+                          + (f"시작 {s}초+hold" if s is not None else "가장 가로로 긴 시점") + "." + missing + seen,
+                          person=True, is_ir="IR" in r["밝기"], split=split, kind=kind))
     return evs, skipped
 
 

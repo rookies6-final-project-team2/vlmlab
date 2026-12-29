@@ -5,6 +5,7 @@ AIVIS VLM 파트 공용 코드(`vlm/`)와 실험·지연 측정 도구 (12/09 �
 - `vlm/core.py`  : 프롬프트·검증·후처리·호출, quick / clip / appearance 지연 측정 (`python -m vlm.core`)
 - `vlm/contract.py`: API 계약(명세 4장) 검증·응답 조립 순수 함수, 테스트 `tests/` (`python -m unittest discover -s tests -t .`)
 - `vlm/judge.py`  : 명세 요청 1건 -> 판정 응답 1건 (quick·clip). 서버는 이 함수를 불러 상태·본문을 그대로 돌려주면 된다
+- `vlm/server.py` : 연동용 HTTP 서버 뼈대 (quick·clip, appearance 는 형식 미정이라 거절). 실행 예는 아래
 - `vlm/dataset.py`: `datasets/`의 영상·라벨 읽기(폴더 훑기, bbox·낙상 구간 해석, 프레임 추출). 데이터는 git에 올리지 않는다
 - `vlm/bench.py` : 영상 여러 개 일괄, 프레임 변경, full/slim 스키마 비교 (`python -m vlm.bench`)
 - `experiments/<실험>/`: 실험별 폴더. 그 실험의 스크립트·`LOG.md`·결과(`results/`)만 둔다. 현황은 아래 "실험별 현황"
@@ -17,6 +18,19 @@ AIVIS VLM 파트 공용 코드(`vlm/`)와 실험·지연 측정 도구 (12/09 �
 
 시작: `sh scripts/setup-hooks.sh`
 
+## 연동용 서버 (뼈대)
+명세의 미정·임시 값은 기본값이 없어 실행할 때 모두 넘긴다. 아래 숫자는 지금까지 측정에 쓴 값이거나 예시이며 채택값이 아니다.
+
+```sh
+python -m vlm.server --port 8100 --path /vlm/judge --vlm-base http://127.0.0.1:8000/v1 --model qwen3-vl-4b \
+  --image-format base64 --playback http://mediamtx:9996 --timeout 30 --quick-max-tokens 120 --clip-max-tokens 900 \
+  --max-side 640 --clip-frames 8 --bbox-tol-ms 500
+```
+
+- 녹화 읽기 계정은 환경 변수 `MTX_READ_USER`, `MTX_READ_PASS`. 기본은 이 PC(127.0.0.1)에서만 받는다(`--host`).
+- 아직 없는 것: appearance, 녹화 시간축 보정값(필드 이름 미정), 인증, 동시 요청 제한. 녹화가 요청 구간보다 짧으면 있는 만큼만 쓴다.
+- 확인한 것은 단위 테스트와 가짜 모델·녹화 서버 실행까지다. 실제 vLLM·MediaMTX 연결은 확인하지 않았다.
+
 ## 실험별 현황
 이 레포는 전체 실험을 모아 보는 곳이고, 세부는 각 실험 폴더에 있다. 아래는 사실만 적은 요약이며 수치는 각 `LOG.md`를 본다(2026-12-14 기준).
 
@@ -24,7 +38,7 @@ AIVIS VLM 파트 공용 코드(`vlm/`)와 실험·지연 측정 도구 (12/09 �
 |---|---|---|---|
 | E4-1 | `experiments/E4-1/` | 5080 서버에서 Docker(rootless)로 run01~run12 완료(한 줄·동시 전송, 우선순위, 캐시 끔, 12/17 split·추측 디코딩). 처리 분리 방식은 큐 분리(5080 한 서버 동시 전송) 채택(`experiments/adopted.yaml`). 합격선 미정이라 합격 판정 없음 | `experiments/E4-1/LOG.md`, 결과 `experiments/E4-1/results/` |
 | E0-2 | (폴더 없음) | 시작 전(엔진 연계) | - |
-| E0-1 | `experiments/E0-1/` | 러너(Sample2·다각도 CCTV 입력, 영상 고르기)는 `main`에 있고 mock 점검까지(실측 없음, mock 값은 결과로 쓰면 안 됨). 본 측정 목표 12/30까지 | `experiments/E0-1/LOG.md` |
+| E0-1 | `experiments/E0-1/` | 12/23 5080에서 첫 실측(CAUCAFall·CAVIAR·MEVA 배회), 판정 시각을 명세대로 고쳐 재측정, 쓰러짐 프롬프트 p1~p3 시험(채택안 없음). 라벨 상자 입력과 구성한 오탐이라 실제 현장 오탐에 대한 결론은 아님. 합격선 미정. 본 측정 목표 12/30까지 | `experiments/E0-1/LOG.md`, `README.md`, 결과 `experiments/E0-1/results/` |
 | E1·E3·E7 | (`main`에 없음) | 러너만 준비, 실측 없음. draft PR(E1 #66, E3 #69, E7 #68)로 머지 보류, 앞 실험 결정 뒤 하나씩 반영. E1은 12/30까지, E3·E7은 1/4~1/8 목표 | 각 `exp/*` 브랜치 |
 | E2·E5·E6 | - | 시작 전 | - |
 
@@ -67,9 +81,10 @@ AIVIS VLM 파트 공용 코드(`vlm/`)와 실험·지연 측정 도구 (12/09 �
   - [x] primary test (예비 측정, serial·concurrent, 12/09, 결과 폴더 `20261209_170845_run01`은 12/14에 레포에서 제거함(내용은 커밋 `2dab931`의 `results/E4/past/`에 있다). 폴더 이름의 run01은 옛 이름이다)
   - [x] Docker(rootless) 정식 재측정 run01·run02-prio-off·run03-prio-on (12/11, `experiments/E4-1/results/`, `exp/E4-1` 브랜치. 12/15에 루트 `results/E4/`에서 옮김). 12/10 podman 측정도 같이 12/14에 레포에서 제거함(내용은 커밋 `2dab931`의 `results/E4/past/`에 있다)
   - [x] split 측정 (12/17, run09~run11): 4대 최악 조건 p50 quick 1.46초·clip 5.89초(quick 4060 Ti + clip 5080), 5080 한 서버는 quick 0.42초·clip 5.90초. 엔진 영향은 split·5080 단독 구성에서 미확인. 4060 Ti를 다시 쓰려면 팀과 먼저 정함(`experiments/README.md`)
-- [ ] **E0-1** 시작 (라벨 bbox 입력, 오탐 제거율·VLM 미탐률)
+- [ ] **E0-1** (라벨 bbox 입력, 오탐 제거율·VLM 미탐률)
   - [x] 러너 작성(`experiments/E0-1/e0_1_runner.py`)과 mock 배관 점검(12/15, 실측 없음)
-  - [ ] 실서버 실측. 정해진 것: 평가용은 다각도 Validation, 튜닝용은 Training 중 평가용과 10분 이내 촬영을 뺀 장면, `frame_id`는 `--label-fps auto`. 남은 것: 침입 판정 해석, window_sec(임시 3), 반복 횟수, 튜닝용 장면 수, 오탐 라벨 영상 확보(`--extra-csv`)
+  - [x] 공개 데이터 실서버 실측(12/23, 수치는 `experiments/E0-1/LOG.md`)
+  - [ ] 남은 것: 데이터 추가 반복 측정, CAVIAR·MEVA 튜닝/평가 분할, 출동 권고·배회 오탐 기준 결정, 추측 디코딩 켬/끔 비교, window_sec(임시 3), 반복 횟수. 다각도 CCTV(평가용 Validation, 튜닝용 Training 중 평가용과 10분 이내 제외, `--label-fps auto`)는 영상 정리 후
 
 **12/19**
 - [ ] 3차 멘토링 브리핑에 E4-1 결과

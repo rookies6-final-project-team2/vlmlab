@@ -146,7 +146,8 @@ def judge_event(ev, a, cfg):
     out = []
     code, body = judge.judge(req_q, cfg, load_image=lambda f: jpgs[f["image"]], timeout=a.timeout,
                              quick_max_tokens=a.quick_max_tokens, clip_max_tokens=a.clip_max_tokens)
-    out.append({"stage": "quick", "http": code, "response": body})
+    out.append({"stage": "quick", "http": code, "response": body, "usage": _USAGE[:]})
+    _USAGE.clear()
 
     if ev["type"] in contract.CLIP_TYPES_EN:
         etype_ko = contract.TYPE_EN_TO_KO[ev["type"]]
@@ -175,8 +176,9 @@ def judge_event(ev, a, cfg):
         code, body = judge.judge(req_c, cfg, load_image=lambda f: b"", frame_source=src, timeout=a.timeout,
                                  quick_max_tokens=a.quick_max_tokens, clip_max_tokens=a.clip_max_tokens)
         out.append({"stage": "clip", "http": code, "response": body,
-                    "window_sec": [round(start, 3), round(end, 3)], "dwell_sec": dwell,
+                    "window_sec": [round(start, 3), round(end, 3)], "dwell_sec": dwell, "usage": _USAGE[:],
                     "frames_sent": sent.get("n"), "bbox_frames": sent.get("box")})
+        _USAGE.clear()
     return out
 
 
@@ -187,6 +189,17 @@ def mock_call_vlm(cfg, messages, max_tokens, timeout):
                        "needs_more_frames": False, "reasons": [], "appearance": None, "timeline": []},
                       ensure_ascii=False)
     return {"text": text, "total_ms": 1.0, "ttft_ms": 1.0, "prompt_tokens": None, "completion_tokens": None}
+
+
+_USAGE: list[dict] = []  # call_vlm 1회마다 토큰·시간 (계약 응답에는 토큰이 없어 여기서 따로 모은다)
+
+
+def record_usage(fn):
+    def wrapped(cfg, messages, max_tokens, timeout):
+        r = fn(cfg, messages, max_tokens, timeout)
+        _USAGE.append({k: r.get(k) for k in ("prompt_tokens", "completion_tokens", "total_ms")})
+        return r
+    return wrapped
 
 
 # --------------------------------------------------------------------------- 집계
@@ -226,18 +239,22 @@ def summarize_splits(rows, skipped, mock):
 
 def summarize(rows, skipped, mock):
     P = []
-    public = sorted({r["source"] for r in rows} & {"CAUCAFall", "CAVIAR", "CAVIAR2", "GMNCSA24", "Charades", "MEVA", "MEVA-door", "MEVA-loiter"})
+    public = sorted({r["source"] for r in rows} & {"CAUCAFall", "CAVIAR", "CAVIAR2", "GMNCSA24", "Charades", "MEVA", "MEVA-door", "MEVA-loiter", "MEVA-loiter-fp", "TeamFall"})
     fp = [r for r in rows if r["truth"] == "오탐"]
     tr = [r for r in rows if r["truth"] == "진짜"]
-    P.append(f"E0-1 집계 ({'자동 생성 bbox(yolo11n) 입력' if {'GMNCSA24', 'Charades'} & set(public) else '라벨 bbox 입력 기준, 이상적 입력'}). 합격선 미정이라 판정하지 않음.")
+    P.append(f"E0-1 집계 ({'자동 생성 bbox 입력' if {'GMNCSA24', 'Charades', 'TeamFall'} & set(public) else '라벨 bbox 입력 기준, 이상적 입력'}). 합격선 미정이라 판정하지 않음.")
     # 2026-12-23 사용자 결정: 라벨 상자를 그대로 쓰는 데이터만 본 결과, 상자를 만들거나 유형을 가정한 데이터는 참고
     ref = {"GMNCSA24", "Charades", "CAVIAR2", "MEVA-door"} & set(public)
-    P.append("구분: 참고(본 결과에 넣지 않음. 상자 자동 생성 또는 유형 가정)" if ref else "구분: 본 결과(라벨 상자 입력)")
+    team = "TeamFall" in public
+    P.append("구분: 팀 평가셋(상자는 팀 탐지 모델 V3 자동 생성)" if team else "구분: 참고(본 결과에 넣지 않음. 상자 자동 생성 또는 유형 가정)" if ref else "구분: 본 결과(라벨 상자 입력)")
     if mock:
         P.append("※ --mock: 모델 응답이 가짜다. 아래 숫자는 배관 확인용이며 결과가 아니다.")
     P.append(f"이벤트 {len(rows)}건 (진짜 {len(tr)}, 오탐 {len(fp)}), 판정 실패 {sum(r['vlm_says_fp'] == '' for r in rows)}건, "
              f"제외 {len(skipped)}건")
-    if public:
+    if "TeamFall" in public:
+        P.append("데이터: 팀 쓰러짐 평가셋(AI Hub 와 CAUCAFall). 헷갈림·평범은 정답 라벨이 있는 실제 촬영 장면이며 엔진이 실제로 틀린 사례는 아니다. "
+                 "다른 데이터의 결과와 한 표에 섞지 않는다.")
+    elif public:
         P.append(f"데이터: {', '.join(public)} (공개 데이터). 오탐은 구성한 오탐이며 엔진이 실제로 틀린 사례가 아니다. "
                  "다른 데이터의 결과와 한 표에 섞지 않는다.")
     if "CAVIAR2" in public:
@@ -247,6 +264,31 @@ def summarize(rows, skipped, mock):
         P.append("MEVA 쓰러짐 오탐은 일상 동작(앉기·줍기·내려놓기)이다. 상자는 라벨 그대로, 카메라·활동마다 상한을 두고 뽑았다.")
     if "MEVA-door" in public:
         P.append("MEVA 문 출입은 들어옴=침입, 나감=이탈로 간주한 규칙 해석이다(선행 조건 없음). 상자는 라벨 그대로.")
+    if team:
+        kinds = {}
+        for x in fp:
+            k = x["note"].replace("구성한 오탐. ", "").split("started 는 러너 가정. ")[-1].split(".")[0]
+            v = kinds.setdefault(k, [0, 0])
+            v[0] += x["vlm_says_fp"] is True or x["vlm_says_fp"] == "True"
+            v[1] += 1
+        P.append("팀 쓰러짐 평가셋: 상자는 팀 탐지 모델 V3 자동 생성(라벨 상자 아님). 헷갈림·평범은 실제 촬영 장면이다. 오탐 제거 내역: "
+                 + ", ".join(f"{k} {a}/{b}" for k, (a, b) in sorted(kinds.items())))
+        drawn = [x for x in rows if "사람이 그린 상자" in x["note"]]
+        if drawn:
+            real = [x for x in rows if x["truth"] == "진짜"]
+            said = lambda xs: sum(x["vlm_says_fp"] is True or x["vlm_says_fp"] == "True" for x in xs)
+            d_real = [x for x in drawn if x["truth"] == "진짜"]
+            auto = [x for x in real if x not in d_real]
+            P.append(f"사람이 그린 상자 이벤트 {len(drawn)}건(탐지 모델이 놓친 클립). 미탐: 사람 상자 {said(d_real)}/{len(d_real)}, "
+                     f"자동 상자만 {said(auto)}/{len(auto)}")
+        lost = [x for x in rows if "판정 시각 상자 없음" in x["note"]]
+        if lost:
+            real = [x for x in lost if x["truth"] == "진짜"]
+            miss = sum(x["vlm_says_fp"] is True or x["vlm_says_fp"] == "True" for x in real)
+            P.append(f"판정 시각에 탐지 상자가 없어 가장 가까운 상자를 쓴 이벤트 {len(lost)}건(진짜 {len(real)}, 그중 미탐 {miss}). "
+                     "엔진이라면 이벤트가 안 만들어졌을 수 있다.")
+    if "MEVA-loiter-fp" in public:
+        P.append("MEVA 배회 구성 오탐: 다른 사람 ID 이어 붙이기(switch), 차량, 고정 물체, 빈 배경 상자. 엔진이 실제로 틀린 사례가 아니다. 오탐 기준(사람 아님·같은 사람 아님)은 명세에 없는 임시 기준.")
     if "MEVA-loiter" in public:
         P.append("MEVA 배회는 사람 트랙 30초 이상(엔진 예시값, 확정 아님), 구역은 화면 전체(임시). 정상 대기 여부는 따지지 않았다. 전부 진짜라 미탐률만 나온다.")
     if "Charades" in public:
@@ -359,10 +401,13 @@ def build_parser():
     ap.add_argument("--serving-note", default=None,
                     help="서버 조건 메모(예: 추측 디코딩 옵션 유무, 컨테이너 이름). meta.json 에 그대로 기록")
     ap.add_argument("--results-root", default=str(ROOT / "experiments" / "E0-1" / "results"))
-    ap.add_argument("--dataset", choices=["sample2", "cctv", "caucafall", "caviar", "caviar-leaving", "gmncsa", "charades", "meva", "meva-door", "meva-loiter"], default="sample2",
+    ap.add_argument("--dataset", choices=["sample2", "cctv", "caucafall", "caviar", "caviar-leaving", "gmncsa", "charades", "meva", "meva-door", "meva-loiter", "meva-loiter-fp", "team-fall"], default="sample2",
                     help="입력 데이터. cctv = 다각도 CCTV 생활안전(AI Hub), caucafall·caviar = 공개 데이터(구성한 오탐 포함)")
     ap.add_argument("--cauca-root", default=None, help="CAUCAFall 을 푼 폴더(Subject.* 를 품은 곳, 읽기만 함)")
     ap.add_argument("--gmncsa-root", default=None, help="GMNCSA24-FO 폴더(samples.json, data/. 읽기만 함)")
+    ap.add_argument("--team-root", default=None, help="팀 평가셋의 '구간판정_쓰러짐' 폴더(manifest.csv. 읽기만 함)")
+    ap.add_argument("--team-boxes", default=None, help="team-fall: 자동 생성 상자 JSON(평가셋 밖). 없으면 --yolo-model 로 만든다. E0-1·E1 이 같은 파일을 쓴다")
+    ap.add_argument("--team-human-boxes", default=None, help="team-fall: 탐지가 놓친 클립에 사람이 그린 상자 JSON(draw_boxes.py 결과)")
     ap.add_argument("--meva-root", default=None, help="MEVA 폴더(videos/, repo/. 읽기만 함)")
     ap.add_argument("--per-camera", type=int, default=None, help="meva: 카메라·활동마다 최대 건수(러너 설정). 기본 meva=10, door·loiter=상한 없음")
     ap.add_argument("--charades-root", default=None, help="Charades 폴더(charades_selected.csv, videos/. 읽기만 함)")
@@ -486,6 +531,16 @@ def run_one(a, on_start=None):
     elif a.dataset == "gmncsa":
         evs, skipped = public_loader.gmncsa_events(a.gmncsa_root, public_loader.yolo_detector(a.yolo_model),
                                                     a.window_sec, a.limit)
+    elif a.dataset == "team-fall":
+        if not a.team_root or not a.team_boxes:
+            raise SystemExit("team-fall 은 --team-root 와 --team-boxes 가 필요합니다")
+        if not Path(a.team_boxes).is_file():
+            public_loader.build_team_boxes(a.team_root, a.yolo_model, a.team_boxes)
+        evs, skipped = public_loader.team_fall_events(a.team_root, a.team_boxes, a.limit, a.team_human_boxes)
+    elif a.dataset == "meva-loiter-fp":
+        if a.window_sec is None:
+            raise SystemExit("meva-loiter-fp 는 --window-sec 이 필요합니다")
+        evs, skipped = public_loader.meva_loiter_fp(a.meva_root, a.window_sec, public_loader.yolo_all(a.yolo_model), a.limit)
     elif a.dataset.startswith("meva"):
         evs, skipped = public_loader.meva_events(a.meva_root, {"meva": "fp", "meva-door": "door", "meva-loiter": "loiter"}[a.dataset], a.per_camera, a.limit,
                                                 public_loader.yolo_all(a.yolo_model) if a.dataset == "meva-door" else None)
@@ -508,7 +563,8 @@ def run_one(a, on_start=None):
         skipped = [s for s in skipped if s.get("split", a.split) == a.split]
     if not evs:
         sys.exit("이벤트가 없습니다")
-    core.call_vlm = mock_call_vlm if a.mock else REAL_CALL_VLM  # 큐에서 앞 항목의 mock 이 남지 않게 매번 정한다
+    core.call_vlm = record_usage(mock_call_vlm if a.mock else REAL_CALL_VLM)
+    _USAGE.clear()  # 큐에서 앞 항목의 mock 이 남지 않게 매번 정한다
     cfg = {"base": a.base, "key": a.key, "model": a.model or "mock"}
     saved = {k: v for k, v in vars(a).items() if k not in NO_SAVE}
     saved["event_ids"] = [e["event_id"] for e in evs]
@@ -575,28 +631,31 @@ def run_one(a, on_start=None):
                            "elapsed_sec 은 마지막 실행분만의 시간"}
     meta = {"experiment": "E0-1", "run_id": a.run_id, "mock": a.mock, "git_rev": git_rev(),
             "input_kind": ("자동 생성 bbox(yolo11n) 입력" if a.dataset in ("gmncsa", "charades") else "라벨 bbox 입력 기준(이상적 입력)"),
-            "fp_kind": "구성한 오탐(엔진이 실제로 틀린 사례가 아님)" if a.dataset in ("caucafall", "caviar", "caviar-leaving", "gmncsa", "charades", "meva", "meva-door", "meva-loiter") else None, "model": cfg["model"], "base": a.base,
+            "fp_kind": "구성한 오탐(엔진이 실제로 틀린 사례가 아님)" if a.dataset in ("caucafall", "caviar", "caviar-leaving", "gmncsa", "charades", "meva", "meva-door", "meva-loiter", "meva-loiter-fp", "team-fall") else None, "model": cfg["model"], "base": a.base,
             "prompt_version": core.PROMPT_VERSION,
-            "datasets": [{"sample2": "Sample2", "cctv": f"cctv-{a.cctv_split}", "caucafall": "CAUCAFall", "caviar": "CAVIAR", "caviar-leaving": "CAVIARDATA2-leaving", "gmncsa": "GMNCSA24-FO", "charades": "Charades", "meva": "MEVA", "meva-door": "MEVA-door", "meva-loiter": "MEVA-loiter"}[a.dataset]] + (["extra-csv"] if a.extra_csv else []),
+            "datasets": [{"sample2": "Sample2", "cctv": f"cctv-{a.cctv_split}", "caucafall": "CAUCAFall", "caviar": "CAVIAR", "caviar-leaving": "CAVIARDATA2-leaving", "gmncsa": "GMNCSA24-FO", "charades": "Charades", "meva": "MEVA", "meva-door": "MEVA-door", "meva-loiter": "MEVA-loiter", "meva-loiter-fp": "MEVA-loiter-fp", "team-fall": "TeamFall"}[a.dataset]] + (["extra-csv"] if a.extra_csv else []),
             "limit": a.limit, "split": a.split,
             "label_fps": a.label_fps,
-            "label_fps_note": None if a.dataset in ("caucafall", "caviar", "caviar-leaving", "gmncsa", "charades", "meva", "meva-door", "meva-loiter") else ("auto: 시점마다 근거 문장의 프레임 범위(양 끝 ±1 프레임)로 영상 fps 또는 그 절반을 판정, 못 하는 시점은 제외(명세에 없는 방법). "
+            "label_fps_note": None if a.dataset in ("caucafall", "caviar", "caviar-leaving", "gmncsa", "charades", "meva", "meva-door", "meva-loiter", "meva-loiter-fp", "team-fall") else ("auto: 시점마다 근거 문장의 프레임 범위(양 끝 ±1 프레임)로 영상 fps 또는 그 절반을 판정, 못 하는 시점은 제외(명세에 없는 방법). "
                                if a.label_fps == "auto" else "모든 시점에 같은 값을 씀(시점마다 기준이 섞여 있어 일부 bbox 시각이 틀릴 수 있음). ")
                               + "frame_id 의 fps 는 제공처 문서로 확인하지 못함. 입력 구간 위치에만 사용, 정답 시각 아님. "
                               + {"sample2": "Sample2 영상 6개의 메타는 30fps", "cctv": "받은 영상의 fps 메타와 대조 필요"}.get(a.dataset, "이 데이터는 frame_id 를 쓰지 않음(영상 fps 사용)"),
             "dataset_version": (dataset_fingerprint(a.datasets_root) if a.dataset == "sample2"
                                 else cctv_loader.fingerprint(a.cctv_root, a.cctv_split) if a.dataset == "cctv"
                                 else public_loader.fingerprint(a.cauca_root, "CAUCAFall") if a.dataset == "caucafall"
+                                else public_loader.fingerprint(a.team_root, "team-fall") if a.dataset == "team-fall"
                                 else public_loader.fingerprint(a.meva_root, "MEVA") if a.dataset.startswith("meva")
                                 else public_loader.fingerprint(a.charades_root, "charades") if a.dataset == "charades"
                                 else public_loader.fingerprint(a.gmncsa_root, "GMNCSA24-FO") if a.dataset == "gmncsa"
                                 else public_loader.fingerprint(a.caviar_root, "CAVIARDATA2" if a.dataset == "caviar-leaving" else "CAVIARDATA1")),
             "model_revision": a.model_revision, "precision": a.precision, "serving_image": a.serving_image,
             "clip_frames": a.clip_frames, "dwell_sec": a.dwell_sec,
+            "team_boxes": public_loader.team_box_info(a.team_boxes) if a.dataset == "team-fall" else None,
+            "team_human_boxes": a.team_human_boxes if a.dataset == "team-fall" else None,
             "assumptions": {"clip_sampling": "균등 샘플링(core.uniform_sample). bbox 없는 프레임은 '대상 bbox 없음'",
                             "rule_values": "hold_ms 2000, min_ms 1000, dwell_ms 30000: 판정 정의서의 임시·예시값(미확정)",
                             "is_ir": "CAUCAFall 은 첫 프레임 평균 채도 25 미만이면 true, 그 밖은 false", "rule": "{} (엔진 규칙 값 없음, 공용 코드가 프롬프트에 쓰지 않음)",
-                            "dwell": "--dwell-sec 또는 core.DEFAULT_DWELL_SEC(규칙 값 아님)",
+                            "dwell": "이벤트에 dwell_sec 이 있으면 그 값(데이터 로더가 판정 시각에 맞춰 넣음), 없으면 --dwell-sec 또는 core.DEFAULT_DWELL_SEC(규칙 값 아님). 이벤트별 값은 calls.jsonl 의 dwell_sec",
                             "quick_frame": "started_sec 시점 프레임 1장, 가장 가까운 근거 bbox(보간 안 함)",
                             "prompt": "core.PROMPT_VERSION 은 mock 단계 프롬프트(튜닝 전)"},
             "judgement_basis": BASIS,

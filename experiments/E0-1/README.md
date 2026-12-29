@@ -24,6 +24,7 @@ E0-1 실험 전용 안내다. 결과·판단은 `LOG.md`가 기준이고, 이 �
 | 본 결과 | CAVIAR, MEVA 배회 | **없음(미정)**. 프롬프트 수정 근거로 쓰기 전에 나눠야 한다(카메라·촬영 구간 단위) |
 | 참고 | Charades | 데이터에 tune/eval 지정. 평가분 영상은 보지 않는다 |
 | 참고 | GMNCSA24, CAVIARDATA2, MEVA 문 출입 | 없음 |
+| 팀 평가셋(상자 자동 생성, 12/28 초본 대표값) | 팀장 제공 83클립(AI Hub·CAUCAFall) | 받은 분할: 조정 21 / 평가 62. 평가용은 12/28 에 1회 사용 |
 
 **이미 열어 본 평가용:** CAUCAFall Subject.8 Fall forward, Subject.9 Fall forward, Subject.10 Fall backwards. 프롬프트 수정 근거로 쓰지 않고, 통과해도 개선으로 세지 않는다. 기준선(`cauca02`)은 평가용까지 돌렸으므로 평가용이 한 번도 안 쓰인 상태는 아니다.
 
@@ -63,6 +64,25 @@ python experiments/E0-1/e0_1_runner.py --run-id e0-1-p1-tune01 --dataset caucafa
 `summary.csv` 를 확인한 뒤 `LOG.md` 에 날짜순으로 추가한다. 커밋은 `[exp(e0-1)] 요약`, 본문에 `변경 전:`/`변경 후:` 수치.
 
 ## 알려진 한계
+- 12/28 팀 평가셋 평가용: 오탐 제거 25/32, 미탐 5/30, is_person 58/62 (조정용 8/8, 1/13 보다 낮음). 합격선 미정, 모델 4B 는 잠정. 평가용을 보고 프롬프트를 고치지 않는다.
 - 라벨 상자를 넣은 이상적 입력이다(엔진 출력이 아니다). ROI 가 없다.
 - 오탐은 구성한 것이며 엔진이 실제로 틀린 사례가 아니다.
 - CAUCAFall 은 연기한 낙상이고 피험자가 10명이다.
+
+## 팀 쓰러짐 평가셋 (`--dataset team-fall`, 2026-12-28)
+
+E0-1·E1 공통 입력이다. 읽기 규칙은 `LOG.md` 2026-12-28 "팀 쓰러짐 평가셋 읽기 규칙".
+
+```powershell
+python experiments/E0-1/e0_1_runner.py --dataset team-fall --team-root "D:\vlmlab_data\team_eval\VLM 평가셋\구간판정_쓰러짐" --team-boxes D:\vlmlab_data\team_fall_boxes_v3.json --split tune --window-sec 3 --label-fps auto --run-id <run-id> --base http://127.0.0.1:8000/v1 --model qwen3-vl-4b
+```
+
+- `--team-boxes` 파일이 있으면 그대로 쓴다. 없을 때만 `--yolo-model <yolo26s-person-v3.pt>` 로 만든다(평가셋 폴더 밖에).
+- E1 처럼 다른 러너는 `public_loader.team_fall_events(<평가셋>, <상자 JSON>)` 의 이벤트 목록을 쓰면 입력이 같아진다.
+- `--label-fps` 는 이 데이터에 쓰이지 않지만 러너가 요구한다.
+
+탐지가 놓친 클립은 사람이 상자를 그린다(`draw_boxes.py`, 원본·V3 상자 파일은 읽기만). 측정 때 `--team-human-boxes <JSON>` 을 더한다.
+
+```powershell
+python experiments/E0-1/draw_boxes.py --team-root "D:\vlmlab_data\team_eval\VLM 평가셋\구간판정_쓰러짐" --team-boxes D:\vlmlab_data\team_fall_boxes_v3.json --out D:\vlmlab_data\team_fall_boxes_human.json
+```

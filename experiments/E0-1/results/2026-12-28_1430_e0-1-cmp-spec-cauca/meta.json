@@ -1,0 +1,10 @@
+{
+  "experiment": "E0-1",
+  "kind": "compare",
+  "run_id": "e0-1-cmp-spec-cauca",
+  "a": "experiments/E0-1/results/2026-12-28_1405_e0-1-base-cauca",
+  "b": "experiments/E0-1/results/2026-12-28_1424_e0-1-spec-cauca",
+  "label_a": "spec_off",
+  "label_b": "spec_on",
+  "mock": false
+}

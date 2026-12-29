@@ -1,0 +1,6 @@
+﻿field,cross,within_full,within_slim
+quick_is_person,21/21,21/21,비교 없음
+clip_is_false_positive,14/21,21/21,비교 없음
+clip_dispatch_needed,21/21,21/21,비교 없음
+clip_needs_more_frames,21/21,21/21,비교 없음
+vlm_says_fp,14/21,21/21,비교 없음
