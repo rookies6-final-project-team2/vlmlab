@@ -24,6 +24,7 @@ python experiments/E1/run_e1.py --profile qwen3-vl-4b --tag r1
 - 데이터: CAUCAFall(쓰러짐), CAVIAR, MEVA 배회. 데이터셋별로 결과 폴더가 따로 생기고 합치지 않는다.
 - 프롬프트는 공용 기본(E0-1 기준선과 같음, 조정 전). `--window-sec 3`은 임시값. 순위는 잠정이다.
 - 결과: `experiments/E1/results/<시각>_e1-<프로필>-<데이터셋>-<tag>/`
+- `results/past-leak/`: 정답 누출 상태(프롬프트에 데이터셋 ID)의 12/28 결과. clip 수치는 쓰지 않는다.
 - 배관 점검만: `--mock`(결과로 쓰지 않음).
 
 ## 지표 (명세 8.1·8.4)
