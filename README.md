@@ -44,7 +44,7 @@ python -m vlm.server --port 8100 --path /vlm/judge --vlm-base http://127.0.0.1:8
 | E0-1 | `experiments/E0-1/` | 프롬프트 `mock-v0.4`로 조정용·평가용 재측정(쓰러짐, 각 1회). 배회는 조정용만. 추측 디코딩·출력 줄이기는 누출 수정 뒤 다시 재지 않음 | `experiments/E0-1/LOG.md` |
 | E1 | `experiments/E1/` | 모델 4개 조정용 재측정(`mock-v0.4`, 각 1회). Qwen3-VL 4B 잠정·Qwen3.5 4B 예비 권장, 확정 전 | `experiments/E1/LOG.md` |
 | E3 | `experiments/E3/` | T0~T3 튜닝용·평가용 실행. 채점은 AI 초안이며 사람 확인 전 | `experiments/E3/LOG.md` |
-| E2 | (`exp/E2`, PR #90) | 입력 형태 4종 조정용 1회. 채택 없음, 평가용 안 돌림 | `exp/E2` 브랜치 |
+| E2 | `experiments/E2/` | 입력 형태 4종 조정용 1회. 채택 없음, 평가용 안 돌림 | `experiments/E2/LOG.md` |
 | E5 | (`exp/E5`, draft PR #92) | 설계 초안과 러너, 실측 없음 | `exp/E5` 브랜치 |
 | E7 | (`exp/E7`, draft PR #68) | 러너 준비, 실측 없음 | `exp/E7` 브랜치 |
 | E0-2 | (폴더 없음) | 시작 전(엔진 연계) | - |
@@ -97,7 +97,7 @@ python -m vlm.server --port 8100 --path /vlm/judge --vlm-base http://127.0.0.1:8
 - [x] 3. 쓰러짐 영상으로 프롬프트 검증(실제 쓰러짐 vs 앉기·숙이기·스스로 눕기): E0-1.
 - [ ] 4. 평가 스크립트 신규: 라벨 CSV를 입력으로 오탐 제거율, VLM 미탐률, 쓰러짐 검증 정확도, is_person 정확도, 시각 오차(중앙값·최대), 순서 정답률, 스키마 준수율(재시도 전/후)을 이벤트 단위로 계산. 지금은 지연만 잰다.
 - [ ] 5. 실험 기록 메타데이터를 결과 JSON에 자동 기록(모델 이름·리비전 해시, 정밀도, 서빙 이미지 태그·옵션, 프롬프트 버전, 입력 구성, 데이터셋 버전, GPU, 로그 위치. 명세 8.6). 결과는 `experiments/<실험>/results/<날짜>_<run-id>/`에 실행 한 번당 폴더 하나로 추가만 하고(E4는 이행 전이라 `results/E4/`)(`experiments/README.md`), 영상·대용량 파일은 `.gitignore`. 지금은 E4 러너가 `meta.json`에 일부만 기록하고 모델 리비전·정밀도·서빙 태그는 비워 둔다.
-- [ ] 6. 시간 표기 T0~T3 프롬프트 변형(E3, 완료), 입력 형태 변형(E2, `exp/E2`에 있음), 프레임 수·해상도 옵션(E5, 남음).
+- [ ] 6. 시간 표기 T0~T3 프롬프트 변형(E3, 완료), 입력 형태 변형(E2, `experiments/E2/`), 프레임 수·해상도 옵션(E5, 남음).
 - [ ] 7. 부하 모드(E4)
   - [x] 카메라 1·2·4대 가정 동시 요청과 clip 처리 중 quick 몰림(워스트 케이스): `experiments/E4-1/e4_1_latency.py` (run01은 serial·concurrent)
   - [ ] `nvidia-smi` 피크 VRAM 로깅

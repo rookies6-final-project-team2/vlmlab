@@ -17,7 +17,7 @@ AIVIS(VLM 기반 무인 영상 관제) 중 VLM 파트의 실험·지연 측정�
 - `vlm/dataset.py`: 로컬 `datasets/`(git 제외, `docs/datasets.md`)의 영상·라벨을 읽는 입구: 폴더 훑기(`scan_sample`·`scan_sample2`), 근거 bbox·낙상 구간 해석, 프레임 추출, `judge`용 `make_frame_source`. 라벨 `frame_id`의 fps는 미정이라 `label_fps`를 호출하는 쪽이 넘긴다.
 - `vlm/bench.py`: 영상 여러 개 일괄, `--vary-frames`, full/slim 스키마 비교 (core를 import, `python -m vlm.bench`)
 - `experiments/E4-1/e4_1_latency.py`: E4-1 러너(serial·concurrent·split, 카메라 1·2·4대 워스트 케이스). 결과는 `experiments/E4-1/results/`, 기록은 `experiments/E4-1/LOG.md`, 서버·러너 사용법은 `experiments/E4-1/README.md`
-- `experiments/E1/`(모델 비교)·`experiments/E3/`(시간 표기): 각 `LOG.md`·`README.md`. E2·E5·E7은 `exp/*` 브랜치에 있다.
+- `experiments/E1/`(모델 비교)·`experiments/E2/`(입력 형태)·`experiments/E3/`(시간 표기): 각 `LOG.md`·`README.md`. E5·E7은 `exp/*` 브랜치에 있다.
 - `tests/`: 공통 코드 단위 테스트(네트워크·모델 없음). `python -m unittest discover -s tests -t .`
 - `experiments/E0-1/e0_1_runner.py`: E0-1 러너(Sample2·다각도 CCTV·공개 데이터의 bbox 입력, quick·clip 호출, 오탐 제거율·미탐률 집계). 5080 실측을 했다. 12/29 이전의 구간 판정 결과는 정답 누출 상태라 `results/past-leak/`에 있다(`experiments/E0-1/LOG.md`·`README.md`, 합격선 미정, mock 값은 가짜라 결과로 쓰면 안 됨). 옛 `experiments/E0/e0_dryrun.py`는 태그 `exp-E0-done`에 남아 있고 `main`에서는 E0-1로 옮겨졌다
 - 백엔드는 OpenAI 호환 `/chat/completions`. `vlm/core.py`의 `DEFAULT_MODEL`(`qwen3-vl:4b-instruct`)은 옛 Ollama 태그라서 vLLM 서버에 붙일 때는 `--model qwen3-vl-4b`를 반드시 명시한다(기본값을 바꾸면 Ollama `setup`·`run`이 깨져 그대로 둠). 5080 서버는 vLLM(`qwen3-vl-4b`, BF16)을 8000번으로 띄우고(정식 측정 기준은 Docker(rootless)+CDI. 12/09·12/10 podman 선행 측정은 12/14에 레포에서 제거했고 커밋 `2dab931`의 `results/E4/past/`에 있다), 이 PC에서는 SSH 터널 `-L 8000:127.0.0.1:8000`로 쓴다. 서버 기동·러너 사용법·컨테이너 이름 규칙은 `experiments/E4-1/README.md`, 서버 설정값(`--max-model-len`, `--gpu-memory-utilization` 등)은 스모크 값이며 채택값이 아니다(`experiments/E4-1/LOG.md`).
