@@ -49,6 +49,16 @@ python experiments/E3/e3_runner.py --run-id e3-mock01 --mock --split all --notat
 python experiments/E3/e3_runner.py --run-id e3-tune01 --split tune --model qwen3-vl-4b --base http://127.0.0.1:8000/v1 --notation T0,T1,T2 --gpu 0 --cauca-root D:/vlmlab_data/caucafall/extracted --gmncsa-root D:/vlmlab_data/hf/GMNCSA24-FO --yolo-model D:/vlmlab_data/models/yolo11n.pt
 ```
 - T3 스모크는 `--notation T3 --limit 1` 로 먼저 한다.
+- 채점은 AI 초안 후 사람 확인(DESIGN 11.7). 확인 전 수치는 "AI 초안 채점"으로 적는다.
+- 서버는 영상 입력을 켜서 띄운다(5080 UUID 만, `all` 금지. 나머지는 [E1 SERVER.md](../E1/SERVER.md) 와 같음):
+
+```
+~/bin/docker run -d --name vlm-e3-qwen3-vl-4b --device nvidia.com/gpu=<5080 UUID> --ipc=host -e HF_HUB_OFFLINE=1 -p 127.0.0.1:8000:8000 \
+  -v ~/vlm_e4/models/Qwen3-VL-4B-Instruct:/models/Qwen3-VL-4B-Instruct:ro \
+  vllm/vllm-openai@sha256:626d4b152473e627bf5e90e91e4e37a654e9e3701c27926e89acec55a6cc3c56 \
+  /models/Qwen3-VL-4B-Instruct --served-model-name qwen3-vl-4b --dtype bfloat16 \
+  --max-model-len 16384 --gpu-memory-utilization 0.90 --limit-mm-per-prompt '{"image":16,"video":1}'
+```
 - 평가용은 `--split eval` 로 **한 번만**. `--split all` 은 `--mock` 에서만 된다.
 - 실서버 실행은 사용자 승인 뒤에만, GPU 는 5080 하나만(`experiments/README.md`).
 
