@@ -1,0 +1,61 @@
+{
+ "tune_offsets": {
+  "from_last": 3.510170399944088,
+  "from_first": 2.0760625429553263
+ },
+ "events": [
+  {
+   "event_id": "CAUCAFall:Subject.1:Fall backwards",
+   "source": "CAUCAFall",
+   "split": "tune",
+   "clip_end": 6.25,
+   "first_frame": 0.0,
+   "last_frame": 6.0,
+   "clip_start": 0.0,
+   "fall_start": 2.9,
+   "fall_end": 6.3,
+   "end_valid": false,
+   "fall_step": 1,
+   "n_steps": 1,
+   "steps": [
+    "낙상"
+   ],
+   "frame_times": [
+    0.0,
+    1.0,
+    2.0,
+    3.0,
+    4.0,
+    5.0,
+    6.0
+   ]
+  },
+  {
+   "event_id": "GMNCSA24:01-2:fall",
+   "source": "GMNCSA24",
+   "split": "tune",
+   "clip_end": 6.368,
+   "first_frame": 0.0,
+   "last_frame": 6.0,
+   "clip_start": 0.0,
+   "fall_start": 1.408,
+   "fall_end": 5.999,
+   "end_valid": true,
+   "fall_step": 2,
+   "n_steps": 2,
+   "steps": [
+    "Standing",
+    "Falling (SW)"
+   ],
+   "frame_times": [
+    0.0,
+    1.0,
+    2.0,
+    3.0,
+    4.0,
+    5.0,
+    6.0
+   ]
+  }
+ ]
+}
