@@ -34,6 +34,7 @@ import argparse
 import base64
 import io
 import json
+import math
 import os
 import re
 import shutil
@@ -319,6 +320,14 @@ def _is_num01(x):
     return isinstance(x, (int, float)) and not isinstance(x, bool) and 0 <= x <= 1
 
 
+def _is_timeline_item(x):
+    """note(문자열)와 시각(t_sec 유한한 숫자, 또는 ts 정수)이 있는 객체."""
+    if not isinstance(x, dict) or not isinstance(x.get("note"), str):
+        return False
+    t = x.get("t_sec")
+    return type(x.get("ts")) is int or (isinstance(t, (int, float)) and not isinstance(t, bool) and math.isfinite(t))
+
+
 def validate_quick(j):
     if not isinstance(j, dict):
         return ["객체가 아님"]
@@ -347,6 +356,8 @@ def validate_clip(j):
         e.append("appearance(str|null)")
     if not _is_num01(j.get("confidence")):
         e.append("confidence(0~1)")
+    if isinstance(j.get("timeline"), list) and not all(_is_timeline_item(x) for x in j["timeline"]):
+        e.append("timeline([{t_sec, note}])")  # 항목이 틀리면 응답 조립(contract.timeline_to_ms)이 실패한다
     return e
 
 

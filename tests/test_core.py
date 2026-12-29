@@ -99,6 +99,13 @@ class Validators(unittest.TestCase):
         self.assertTrue(any("timeline" in e for e in errs) and any("action" in e for e in errs))
         self.assertTrue(core.validate_clip(dict(CLIP_OK, confidence=-0.1)))
 
+    def test_clip_timeline_items(self):
+        for bad in ([{"note": "n"}], [{"t_sec": 1.0}], [{"t_sec": "1.0", "note": "n"}], [{"t_sec": True, "note": "n"}],
+                    [{"t_sec": float("nan"), "note": "n"}], ["n"]):
+            self.assertIn("timeline([{t_sec, note}])", core.validate_clip(dict(CLIP_OK, timeline=bad)), bad)
+        for ok in ([], [{"t_sec": 0, "note": "n"}], [{"ts": 5000, "note": "n"}]):
+            self.assertEqual(core.validate_clip(dict(CLIP_OK, timeline=ok)), [], ok)
+
     def test_appearance(self):
         v = core.validate_appearance(["e1", "e2"])
         ok = {"targets": [{"event_id": "e1", "appearance": "a"}, {"event_id": "e2", "appearance": "b"}]}
