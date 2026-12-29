@@ -1,0 +1,1393 @@
+{
+ "tune_offsets": {
+  "from_last": 3.510170399944088,
+  "from_first": 2.0760625429553263
+ },
+ "events": [
+  {
+   "event_id": "CAUCAFall:Subject.5:Fall backwards",
+   "prompt_event_id": "758c6ec1-c59d-51e4-88ed-2749d0638e68",
+   "source": "CAUCAFall",
+   "split": "eval",
+   "clip_end": 6.247,
+   "first_frame": 0.0,
+   "last_frame": 6.0,
+   "clip_start": 0.0,
+   "fall_start": 2.4,
+   "fall_end": 10.75,
+   "end_valid": false,
+   "fall_step": 1,
+   "n_steps": 1,
+   "steps": [
+    "낙상"
+   ],
+   "frame_times": [
+    0.0,
+    1.0,
+    2.0,
+    3.0,
+    4.0,
+    5.0,
+    6.0
+   ]
+  },
+  {
+   "event_id": "CAUCAFall:Subject.5:Fall forward",
+   "prompt_event_id": "3c3de827-eae2-59f2-b8ba-a80be8f7d1c8",
+   "source": "CAUCAFall",
+   "split": "eval",
+   "clip_end": 9.818,
+   "first_frame": 0.0,
+   "last_frame": 9.0,
+   "clip_start": 0.0,
+   "fall_start": 2.9,
+   "fall_end": 10.05,
+   "end_valid": false,
+   "fall_step": 1,
+   "n_steps": 1,
+   "steps": [
+    "낙상"
+   ],
+   "frame_times": [
+    0.0,
+    1.0,
+    3.0,
+    4.0,
+    5.0,
+    6.0,
+    8.0,
+    9.0
+   ]
+  },
+  {
+   "event_id": "CAUCAFall:Subject.5:Fall left",
+   "prompt_event_id": "afa7c28c-6a81-5177-bf90-e2e2aca9997a",
+   "source": "CAUCAFall",
+   "split": "eval",
+   "clip_end": 12.35,
+   "first_frame": 0.152,
+   "last_frame": 12.152,
+   "clip_start": 0.152,
+   "fall_start": 3.8,
+   "fall_end": 12.4,
+   "end_valid": false,
+   "fall_step": 1,
+   "n_steps": 1,
+   "steps": [
+    "낙상"
+   ],
+   "frame_times": [
+    0.152,
+    2.152,
+    3.152,
+    5.152,
+    7.152,
+    9.152,
+    10.152,
+    12.152
+   ]
+  },
+  {
+   "event_id": "CAUCAFall:Subject.5:Fall right",
+   "prompt_event_id": "cbee8f61-9a6f-57ff-b420-5e003fde6006",
+   "source": "CAUCAFall",
+   "split": "eval",
+   "clip_end": 9.201,
+   "first_frame": 0.0,
+   "last_frame": 9.0,
+   "clip_start": 0.0,
+   "fall_start": 3.75,
+   "fall_end": 11.0,
+   "end_valid": false,
+   "fall_step": 1,
+   "n_steps": 1,
+   "steps": [
+    "낙상"
+   ],
+   "frame_times": [
+    0.0,
+    1.0,
+    3.0,
+    4.0,
+    5.0,
+    6.0,
+    8.0,
+    9.0
+   ]
+  },
+  {
+   "event_id": "CAUCAFall:Subject.5:Fall sitting",
+   "prompt_event_id": "17472bcf-538d-50aa-86c1-b6f3b49624e0",
+   "source": "CAUCAFall",
+   "split": "eval",
+   "clip_end": 6.465,
+   "first_frame": 0.0,
+   "last_frame": 6.0,
+   "clip_start": 0.0,
+   "fall_start": 3.45,
+   "fall_end": 11.5,
+   "end_valid": false,
+   "fall_step": 1,
+   "n_steps": 1,
+   "steps": [
+    "낙상"
+   ],
+   "frame_times": [
+    0.0,
+    1.0,
+    2.0,
+    3.0,
+    4.0,
+    5.0,
+    6.0
+   ]
+  },
+  {
+   "event_id": "CAUCAFall:Subject.7:Fall backwards",
+   "prompt_event_id": "e695a4eb-8698-57d9-8f3a-93e079b3ca47",
+   "source": "CAUCAFall",
+   "split": "eval",
+   "clip_end": 10.334,
+   "first_frame": 2.72,
+   "last_frame": 9.72,
+   "clip_start": 2.72,
+   "fall_start": 4.6,
+   "fall_end": 12.65,
+   "end_valid": false,
+   "fall_step": 1,
+   "n_steps": 1,
+   "steps": [
+    "낙상"
+   ],
+   "frame_times": [
+    2.72,
+    3.72,
+    4.72,
+    5.72,
+    6.72,
+    7.72,
+    8.72,
+    9.72
+   ]
+  },
+  {
+   "event_id": "CAUCAFall:Subject.7:Fall forward",
+   "prompt_event_id": "24508b3b-7218-5a2b-9274-f4f50cb1adbf",
+   "source": "CAUCAFall",
+   "split": "eval",
+   "clip_end": 6.797,
+   "first_frame": 0.0,
+   "last_frame": 6.0,
+   "clip_start": 0.0,
+   "fall_start": 2.15,
+   "fall_end": 8.15,
+   "end_valid": false,
+   "fall_step": 1,
+   "n_steps": 1,
+   "steps": [
+    "낙상"
+   ],
+   "frame_times": [
+    0.0,
+    1.0,
+    2.0,
+    3.0,
+    4.0,
+    5.0,
+    6.0
+   ]
+  },
+  {
+   "event_id": "CAUCAFall:Subject.7:Fall left",
+   "prompt_event_id": "bc4bc2e0-059c-5bcc-96db-3adfcf7cd656",
+   "source": "CAUCAFall",
+   "split": "eval",
+   "clip_end": 10.6,
+   "first_frame": 2.531,
+   "last_frame": 10.531,
+   "clip_start": 2.531,
+   "fall_start": 3.65,
+   "fall_end": 10.65,
+   "end_valid": false,
+   "fall_step": 1,
+   "n_steps": 1,
+   "steps": [
+    "낙상"
+   ],
+   "frame_times": [
+    2.531,
+    3.531,
+    4.531,
+    5.531,
+    7.531,
+    8.531,
+    9.531,
+    10.531
+   ]
+  },
+  {
+   "event_id": "CAUCAFall:Subject.7:Fall right",
+   "prompt_event_id": "ef5aa16d-cc00-5aca-8b5d-5aa305f1cca2",
+   "source": "CAUCAFall",
+   "split": "eval",
+   "clip_end": 6.504,
+   "first_frame": 0.0,
+   "last_frame": 6.0,
+   "clip_start": 0.0,
+   "fall_start": 2.3,
+   "fall_end": 8.35,
+   "end_valid": false,
+   "fall_step": 1,
+   "n_steps": 1,
+   "steps": [
+    "낙상"
+   ],
+   "frame_times": [
+    0.0,
+    1.0,
+    2.0,
+    3.0,
+    4.0,
+    5.0,
+    6.0
+   ]
+  },
+  {
+   "event_id": "CAUCAFall:Subject.7:Fall sitting",
+   "prompt_event_id": "5f492528-f51a-548a-ba83-81d342b0c61d",
+   "source": "CAUCAFall",
+   "split": "eval",
+   "clip_end": 5.639,
+   "first_frame": 0.0,
+   "last_frame": 5.0,
+   "clip_start": 0.0,
+   "fall_start": 2.35,
+   "fall_end": 10.4,
+   "end_valid": false,
+   "fall_step": 1,
+   "n_steps": 1,
+   "steps": [
+    "낙상"
+   ],
+   "frame_times": [
+    0.0,
+    1.0,
+    2.0,
+    3.0,
+    4.0,
+    5.0
+   ]
+  },
+  {
+   "event_id": "CAUCAFall:Subject.8:Fall backwards",
+   "prompt_event_id": "772d2c7b-1636-5de0-8762-2e681b376701",
+   "source": "CAUCAFall",
+   "split": "eval",
+   "clip_end": 7.621,
+   "first_frame": 0.811,
+   "last_frame": 6.811,
+   "clip_start": 0.811,
+   "fall_start": 3.2,
+   "fall_end": 10.65,
+   "end_valid": false,
+   "fall_step": 1,
+   "n_steps": 1,
+   "steps": [
+    "낙상"
+   ],
+   "frame_times": [
+    0.811,
+    1.811,
+    2.811,
+    3.811,
+    4.811,
+    5.811,
+    6.811
+   ]
+  },
+  {
+   "event_id": "CAUCAFall:Subject.8:Fall forward",
+   "prompt_event_id": "9a43e4f0-43b0-5249-86a3-23d573db6d33",
+   "source": "CAUCAFall",
+   "split": "eval",
+   "clip_end": 5.436,
+   "first_frame": 0.0,
+   "last_frame": 5.0,
+   "clip_start": 0.0,
+   "fall_start": 2.0,
+   "fall_end": 6.15,
+   "end_valid": false,
+   "fall_step": 1,
+   "n_steps": 1,
+   "steps": [
+    "낙상"
+   ],
+   "frame_times": [
+    0.0,
+    1.0,
+    2.0,
+    3.0,
+    4.0,
+    5.0
+   ]
+  },
+  {
+   "event_id": "CAUCAFall:Subject.8:Fall left",
+   "prompt_event_id": "6f859a04-b8bc-52a7-a70d-ab3f674f5a4e",
+   "source": "CAUCAFall",
+   "split": "eval",
+   "clip_end": 10.1,
+   "first_frame": 0.0,
+   "last_frame": 10.0,
+   "clip_start": 0.0,
+   "fall_start": 2.85,
+   "fall_end": 10.15,
+   "end_valid": false,
+   "fall_step": 1,
+   "n_steps": 1,
+   "steps": [
+    "낙상"
+   ],
+   "frame_times": [
+    0.0,
+    1.0,
+    3.0,
+    4.0,
+    6.0,
+    7.0,
+    9.0,
+    10.0
+   ]
+  },
+  {
+   "event_id": "CAUCAFall:Subject.8:Fall right",
+   "prompt_event_id": "eda7a96c-f4d8-5a9e-b802-f3dc1c16b3a9",
+   "source": "CAUCAFall",
+   "split": "eval",
+   "clip_end": 10.121,
+   "first_frame": 1.051,
+   "last_frame": 10.051,
+   "clip_start": 1.051,
+   "fall_start": 2.95,
+   "fall_end": 11.5,
+   "end_valid": false,
+   "fall_step": 1,
+   "n_steps": 1,
+   "steps": [
+    "낙상"
+   ],
+   "frame_times": [
+    1.051,
+    2.051,
+    4.051,
+    5.051,
+    6.051,
+    7.051,
+    9.051,
+    10.051
+   ]
+  },
+  {
+   "event_id": "CAUCAFall:Subject.8:Fall sitting",
+   "prompt_event_id": "9794fcc0-6147-53e8-af59-5b79e2e12f6d",
+   "source": "CAUCAFall",
+   "split": "eval",
+   "clip_end": 11.7,
+   "first_frame": 2.715,
+   "last_frame": 10.715,
+   "clip_start": 2.715,
+   "fall_start": 4.0,
+   "fall_end": 11.75,
+   "end_valid": false,
+   "fall_step": 1,
+   "n_steps": 1,
+   "steps": [
+    "낙상"
+   ],
+   "frame_times": [
+    2.715,
+    3.715,
+    4.715,
+    5.715,
+    7.715,
+    8.715,
+    9.715,
+    10.715
+   ]
+  },
+  {
+   "event_id": "CAUCAFall:Subject.9:Fall backwards",
+   "prompt_event_id": "daf46493-a5b9-534b-9fd1-0932d011bf57",
+   "source": "CAUCAFall",
+   "split": "eval",
+   "clip_end": 8.539,
+   "first_frame": 1.375,
+   "last_frame": 8.375,
+   "clip_start": 1.375,
+   "fall_start": 3.25,
+   "fall_end": 12.65,
+   "end_valid": false,
+   "fall_step": 1,
+   "n_steps": 1,
+   "steps": [
+    "낙상"
+   ],
+   "frame_times": [
+    1.375,
+    2.375,
+    3.375,
+    4.375,
+    5.375,
+    6.375,
+    7.375,
+    8.375
+   ]
+  },
+  {
+   "event_id": "CAUCAFall:Subject.9:Fall forward",
+   "prompt_event_id": "99171241-9783-56f3-8e5c-019f6be23e22",
+   "source": "CAUCAFall",
+   "split": "eval",
+   "clip_end": 7.4,
+   "first_frame": 0.0,
+   "last_frame": 7.0,
+   "clip_start": 0.0,
+   "fall_start": 2.8,
+   "fall_end": 5.15,
+   "end_valid": true,
+   "fall_step": 1,
+   "n_steps": 1,
+   "steps": [
+    "낙상"
+   ],
+   "frame_times": [
+    0.0,
+    1.0,
+    2.0,
+    3.0,
+    4.0,
+    5.0,
+    6.0,
+    7.0
+   ]
+  },
+  {
+   "event_id": "CAUCAFall:Subject.9:Fall left",
+   "prompt_event_id": "4ede9433-2b4c-57a4-a0c6-e241b68d9704",
+   "source": "CAUCAFall",
+   "split": "eval",
+   "clip_end": 9.494,
+   "first_frame": 0.444,
+   "last_frame": 9.444,
+   "clip_start": 0.444,
+   "fall_start": 2.75,
+   "fall_end": 10.4,
+   "end_valid": false,
+   "fall_step": 1,
+   "n_steps": 1,
+   "steps": [
+    "낙상"
+   ],
+   "frame_times": [
+    0.444,
+    1.444,
+    3.444,
+    4.444,
+    5.444,
+    6.444,
+    8.444,
+    9.444
+   ]
+  },
+  {
+   "event_id": "CAUCAFall:Subject.9:Fall right",
+   "prompt_event_id": "8a9590a6-105b-577d-8f4c-c1b66adf1e0c",
+   "source": "CAUCAFall",
+   "split": "eval",
+   "clip_end": 7.095,
+   "first_frame": 0.0,
+   "last_frame": 7.0,
+   "clip_start": 0.0,
+   "fall_start": 2.85,
+   "fall_end": 9.5,
+   "end_valid": false,
+   "fall_step": 1,
+   "n_steps": 1,
+   "steps": [
+    "낙상"
+   ],
+   "frame_times": [
+    0.0,
+    1.0,
+    2.0,
+    3.0,
+    4.0,
+    5.0,
+    6.0,
+    7.0
+   ]
+  },
+  {
+   "event_id": "CAUCAFall:Subject.9:Fall sitting",
+   "prompt_event_id": "4d79cbf5-030b-5aaf-b60c-3002b33c64eb",
+   "source": "CAUCAFall",
+   "split": "eval",
+   "clip_end": 10.8,
+   "first_frame": 2.157,
+   "last_frame": 10.157,
+   "clip_start": 2.157,
+   "fall_start": 4.45,
+   "fall_end": 10.85,
+   "end_valid": false,
+   "fall_step": 1,
+   "n_steps": 1,
+   "steps": [
+    "낙상"
+   ],
+   "frame_times": [
+    2.157,
+    3.157,
+    4.157,
+    5.157,
+    7.157,
+    8.157,
+    9.157,
+    10.157
+   ]
+  },
+  {
+   "event_id": "CAUCAFall:Subject.10:Fall backwards",
+   "prompt_event_id": "107f8701-357b-50bf-8794-4edb47f7730f",
+   "source": "CAUCAFall",
+   "split": "eval",
+   "clip_end": 10.928,
+   "first_frame": 0.553,
+   "last_frame": 10.553,
+   "clip_start": 0.553,
+   "fall_start": 3.9,
+   "fall_end": 13.75,
+   "end_valid": false,
+   "fall_step": 1,
+   "n_steps": 1,
+   "steps": [
+    "낙상"
+   ],
+   "frame_times": [
+    0.553,
+    1.553,
+    3.553,
+    4.553,
+    6.553,
+    7.553,
+    9.553,
+    10.553
+   ]
+  },
+  {
+   "event_id": "CAUCAFall:Subject.10:Fall forward",
+   "prompt_event_id": "76a4f889-9fda-5b7b-95d1-355b174b0c8a",
+   "source": "CAUCAFall",
+   "split": "eval",
+   "clip_end": 9.544,
+   "first_frame": 0.0,
+   "last_frame": 9.0,
+   "clip_start": 0.0,
+   "fall_start": 2.65,
+   "fall_end": 12.2,
+   "end_valid": false,
+   "fall_step": 1,
+   "n_steps": 1,
+   "steps": [
+    "낙상"
+   ],
+   "frame_times": [
+    0.0,
+    1.0,
+    3.0,
+    4.0,
+    5.0,
+    6.0,
+    8.0,
+    9.0
+   ]
+  },
+  {
+   "event_id": "CAUCAFall:Subject.10:Fall left",
+   "prompt_event_id": "426430c8-df40-550a-ade3-69d40f76b874",
+   "source": "CAUCAFall",
+   "split": "eval",
+   "clip_end": 7.894,
+   "first_frame": 1.203,
+   "last_frame": 7.203,
+   "clip_start": 1.203,
+   "fall_start": 2.5,
+   "fall_end": 10.65,
+   "end_valid": false,
+   "fall_step": 1,
+   "n_steps": 1,
+   "steps": [
+    "낙상"
+   ],
+   "frame_times": [
+    1.203,
+    2.203,
+    3.203,
+    4.203,
+    5.203,
+    6.203,
+    7.203
+   ]
+  },
+  {
+   "event_id": "CAUCAFall:Subject.10:Fall right",
+   "prompt_event_id": "32fbd63b-0178-57a7-bf1a-a4395d8bc770",
+   "source": "CAUCAFall",
+   "split": "eval",
+   "clip_end": 10.1,
+   "first_frame": 0.0,
+   "last_frame": 10.0,
+   "clip_start": 0.0,
+   "fall_start": 3.7,
+   "fall_end": 10.15,
+   "end_valid": false,
+   "fall_step": 1,
+   "n_steps": 1,
+   "steps": [
+    "낙상"
+   ],
+   "frame_times": [
+    0.0,
+    1.0,
+    3.0,
+    4.0,
+    6.0,
+    7.0,
+    9.0,
+    10.0
+   ]
+  },
+  {
+   "event_id": "CAUCAFall:Subject.10:Fall sitting",
+   "prompt_event_id": "e8ea737a-1ff0-5a93-a661-87f55cdb61d2",
+   "source": "CAUCAFall",
+   "split": "eval",
+   "clip_end": 8.458,
+   "first_frame": 2.476,
+   "last_frame": 7.476,
+   "clip_start": 2.476,
+   "fall_start": 3.8,
+   "fall_end": 14.45,
+   "end_valid": false,
+   "fall_step": 1,
+   "n_steps": 1,
+   "steps": [
+    "낙상"
+   ],
+   "frame_times": [
+    2.476,
+    3.476,
+    4.476,
+    5.476,
+    6.476,
+    7.476
+   ]
+  },
+  {
+   "event_id": "GMNCSA24:14-2:fall",
+   "prompt_event_id": "49b3752e-912d-515d-a554-858e21e92db2",
+   "source": "GMNCSA24",
+   "split": "eval",
+   "clip_end": 7.859,
+   "first_frame": 0.0,
+   "last_frame": 7.0,
+   "clip_start": 0.0,
+   "fall_start": 3.4,
+   "fall_end": 11.001,
+   "end_valid": false,
+   "fall_step": 2,
+   "n_steps": 2,
+   "steps": [
+    "Standing",
+    "Falling (BW)"
+   ],
+   "frame_times": [
+    0.0,
+    1.0,
+    2.0,
+    3.0,
+    4.0,
+    5.0,
+    6.0,
+    7.0
+   ]
+  },
+  {
+   "event_id": "GMNCSA24:14-4:fall",
+   "prompt_event_id": "1c999961-398c-5bc2-83f2-0abd5c53bfa9",
+   "source": "GMNCSA24",
+   "split": "eval",
+   "clip_end": 11.322,
+   "first_frame": 0.107,
+   "last_frame": 11.107,
+   "clip_start": 0.107,
+   "fall_start": 8.081,
+   "fall_end": 12.004,
+   "end_valid": false,
+   "fall_step": 3,
+   "n_steps": 3,
+   "steps": [
+    "Walking",
+    "Standing",
+    "Falling (BW)"
+   ],
+   "frame_times": [
+    0.107,
+    2.107,
+    3.107,
+    5.107,
+    6.107,
+    8.107,
+    9.107,
+    11.107
+   ]
+  },
+  {
+   "event_id": "GMNCSA24:14-6:fall",
+   "prompt_event_id": "cef8a075-c1e6-5329-82ae-3fe0831f5a58",
+   "source": "GMNCSA24",
+   "split": "eval",
+   "clip_end": 5.25,
+   "first_frame": 0.0,
+   "last_frame": 5.0,
+   "clip_start": 0.0,
+   "fall_start": 0.802,
+   "fall_end": 5.016,
+   "end_valid": true,
+   "fall_step": 2,
+   "n_steps": 2,
+   "steps": [
+    "Sitting",
+    "Falling (SW)"
+   ],
+   "frame_times": [
+    0.0,
+    1.0,
+    2.0,
+    3.0,
+    4.0,
+    5.0
+   ]
+  },
+  {
+   "event_id": "GMNCSA24:14-8:fall",
+   "prompt_event_id": "70748c0b-c288-5b90-8875-d7e7c04bd9ae",
+   "source": "GMNCSA24",
+   "split": "eval",
+   "clip_end": 5.609,
+   "first_frame": 0.0,
+   "last_frame": 5.0,
+   "clip_start": 0.0,
+   "fall_start": 0.303,
+   "fall_end": 4.989,
+   "end_valid": true,
+   "fall_step": 2,
+   "n_steps": 2,
+   "steps": [
+    "Standing",
+    "Falling (BW)"
+   ],
+   "frame_times": [
+    0.0,
+    1.0,
+    2.0,
+    3.0,
+    4.0,
+    5.0
+   ]
+  },
+  {
+   "event_id": "GMNCSA24:15-2:fall",
+   "prompt_event_id": "add7bd2f-2868-57f7-b7fe-d9cbce038ea4",
+   "source": "GMNCSA24",
+   "split": "eval",
+   "clip_end": 11.665,
+   "first_frame": 5.069,
+   "last_frame": 11.069,
+   "clip_start": 5.069,
+   "fall_start": 7.676,
+   "fall_end": 10.995,
+   "end_valid": true,
+   "fall_step": 2,
+   "n_steps": 2,
+   "steps": [
+    "Sitting",
+    "Falling (SW)"
+   ],
+   "frame_times": [
+    5.069,
+    6.069,
+    7.069,
+    8.069,
+    9.069,
+    10.069,
+    11.069
+   ]
+  },
+  {
+   "event_id": "GMNCSA24:15-4:fall",
+   "prompt_event_id": "c76e06cd-c62e-58fa-be05-c2361661d59e",
+   "source": "GMNCSA24",
+   "split": "eval",
+   "clip_end": 5.116,
+   "first_frame": 0.0,
+   "last_frame": 5.0,
+   "clip_start": 0.0,
+   "fall_start": 1.861,
+   "fall_end": 4.985,
+   "end_valid": true,
+   "fall_step": 2,
+   "n_steps": 2,
+   "steps": [
+    "Standing",
+    "Falling (BW)"
+   ],
+   "frame_times": [
+    0.0,
+    1.0,
+    2.0,
+    3.0,
+    4.0,
+    5.0
+   ]
+  },
+  {
+   "event_id": "GMNCSA24:15-8:fall",
+   "prompt_event_id": "b830eab1-00e3-5c23-ab47-19bc8551e707",
+   "source": "GMNCSA24",
+   "split": "eval",
+   "clip_end": 6.002,
+   "first_frame": 0.305,
+   "last_frame": 5.305,
+   "clip_start": 0.305,
+   "fall_start": 1.787,
+   "fall_end": 6.002,
+   "end_valid": false,
+   "fall_step": 2,
+   "n_steps": 2,
+   "steps": [
+    "Sitting",
+    "Falling (SW)"
+   ],
+   "frame_times": [
+    0.305,
+    1.305,
+    2.305,
+    3.305,
+    4.305,
+    5.305
+   ]
+  },
+  {
+   "event_id": "GMNCSA24:16-2:fall",
+   "prompt_event_id": "319ecb9f-890d-56aa-8b0c-1fdbe05ee7de",
+   "source": "GMNCSA24",
+   "split": "eval",
+   "clip_end": 4.017,
+   "first_frame": 0.0,
+   "last_frame": 4.0,
+   "clip_start": 0.0,
+   "fall_start": 0.803,
+   "fall_end": 3.984,
+   "end_valid": false,
+   "fall_step": 2,
+   "n_steps": 2,
+   "steps": [
+    "Walking",
+    "Falling (FW)"
+   ],
+   "frame_times": [
+    0.0,
+    1.0,
+    2.0,
+    3.0,
+    4.0
+   ]
+  },
+  {
+   "event_id": "GMNCSA24:16-4:fall",
+   "prompt_event_id": "b26cf5cf-ad94-58b9-a36a-5977f337c238",
+   "source": "GMNCSA24",
+   "split": "eval",
+   "clip_end": 6.08,
+   "first_frame": 0.0,
+   "last_frame": 6.0,
+   "clip_start": 0.0,
+   "fall_start": 1.804,
+   "fall_end": 6.08,
+   "end_valid": false,
+   "fall_step": 2,
+   "n_steps": 2,
+   "steps": [
+    "Walking",
+    "Falling (SW)"
+   ],
+   "frame_times": [
+    0.0,
+    1.0,
+    2.0,
+    3.0,
+    4.0,
+    5.0,
+    6.0
+   ]
+  },
+  {
+   "event_id": "GMNCSA24:16-6:fall",
+   "prompt_event_id": "b3eae8fe-0adb-58cb-9d04-303087f7471e",
+   "source": "GMNCSA24",
+   "split": "eval",
+   "clip_end": 7.106,
+   "first_frame": 1.545,
+   "last_frame": 6.545,
+   "clip_start": 1.545,
+   "fall_start": 3.184,
+   "fall_end": 7.005,
+   "end_valid": false,
+   "fall_step": 2,
+   "n_steps": 2,
+   "steps": [
+    "Walking",
+    "Falling (FW)"
+   ],
+   "frame_times": [
+    1.545,
+    2.545,
+    3.545,
+    4.545,
+    5.545,
+    6.545
+   ]
+  },
+  {
+   "event_id": "GMNCSA24:16-8:fall",
+   "prompt_event_id": "b45b9407-69c7-5ca6-812d-081e82862cf8",
+   "source": "GMNCSA24",
+   "split": "eval",
+   "clip_end": 6.097,
+   "first_frame": 0.0,
+   "last_frame": 6.0,
+   "clip_start": 0.0,
+   "fall_start": 2.796,
+   "fall_end": 5.996,
+   "end_valid": false,
+   "fall_step": 2,
+   "n_steps": 2,
+   "steps": [
+    "Sitting",
+    "Falling (SW)"
+   ],
+   "frame_times": [
+    0.0,
+    1.0,
+    2.0,
+    3.0,
+    4.0,
+    5.0,
+    6.0
+   ]
+  },
+  {
+   "event_id": "GMNCSA24:17-2:fall",
+   "prompt_event_id": "4746df8d-aa81-5a37-bb47-0672f1892402",
+   "source": "GMNCSA24",
+   "split": "eval",
+   "clip_end": 6.497,
+   "first_frame": 0.0,
+   "last_frame": 6.0,
+   "clip_start": 0.0,
+   "fall_start": 2.478,
+   "fall_end": 5.995,
+   "end_valid": true,
+   "fall_step": 2,
+   "n_steps": 2,
+   "steps": [
+    "Walking",
+    "Falling (FW)"
+   ],
+   "frame_times": [
+    0.0,
+    1.0,
+    2.0,
+    3.0,
+    4.0,
+    5.0,
+    6.0
+   ]
+  },
+  {
+   "event_id": "GMNCSA24:17-4:fall",
+   "prompt_event_id": "762decd8-68e5-5e4a-98f1-d79e0d33e3d8",
+   "source": "GMNCSA24",
+   "split": "eval",
+   "clip_end": 8.513,
+   "first_frame": 0.0,
+   "last_frame": 8.0,
+   "clip_start": 0.0,
+   "fall_start": 1.397,
+   "fall_end": 7.981,
+   "end_valid": true,
+   "fall_step": 3,
+   "n_steps": 3,
+   "steps": [
+    "Reading",
+    "Sitting",
+    "Falling (BW)"
+   ],
+   "frame_times": [
+    0.0,
+    1.0,
+    2.0,
+    3.0,
+    5.0,
+    6.0,
+    7.0,
+    8.0
+   ]
+  },
+  {
+   "event_id": "GMNCSA24:17-6:fall",
+   "prompt_event_id": "00091bfd-bcbd-51bc-b820-e77ad97bffd2",
+   "source": "GMNCSA24",
+   "split": "eval",
+   "clip_end": 6.929,
+   "first_frame": 0.0,
+   "last_frame": 6.0,
+   "clip_start": 0.0,
+   "fall_start": 2.778,
+   "fall_end": 5.992,
+   "end_valid": true,
+   "fall_step": 2,
+   "n_steps": 2,
+   "steps": [
+    "Sitting",
+    "Falling (SW)"
+   ],
+   "frame_times": [
+    0.0,
+    1.0,
+    2.0,
+    3.0,
+    4.0,
+    5.0,
+    6.0
+   ]
+  },
+  {
+   "event_id": "GMNCSA24:18-4:fall",
+   "prompt_event_id": "ec1e0ec4-f007-5ce1-9d98-18f722fa74ef",
+   "source": "GMNCSA24",
+   "split": "eval",
+   "clip_end": 7.292,
+   "first_frame": 0.93,
+   "last_frame": 6.93,
+   "clip_start": 0.93,
+   "fall_start": 4.202,
+   "fall_end": 11.006,
+   "end_valid": false,
+   "fall_step": 2,
+   "n_steps": 2,
+   "steps": [
+    "Sitting",
+    "Falling (SW)"
+   ],
+   "frame_times": [
+    0.93,
+    1.93,
+    2.93,
+    3.93,
+    4.93,
+    5.93,
+    6.93
+   ]
+  },
+  {
+   "event_id": "GMNCSA24:19-2:fall",
+   "prompt_event_id": "1e6bb1eb-8ace-5823-8f2f-fb7a63cde3e2",
+   "source": "GMNCSA24",
+   "split": "eval",
+   "clip_end": 13.828,
+   "first_frame": 2.2,
+   "last_frame": 13.2,
+   "clip_start": 2.2,
+   "fall_start": 8.18,
+   "fall_end": 14.985,
+   "end_valid": false,
+   "fall_step": 2,
+   "n_steps": 2,
+   "steps": [
+    "Standing",
+    "Falling (FW)"
+   ],
+   "frame_times": [
+    2.2,
+    4.2,
+    5.2,
+    7.2,
+    8.2,
+    10.2,
+    11.2,
+    13.2
+   ]
+  },
+  {
+   "event_id": "GMNCSA24:19-4:fall",
+   "prompt_event_id": "a72579cf-f6de-5f5b-bfbf-423e7462cfca",
+   "source": "GMNCSA24",
+   "split": "eval",
+   "clip_end": 5.714,
+   "first_frame": 0.0,
+   "last_frame": 5.0,
+   "clip_start": 0.0,
+   "fall_start": 1.993,
+   "fall_end": 4.983,
+   "end_valid": true,
+   "fall_step": 2,
+   "n_steps": 2,
+   "steps": [
+    "Standing",
+    "Falling (BW)"
+   ],
+   "frame_times": [
+    0.0,
+    1.0,
+    2.0,
+    3.0,
+    4.0,
+    5.0
+   ]
+  },
+  {
+   "event_id": "GMNCSA24:20-2:fall",
+   "prompt_event_id": "40c5dbc9-53e4-5155-967d-4b996e4e62e1",
+   "source": "GMNCSA24",
+   "split": "eval",
+   "clip_end": 11.458,
+   "first_frame": 1.538,
+   "last_frame": 10.538,
+   "clip_start": 1.538,
+   "fall_start": 7.873,
+   "fall_end": 10.989,
+   "end_valid": true,
+   "fall_step": 3,
+   "n_steps": 3,
+   "steps": [
+    "Standing",
+    "Eating",
+    "Falling (FW)"
+   ],
+   "frame_times": [
+    1.538,
+    2.538,
+    4.538,
+    5.538,
+    6.538,
+    7.538,
+    9.538,
+    10.538
+   ]
+  },
+  {
+   "event_id": "GMNCSA24:20-4:fall",
+   "prompt_event_id": "ac9eac9b-b67a-5181-b09e-8664873a48ae",
+   "source": "GMNCSA24",
+   "split": "eval",
+   "clip_end": 5.263,
+   "first_frame": 0.497,
+   "last_frame": 4.497,
+   "clip_start": 0.497,
+   "fall_start": 2.258,
+   "fall_end": 5.976,
+   "end_valid": false,
+   "fall_step": 2,
+   "n_steps": 2,
+   "steps": [
+    "Walking",
+    "Falling (FW)"
+   ],
+   "frame_times": [
+    0.497,
+    1.497,
+    2.497,
+    3.497,
+    4.497
+   ]
+  },
+  {
+   "event_id": "GMNCSA24:21-2:fall",
+   "prompt_event_id": "7bdad655-08de-55d4-9482-cf4199ae241c",
+   "source": "GMNCSA24",
+   "split": "eval",
+   "clip_end": 9.49,
+   "first_frame": 4.312,
+   "last_frame": 9.312,
+   "clip_start": 4.312,
+   "fall_start": 6.17,
+   "fall_end": 8.987,
+   "end_valid": true,
+   "fall_step": 3,
+   "n_steps": 3,
+   "steps": [
+    "Standing",
+    "Walking",
+    "Falling (SW)"
+   ],
+   "frame_times": [
+    4.312,
+    5.312,
+    6.312,
+    7.312,
+    8.312,
+    9.312
+   ]
+  },
+  {
+   "event_id": "GMNCSA24:21-4:fall",
+   "prompt_event_id": "1d2cf0a8-da7a-53f3-bbe8-fddd769fdad5",
+   "source": "GMNCSA24",
+   "split": "eval",
+   "clip_end": 9.17,
+   "first_frame": 3.433,
+   "last_frame": 8.433,
+   "clip_start": 3.433,
+   "fall_start": 5.388,
+   "fall_end": 9.002,
+   "end_valid": true,
+   "fall_step": 2,
+   "n_steps": 2,
+   "steps": [
+    "Standing",
+    "Falling (SW)"
+   ],
+   "frame_times": [
+    3.433,
+    4.433,
+    5.433,
+    6.433,
+    7.433,
+    8.433
+   ]
+  },
+  {
+   "event_id": "GMNCSA24:22-2:fall",
+   "prompt_event_id": "e2478098-cfd8-5264-90e4-35a9254eaa67",
+   "source": "GMNCSA24",
+   "split": "eval",
+   "clip_end": 5.201,
+   "first_frame": 0.0,
+   "last_frame": 5.0,
+   "clip_start": 0.0,
+   "fall_start": 1.275,
+   "fall_end": 5.0,
+   "end_valid": true,
+   "fall_step": 2,
+   "n_steps": 2,
+   "steps": [
+    "Walking",
+    "Falling (FW)"
+   ],
+   "frame_times": [
+    0.0,
+    1.0,
+    2.0,
+    3.0,
+    4.0,
+    5.0
+   ]
+  },
+  {
+   "event_id": "GMNCSA24:23-2:fall",
+   "prompt_event_id": "c0b67f23-78ed-5fe3-9975-20e1d5cf9984",
+   "source": "GMNCSA24",
+   "split": "eval",
+   "clip_end": 7.538,
+   "first_frame": 2.233,
+   "last_frame": 7.233,
+   "clip_start": 2.233,
+   "fall_start": 3.585,
+   "fall_end": 7.002,
+   "end_valid": true,
+   "fall_step": 2,
+   "n_steps": 2,
+   "steps": [
+    "Standing",
+    "Falling (SW)"
+   ],
+   "frame_times": [
+    2.233,
+    3.233,
+    4.233,
+    5.233,
+    6.233,
+    7.233
+   ]
+  },
+  {
+   "event_id": "GMNCSA24:24:fall",
+   "prompt_event_id": "d3f58606-4392-544e-89f1-07c58e101a27",
+   "source": "GMNCSA24",
+   "split": "eval",
+   "clip_end": 7.137,
+   "first_frame": 0.0,
+   "last_frame": 7.0,
+   "clip_start": 0.0,
+   "fall_start": 3.284,
+   "fall_end": 6.4,
+   "end_valid": true,
+   "fall_step": 3,
+   "n_steps": 3,
+   "steps": [
+    "Sitting",
+    "Standing",
+    "Falling (SW)"
+   ],
+   "frame_times": [
+    0.0,
+    1.0,
+    2.0,
+    3.0,
+    4.0,
+    5.0,
+    6.0,
+    7.0
+   ]
+  },
+  {
+   "event_id": "GMNCSA24:25:fall",
+   "prompt_event_id": "74b5883f-6adb-5a49-87e3-a58196664612",
+   "source": "GMNCSA24",
+   "split": "eval",
+   "clip_end": 6.755,
+   "first_frame": 0.0,
+   "last_frame": 6.0,
+   "clip_start": 0.0,
+   "fall_start": 2.979,
+   "fall_end": 6.997,
+   "end_valid": false,
+   "fall_step": 2,
+   "n_steps": 2,
+   "steps": [
+    "Standing",
+    "Falling (BW)"
+   ],
+   "frame_times": [
+    0.0,
+    1.0,
+    2.0,
+    3.0,
+    4.0,
+    5.0,
+    6.0
+   ]
+  }
+ ]
+}

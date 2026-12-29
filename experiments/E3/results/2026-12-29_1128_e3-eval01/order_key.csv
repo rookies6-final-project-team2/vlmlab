@@ -1,0 +1,201 @@
+﻿review_id,event_id,notation,rep
+R0001,GMNCSA24:16-2:fall,T3,1
+R0002,GMNCSA24:21-4:fall,T1,1
+R0003,CAUCAFall:Subject.7:Fall backwards,T2,1
+R0004,GMNCSA24:20-4:fall,T0,1
+R0005,GMNCSA24:17-2:fall,T0,1
+R0006,CAUCAFall:Subject.10:Fall right,T0,1
+R0007,CAUCAFall:Subject.10:Fall sitting,T1,1
+R0008,GMNCSA24:22-2:fall,T3,1
+R0009,CAUCAFall:Subject.8:Fall sitting,T2,1
+R0010,CAUCAFall:Subject.10:Fall right,T1,1
+R0011,CAUCAFall:Subject.5:Fall forward,T2,1
+R0012,CAUCAFall:Subject.9:Fall left,T2,1
+R0013,GMNCSA24:14-4:fall,T2,1
+R0014,CAUCAFall:Subject.9:Fall left,T0,1
+R0015,GMNCSA24:17-6:fall,T1,1
+R0016,GMNCSA24:20-2:fall,T0,1
+R0017,GMNCSA24:21-2:fall,T3,1
+R0018,GMNCSA24:25:fall,T3,1
+R0019,CAUCAFall:Subject.7:Fall left,T1,1
+R0020,CAUCAFall:Subject.8:Fall forward,T2,1
+R0021,CAUCAFall:Subject.5:Fall left,T1,1
+R0022,GMNCSA24:16-8:fall,T2,1
+R0023,GMNCSA24:16-4:fall,T2,1
+R0024,CAUCAFall:Subject.10:Fall left,T0,1
+R0025,GMNCSA24:24:fall,T1,1
+R0026,GMNCSA24:14-6:fall,T2,1
+R0027,CAUCAFall:Subject.7:Fall forward,T2,1
+R0028,CAUCAFall:Subject.7:Fall right,T0,1
+R0029,GMNCSA24:15-2:fall,T1,1
+R0030,GMNCSA24:14-8:fall,T0,1
+R0031,CAUCAFall:Subject.5:Fall sitting,T1,1
+R0032,CAUCAFall:Subject.7:Fall sitting,T3,1
+R0033,GMNCSA24:19-4:fall,T2,1
+R0034,CAUCAFall:Subject.5:Fall right,T1,1
+R0035,CAUCAFall:Subject.10:Fall right,T2,1
+R0036,GMNCSA24:16-6:fall,T2,1
+R0037,GMNCSA24:14-6:fall,T1,1
+R0038,GMNCSA24:17-2:fall,T3,1
+R0039,CAUCAFall:Subject.8:Fall left,T3,1
+R0040,GMNCSA24:14-2:fall,T1,1
+R0041,CAUCAFall:Subject.8:Fall sitting,T3,1
+R0042,GMNCSA24:23-2:fall,T0,1
+R0043,GMNCSA24:15-2:fall,T0,1
+R0044,CAUCAFall:Subject.5:Fall forward,T1,1
+R0045,GMNCSA24:20-2:fall,T2,1
+R0046,CAUCAFall:Subject.10:Fall sitting,T3,1
+R0047,GMNCSA24:14-2:fall,T0,1
+R0048,GMNCSA24:19-4:fall,T3,1
+R0049,GMNCSA24:21-4:fall,T0,1
+R0050,GMNCSA24:17-2:fall,T2,1
+R0051,CAUCAFall:Subject.9:Fall forward,T1,1
+R0052,CAUCAFall:Subject.5:Fall backwards,T1,1
+R0053,GMNCSA24:14-4:fall,T0,1
+R0054,CAUCAFall:Subject.8:Fall backwards,T3,1
+R0055,CAUCAFall:Subject.7:Fall sitting,T2,1
+R0056,GMNCSA24:22-2:fall,T0,1
+R0057,GMNCSA24:15-4:fall,T3,1
+R0058,GMNCSA24:20-2:fall,T3,1
+R0059,GMNCSA24:16-6:fall,T1,1
+R0060,GMNCSA24:19-2:fall,T2,1
+R0061,CAUCAFall:Subject.9:Fall left,T3,1
+R0062,CAUCAFall:Subject.8:Fall forward,T0,1
+R0063,CAUCAFall:Subject.10:Fall right,T3,1
+R0064,GMNCSA24:20-4:fall,T2,1
+R0065,CAUCAFall:Subject.5:Fall right,T0,1
+R0066,CAUCAFall:Subject.5:Fall forward,T3,1
+R0067,CAUCAFall:Subject.8:Fall right,T2,1
+R0068,GMNCSA24:17-6:fall,T0,1
+R0069,CAUCAFall:Subject.7:Fall backwards,T1,1
+R0070,CAUCAFall:Subject.8:Fall forward,T3,1
+R0071,CAUCAFall:Subject.7:Fall left,T0,1
+R0072,GMNCSA24:21-2:fall,T0,1
+R0073,CAUCAFall:Subject.7:Fall right,T2,1
+R0074,CAUCAFall:Subject.5:Fall backwards,T2,1
+R0075,GMNCSA24:16-4:fall,T0,1
+R0076,GMNCSA24:15-2:fall,T2,1
+R0077,CAUCAFall:Subject.8:Fall backwards,T2,1
+R0078,GMNCSA24:23-2:fall,T1,1
+R0079,GMNCSA24:17-4:fall,T2,1
+R0080,CAUCAFall:Subject.5:Fall right,T2,1
+R0081,GMNCSA24:19-4:fall,T1,1
+R0082,CAUCAFall:Subject.8:Fall backwards,T1,1
+R0083,GMNCSA24:24:fall,T0,1
+R0084,CAUCAFall:Subject.8:Fall forward,T1,1
+R0085,CAUCAFall:Subject.10:Fall backwards,T2,1
+R0086,GMNCSA24:16-2:fall,T0,1
+R0087,CAUCAFall:Subject.9:Fall backwards,T3,1
+R0088,CAUCAFall:Subject.8:Fall sitting,T1,1
+R0089,GMNCSA24:25:fall,T1,1
+R0090,GMNCSA24:19-2:fall,T0,1
+R0091,CAUCAFall:Subject.8:Fall right,T1,1
+R0092,CAUCAFall:Subject.9:Fall right,T3,1
+R0093,GMNCSA24:14-6:fall,T0,1
+R0094,GMNCSA24:16-4:fall,T3,1
+R0095,GMNCSA24:15-4:fall,T1,1
+R0096,GMNCSA24:18-4:fall,T3,1
+R0097,GMNCSA24:21-4:fall,T3,1
+R0098,CAUCAFall:Subject.9:Fall forward,T3,1
+R0099,GMNCSA24:20-2:fall,T1,1
+R0100,CAUCAFall:Subject.8:Fall left,T2,1
+R0101,CAUCAFall:Subject.10:Fall forward,T3,1
+R0102,CAUCAFall:Subject.9:Fall left,T1,1
+R0103,CAUCAFall:Subject.10:Fall left,T1,1
+R0104,GMNCSA24:25:fall,T0,1
+R0105,GMNCSA24:14-8:fall,T3,1
+R0106,CAUCAFall:Subject.5:Fall sitting,T3,1
+R0107,GMNCSA24:17-4:fall,T0,1
+R0108,CAUCAFall:Subject.10:Fall sitting,T0,1
+R0109,CAUCAFall:Subject.10:Fall forward,T2,1
+R0110,CAUCAFall:Subject.5:Fall left,T3,1
+R0111,CAUCAFall:Subject.5:Fall left,T0,1
+R0112,CAUCAFall:Subject.9:Fall backwards,T0,1
+R0113,CAUCAFall:Subject.7:Fall right,T1,1
+R0114,GMNCSA24:20-4:fall,T1,1
+R0115,CAUCAFall:Subject.9:Fall sitting,T2,1
+R0116,CAUCAFall:Subject.5:Fall forward,T0,1
+R0117,GMNCSA24:15-2:fall,T3,1
+R0118,GMNCSA24:14-4:fall,T1,1
+R0119,GMNCSA24:21-4:fall,T2,1
+R0120,GMNCSA24:15-8:fall,T3,1
+R0121,GMNCSA24:21-2:fall,T1,1
+R0122,CAUCAFall:Subject.7:Fall left,T2,1
+R0123,GMNCSA24:22-2:fall,T2,1
+R0124,CAUCAFall:Subject.8:Fall backwards,T0,1
+R0125,CAUCAFall:Subject.8:Fall left,T1,1
+R0126,GMNCSA24:21-2:fall,T2,1
+R0127,CAUCAFall:Subject.9:Fall sitting,T0,1
+R0128,GMNCSA24:18-4:fall,T1,1
+R0129,GMNCSA24:19-2:fall,T1,1
+R0130,CAUCAFall:Subject.9:Fall right,T1,1
+R0131,GMNCSA24:19-4:fall,T0,1
+R0132,GMNCSA24:17-4:fall,T3,1
+R0133,CAUCAFall:Subject.7:Fall left,T3,1
+R0134,CAUCAFall:Subject.9:Fall right,T2,1
+R0135,GMNCSA24:23-2:fall,T3,1
+R0136,CAUCAFall:Subject.7:Fall forward,T3,1
+R0137,GMNCSA24:15-8:fall,T1,1
+R0138,GMNCSA24:25:fall,T2,1
+R0139,CAUCAFall:Subject.10:Fall backwards,T1,1
+R0140,CAUCAFall:Subject.7:Fall backwards,T0,1
+R0141,GMNCSA24:17-6:fall,T3,1
+R0142,GMNCSA24:14-8:fall,T2,1
+R0143,GMNCSA24:16-6:fall,T3,1
+R0144,CAUCAFall:Subject.7:Fall sitting,T0,1
+R0145,CAUCAFall:Subject.9:Fall backwards,T1,1
+R0146,CAUCAFall:Subject.8:Fall sitting,T0,1
+R0147,GMNCSA24:17-2:fall,T1,1
+R0148,CAUCAFall:Subject.8:Fall left,T0,1
+R0149,CAUCAFall:Subject.5:Fall sitting,T0,1
+R0150,CAUCAFall:Subject.10:Fall backwards,T3,1
+R0151,CAUCAFall:Subject.9:Fall backwards,T2,1
+R0152,CAUCAFall:Subject.10:Fall forward,T1,1
+R0153,GMNCSA24:15-8:fall,T2,1
+R0154,CAUCAFall:Subject.5:Fall backwards,T0,1
+R0155,GMNCSA24:14-2:fall,T2,1
+R0156,CAUCAFall:Subject.7:Fall backwards,T3,1
+R0157,CAUCAFall:Subject.5:Fall backwards,T3,1
+R0158,GMNCSA24:16-8:fall,T0,1
+R0159,CAUCAFall:Subject.5:Fall right,T3,1
+R0160,GMNCSA24:24:fall,T3,1
+R0161,GMNCSA24:16-4:fall,T1,1
+R0162,GMNCSA24:14-8:fall,T1,1
+R0163,GMNCSA24:23-2:fall,T2,1
+R0164,GMNCSA24:16-8:fall,T1,1
+R0165,CAUCAFall:Subject.8:Fall right,T0,1
+R0166,GMNCSA24:19-2:fall,T3,1
+R0167,GMNCSA24:18-4:fall,T0,1
+R0168,CAUCAFall:Subject.10:Fall backwards,T0,1
+R0169,GMNCSA24:14-6:fall,T3,1
+R0170,CAUCAFall:Subject.10:Fall left,T2,1
+R0171,GMNCSA24:20-4:fall,T3,1
+R0172,GMNCSA24:16-8:fall,T3,1
+R0173,GMNCSA24:15-4:fall,T0,1
+R0174,CAUCAFall:Subject.10:Fall forward,T0,1
+R0175,CAUCAFall:Subject.5:Fall sitting,T2,1
+R0176,CAUCAFall:Subject.7:Fall forward,T1,1
+R0177,CAUCAFall:Subject.9:Fall sitting,T3,1
+R0178,CAUCAFall:Subject.7:Fall sitting,T1,1
+R0179,GMNCSA24:17-6:fall,T2,1
+R0180,GMNCSA24:16-6:fall,T0,1
+R0181,CAUCAFall:Subject.9:Fall forward,T0,1
+R0182,GMNCSA24:18-4:fall,T2,1
+R0183,CAUCAFall:Subject.7:Fall forward,T0,1
+R0184,GMNCSA24:22-2:fall,T1,1
+R0185,CAUCAFall:Subject.9:Fall right,T0,1
+R0186,CAUCAFall:Subject.7:Fall right,T3,1
+R0187,GMNCSA24:16-2:fall,T1,1
+R0188,CAUCAFall:Subject.8:Fall right,T3,1
+R0189,GMNCSA24:17-4:fall,T1,1
+R0190,CAUCAFall:Subject.10:Fall left,T3,1
+R0191,GMNCSA24:15-4:fall,T2,1
+R0192,CAUCAFall:Subject.9:Fall sitting,T1,1
+R0193,GMNCSA24:14-2:fall,T3,1
+R0194,GMNCSA24:15-8:fall,T0,1
+R0195,GMNCSA24:16-2:fall,T2,1
+R0196,CAUCAFall:Subject.9:Fall forward,T2,1
+R0197,CAUCAFall:Subject.5:Fall left,T2,1
+R0198,GMNCSA24:14-4:fall,T3,1
+R0199,GMNCSA24:24:fall,T2,1
+R0200,CAUCAFall:Subject.10:Fall sitting,T2,1

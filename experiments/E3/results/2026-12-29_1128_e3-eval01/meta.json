@@ -1,0 +1,72 @@
+{
+  "experiment": "E3",
+  "run_id": "e3-eval01",
+  "mock": false,
+  "git_rev": "cb20f54",
+  "model": "qwen3-vl-4b",
+  "model_revision": "ebb281ec70b05090aa6165b016eac8ec08e71b17",
+  "precision": "bfloat16",
+  "serving_image": "vllm/vllm-openai@sha256:626d4b152473e627bf5e90e91e4e37a654e9e3701c27926e89acec55a6cc3c56",
+  "serving_note": "vllm 0.35.0(/version), 컨테이너 이름 vlm-qwen3-vl-4b(5080 UUID, max-model-len 16384, gpu-mem 0.90, image 16 video 1). GPU 는 PC 에서 직접 확인 못 함. SSH 터널 경유. 서버가 2분 빈 뒤 시작",
+  "gpu": "GPU-69ff16c5-6279-eea8-570c-67d744a86679",
+  "base": "http://127.0.0.1:8000/v1",
+  "prompt_version": "e3-v0.4",
+  "input_kind": "CAUCAFall 은 라벨 bbox, GMNCSA24 는 자동 생성 bbox(yolo11n)",
+  "notations": [
+    "T0",
+    "T1",
+    "T2",
+    "T3"
+  ],
+  "split": "eval",
+  "dataset_version": [
+    {
+      "dataset": "CAUCAFall",
+      "files": 32065,
+      "sha1": "7414103a315d"
+    },
+    {
+      "dataset": "GMNCSA24",
+      "files": 333,
+      "sha1": "635f6d9f099b"
+    }
+  ],
+  "pre_range": [
+    1.0,
+    8.0
+  ],
+  "post_range": [
+    1.0,
+    8.0
+  ],
+  "jitter_seed": 0,
+  "hold_sec": 2.0,
+  "fps": 1.0,
+  "clip_frames": 8,
+  "max_side": 640,
+  "tol_sec": 1.0,
+  "t2_seed": 0,
+  "clip_max_tokens": 900,
+  "timeout": 180.0,
+  "repeat": 1,
+  "limit": null,
+  "assumptions": {
+    "rule_values": "hold_ms 2000: 미확정 임시값",
+    "window": "E3 전용: entered-P ~ entered+hold+N' (P·N' 균등, 명세 구간이 아님)",
+    "rule_time": "규칙 충족 시각·hold_ms·P·N' 은 프롬프트에 넣지 않음",
+    "T2_clock": "촬영 시각이 없어 이벤트마다 시드로 정한 임의 시각",
+    "T3_fps": "(프레임 수-1)/(마지막-첫 프레임 시각). 균등 샘플링이라 실제 간격은 frame_times 참조",
+    "split": "CAUCAFall 은 E0-1 지정, GMNCSA24 는 촬영 번호 13 이하 튜닝"
+  },
+  "n_events": 50,
+  "skipped": [
+    {
+      "event_id": "GMNCSA24:02-6:fall",
+      "reason": "영상이 짧아 hold_ms 를 못 채움"
+    },
+    {
+      "event_id": "GMNCSA24:18-2:fall",
+      "reason": "영상이 짧아 hold_ms 를 못 채움"
+    }
+  ]
+}
