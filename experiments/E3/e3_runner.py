@@ -22,6 +22,7 @@ import random
 import statistics
 import sys
 import tempfile
+import uuid
 from datetime import datetime
 from pathlib import Path
 
@@ -33,7 +34,7 @@ import e0_1_runner as e01  # noqa: E402
 import public_loader  # noqa: E402
 from vlm import core, dataset, judge  # noqa: E402
 
-PROMPT_VERSION = "e3-v0.3"
+PROMPT_VERSION = "e3-v0.4"
 NOTATIONS = ("T0", "T1", "T2", "T3")
 STEP_HINT = ("- timeline 에는 대상의 행동 단계를 시간 순서대로, 단계마다 한 항목씩 쓰세요. "
              "각 항목의 t_sec 는 그 단계가 시작된 시점입니다. "
@@ -184,6 +185,11 @@ def mp4_data_url(jpgs, fps: float) -> str:
         return "data:video/mp4;base64," + base64.b64encode(path.read_bytes()).decode()
 
 
+def prompt_id(event_id: str) -> str:
+    """모델에 보내는 event_id. 데이터셋 ID 에는 정답 단서(Fall backwards 등)가 있어 UUID 로 바꾼다(ID 에서 결정, 재현됨)."""
+    return str(uuid.uuid5(uuid.NAMESPACE_URL, f"vlmlab-e3:{event_id}"))
+
+
 def make_build_clip(notation: str, clock_sec: float, fps: float):
     """core.build_clip 자리에 끼울 함수. 규칙 충족 시각·hold_ms·N 은 넣지 않는다(낙상 시작이 계산된다)."""
     def build(frames, bbox, is_ir, ev, etype, started_rel=None, schema=None, concise=False,
@@ -197,7 +203,7 @@ def make_build_clip(notation: str, clock_sec: float, fps: float):
                "T3": "- 프레임은 영상으로 주어집니다. timeline 의 t_sec 는 영상 시작 후 경과 초입니다.\n"}[notation]
         head = (
             "규칙(ROI RULE)이 아래 이벤트를 판정했습니다. 시간 순서대로 주어진 프레임을 보고 이 이벤트가 실제 상황인지 확인하세요.\n"
-            f"- 이벤트 종류: {etype}\n- 대상 event_id: {ev}, track_id: {track_id}\n"
+            f"- 이벤트 종류: {etype}\n- 대상 event_id: {prompt_id(ev)}, track_id: {track_id}\n"
             "- bbox 는 0~1000 상대 좌표 [x1,y1,x2,y2] 입니다.\n"
             f"{how}{STEP_HINT}{core.TYPE_GUIDE[etype]}\n{core.ir_note(is_ir)}"
             "- 근거가 부족하면 억지로 판정하지 말고 confidence 를 낮추거나 needs_more_frames 를 true 로 하세요.\n"
@@ -350,7 +356,8 @@ def run(a, notations):
                     continue
                 times = [t for t, *_ in clip["frames"]]
                 labels[ev["event_id"]] = {
-                    "event_id": ev["event_id"], "source": ev["source"], "split": ev["split"],
+                    "event_id": ev["event_id"], "prompt_event_id": prompt_id(ev["event_id"]),
+                    "source": ev["source"], "split": ev["split"],
                     "clip_end": round(clip["end"], 3), "first_frame": round(times[0], 3),
                     "last_frame": round(times[-1], 3), "clip_start": round(clip["start"], 3),
                     "fall_start": round(ev["fall"][0], 3), "fall_end": round(ev["fall"][1], 3),
@@ -364,7 +371,8 @@ def run(a, notations):
                         rec = {"http": code, "response": body}
                     except Exception as e:  # 한 호출의 실패가 전체를 멈추지 않게
                         rec = {"http": None, "error": f"{type(e).__name__}: {e}"}
-                    f.write(json.dumps({"event_id": ev["event_id"], "notation": n, "rep": rep, **rec},
+                    f.write(json.dumps({"event_id": ev["event_id"], "prompt_event_id": prompt_id(ev["event_id"]),
+                                        "notation": n, "rep": rep, **rec},
                                        ensure_ascii=False) + "\n")
                     f.flush()
                     tl = timeline_of(rec)
