@@ -99,6 +99,39 @@ class PathImages(Running):
             self.assertEqual(self.post(quick_with_image("../secret.jpg"))[0], 400)
 
 
+class BadInputs(unittest.TestCase):
+    """500 이 나던 입력. 모델·녹화 서버 없이 handle() 만 부른다."""
+
+    CTX = {"cfg": {"base": "x", "key": None, "model": "m"}, "timeout": 1, "quick_max_tokens": 1, "clip_max_tokens": 1,
+           "load_image": server.make_load_image("base64", None, 640), "frame_source": None}
+
+    def status(self, req):
+        return server.handle(json.dumps(req).encode(), self.CTX)[0]
+
+    def test_unhashable_stage_and_type(self):
+        for key in ("stage", "type"):
+            for bad in ([], {}):
+                self.assertEqual(self.status(dict(quick_req(), **{key: bad})), 400, (key, bad))
+
+    def test_too_deep_body(self):
+        self.assertEqual(server.handle(b"[" * 100000, self.CTX)[0], 400)
+
+    def test_path_with_null_character(self):
+        load = server.make_load_image("path", Path(".").resolve(), 640)
+        with self.assertRaises(server.BadRequest):
+            load({"image": "a\x00b"})
+
+    def test_start_ts_out_of_range(self):
+        with self.assertRaises(server.BadRequest):
+            server.fetch_recording("http://x", "cam1", -10 ** 30, 1.0, None, 1)
+
+    def test_timeline_overflow_is_invalid_output(self):
+        out = {"summary": "s", "description": "d", "action": "a", "is_false_positive": False, "reasons": [],
+               "appearance": None, "dispatch_needed": True, "confidence": 0.5, "needs_more_frames": False,
+               "timeline": [{"t_sec": 1e308, "note": "n"}]}
+        self.assertTrue(core.validate_clip(out))
+
+
 class EnvArgs(unittest.TestCase):
     ENV = {"VLM_PORT": "8000", "VLM_PATH": "/vlm/judge", "VLM_BASE_URL": "http://vllm:8000/v1", "VLM_MODEL": "m",
            "VLM_IMAGE_FORMAT": "base64", "VLM_TIMEOUT_SEC": "30", "VLM_QUICK_MAX_TOKENS": "120",
