@@ -122,6 +122,15 @@ class Misc(unittest.TestCase):
         msgs = core.build_clip([(0, JPG), (1000, JPG)], [0.1, 0.2, 0.3, 0.9], False, leak, "쓰러짐", started_rel=1.0)
         self.assertNotIn(leak, json.dumps(msgs, ensure_ascii=False))
 
+    def test_rule_values_in_clip_prompt_only_when_given(self):
+        self.assertEqual(core.rule_note({}), "")
+        self.assertEqual(core.rule_note({"hold_ms": "2000", "dwell_ms": True}), "")
+        self.assertEqual(core.rule_note({"aspect_ratio_min": 1.2, "hold_ms": 2000}),
+                         "- 규칙 기준: bbox 가로/세로 비율 1.2 이상, 누운 자세 2초 이상 지속\n")
+        with mock.patch.object(core, "call_vlm", return_value=vlm_out(CLIP_OK)) as call:
+            judge.judge(clip_req(), CFG, load_image=load, frame_source=source, **KW)
+        self.assertIn("누운 자세 2초", json.dumps(call.call_args.args[1], ensure_ascii=False))
+
     def test_build_clip_defaults_unchanged(self):
         """기존 mock 동작(track_id 1, 모든 프레임에 같은 bbox)이 기본값에서 그대로인지."""
         msgs = core.build_clip([(0, JPG), (1000, JPG)], [0.1, 0.2, 0.3, 0.9], False, "ev", "배회", started_rel=1.0)
